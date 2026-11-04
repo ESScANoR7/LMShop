@@ -328,7 +328,7 @@ def update_all_gems(gems: list[schemas.GemCreate], db: Session = Depends(get_db)
         db.commit()
         db.refresh(new_gem)
         tg_post_product(db, "gem", new_gem.id, f"Сапфіри ({new_gem.range})", f"Курс: {new_gem.rate}",
-                        float(new_gem.base_price))
+                        float(new_gem.rate or 0))
     invalidate_cache("gems")
     return {"status": "success"}
 

@@ -1832,7 +1832,7 @@ def sync_telegram_storefront(
                     db, "gem", gem.id,
                     f"Сапфіри ({gem.range})",
                     f"Курс: {gem.rate}",
-                    float(gem.base_price)
+                    float(gem.rate or 0)
                 )
                 if success:
                     synced_counts["gem"] += 1
