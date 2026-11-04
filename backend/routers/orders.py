@@ -326,6 +326,26 @@ def _process_order_status_change(db: Session, order_id: int, new_status: str, co
         except Exception as e:
             print("Помилка відновлення статусу акаунта при скасуванні:", e)
 
+        # Відновлюємо лічильник використання промокоду при скасуванні замовлення
+        try:
+            cart_items_cancel = json.loads(db_order.cart_data)
+            promo_to_restore = None
+            for ci in cart_items_cancel:
+                if isinstance(ci, dict) and ci.get("_meta_promo") and ci.get("promo_code"):
+                    promo_to_restore = ci.get("promo_code")
+                    break
+
+            if promo_to_restore:
+                promo_model = db.query(models.PromoCodeDB).filter(models.PromoCodeDB.code == promo_to_restore).first()
+                if promo_model:
+                    if (promo_model.current_uses or 0) > 0:
+                        promo_model.current_uses -= 1
+                    promo_model.is_active = 1
+                    db.commit()
+                    print(f"✅ Промокод {promo_to_restore} успішно відновлено після скасування замовлення #{order_id}")
+        except Exception as e:
+            print("Помилка відновлення промокоду при скасуванні:", e)
+
     cb_amount = 0.0
     ref_bonus_amount = 0.0
     referrer_chat_id = None
@@ -786,7 +806,7 @@ async def checkout(request: Request, order: schemas.OrderData, background_tasks:
                     item_cost = float(prod_obj.get("base_price", 0) or 0)
             else:
                 item_price = float(item_dict.get("price", 0))
-                item_cost = float(prod_obj.get("base_price", 0) or 0)
+                item_cost = float(prod_obj.get("base_price", 0) or item_dict.get("base_price", 0) or 0)
 
         elif itype in ["gems", "gem"]:
             if item_id and item_id != "custom_gems":
@@ -802,10 +822,10 @@ async def checkout(request: Request, order: schemas.OrderData, background_tasks:
                         item_cost = 0.0
                 else:
                     item_price = float(item_dict.get("price", 0))
-                    item_cost = float(prod_obj.get("base_price", 0) or 0)
+                    item_cost = float(prod_obj.get("base_price", 0) or item_dict.get("base_price", 0) or 0)
             else:
                 item_price = float(item_dict.get("price", 0))
-                item_cost = float(prod_obj.get("base_price", 0) or 0)
+                item_cost = float(prod_obj.get("base_price", 0) or item_dict.get("base_price", 0) or 0)
 
         elif itype in ["other", "special"]:
             if item_id:

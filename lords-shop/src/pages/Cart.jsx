@@ -202,16 +202,17 @@ const Cart = () => {
     setIsApplyingPromo(true);
     const codeToApply = promoInput.trim().toUpperCase();
 
-    if (localStorage.getItem(`used_promo_${codeToApply}`)) {
-      toast.error(t('cart.promoUsed', 'Ви вже використовували цей промокод!'));
-      setIsApplyingPromo(false);
-      return;
-    }
+    const isAlreadyUsedLocally = localStorage.getItem(`used_promo_${codeToApply}`);
 
     try {
       const data = await apiGet(getFullUrl(API_ENDPOINTS.PROMOCODE_VALIDATE(codeToApply)) + `?total=${localSubtotal}`);
 
       if (data.valid) {
+        if (data.target !== 'guild' && isAlreadyUsedLocally && data.max_uses === 1) {
+          toast.error(t('cart.promoUsed', 'Ви вже використовували цей промокод!'));
+          setIsApplyingPromo(false);
+          return;
+        }
         const pTarget = (data.target || 'all').toLowerCase();
         let hasMatchingItem = true;
         if (pTarget === 'rss') {
@@ -317,7 +318,9 @@ const Cart = () => {
         toast.success(t('cart.successChat', 'Замовлення створено! Переходимо в чат для отримання реквізитів...'), { id: toastId, duration: 4000 });
       }
 
-      if (appliedPromo) localStorage.setItem(`used_promo_${appliedPromo.code}`, 'true');
+      if (appliedPromo && appliedPromo.target !== 'guild') {
+        localStorage.setItem(`used_promo_${appliedPromo.code}`, 'true');
+      }
       
       const newOrderData = newOrderId ? {
         id: newOrderId,

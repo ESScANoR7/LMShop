@@ -295,10 +295,18 @@ const GemsBuilder = () => {
 
     const formattedWishlist = wishlist.map(w => `${w.quantity}x ${w.name}`).join('\n   🔸 ');
 
+    const tierCostRate = parseFloat(matchedTier?.base_price || matchedTier?.rate || 0);
+    const calculatedBasePrice = (multiplier * tierCostRate).toFixed(2);
+
     addToCart({
-      product: { name: t('builder.giftName', { amount: totalGemsLimit.toLocaleString() }), id: "custom_gems" }, // 🔥 ПЕРЕКЛАД
+      product: { 
+        name: t('builder.giftName', { amount: totalGemsLimit.toLocaleString() }), 
+        id: "custom_gems",
+        base_price: calculatedBasePrice
+      },
       type: 'gems',
       price: finalTotalPrice,
+      base_price: calculatedBasePrice,
       userData: {
         nickname: nickname,
         guild: guild || 'Немає',
