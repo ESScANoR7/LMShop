@@ -20,14 +20,14 @@ const ValidationMessage = ({ value, minLength, isPasswordConfirm, matchValue, t 
   if (isPasswordConfirm) {
     if (value !== matchValue) {
       return (
-        <div className="text-red-500 text-[11px] mt-1.5 flex items-center gap-1.5 font-bold animate-in fade-in slide-in-from-top-1">
-          <XCircle className="w-3.5 h-3.5"/> {t('profile.validation.passMismatch', 'Паролі не співпадають')}
+        <div translate="no" className="notranslate text-red-500 text-[11px] mt-1.5 flex items-center gap-1.5 font-bold animate-in fade-in slide-in-from-top-1">
+          <XCircle className="w-3.5 h-3.5"/> <span>{t('profile.validation.passMismatch', 'Паролі не співпадають')}</span>
         </div>
       );
     } else {
       return (
-        <div className="text-amber-500 text-[11px] mt-1.5 flex items-center gap-1.5 font-bold animate-in fade-in slide-in-from-top-1">
-          <CheckCircle2 className="w-3.5 h-3.5"/> {t('profile.validation.passMatch', 'Паролі співпадають!')}
+        <div translate="no" className="notranslate text-amber-500 text-[11px] mt-1.5 flex items-center gap-1.5 font-bold animate-in fade-in slide-in-from-top-1">
+          <CheckCircle2 className="w-3.5 h-3.5"/> <span>{t('profile.validation.passMatch', 'Паролі співпадають!')}</span>
         </div>
       );
     }
@@ -35,15 +35,15 @@ const ValidationMessage = ({ value, minLength, isPasswordConfirm, matchValue, t 
 
   if (value.length < minLength) {
     return (
-      <div className="text-red-500 text-[11px] mt-1.5 flex items-center gap-1.5 font-bold animate-in fade-in slide-in-from-top-1">
-        <XCircle className="w-3.5 h-3.5"/> {t('profile.validation.minChars', 'Мінімум символів')} {minLength} ({t('profile.validation.left', 'залишилось')} {minLength - value.length})
+      <div translate="no" className="notranslate text-red-500 text-[11px] mt-1.5 flex items-center gap-1.5 font-bold animate-in fade-in slide-in-from-top-1">
+        <XCircle className="w-3.5 h-3.5"/> <span>{t('profile.validation.minChars', 'Мінімум символів')} {minLength} ({t('profile.validation.left', 'залишилось')} {minLength - value.length})</span>
       </div>
     );
   }
 
   return (
-    <div className="text-amber-500 text-[11px] mt-1.5 flex items-center gap-1.5 font-bold animate-in fade-in slide-in-from-top-1">
-      <CheckCircle2 className="w-3.5 h-3.5"/> {t('profile.validation.perfect', 'Відмінно!')}
+    <div translate="no" className="notranslate text-amber-500 text-[11px] mt-1.5 flex items-center gap-1.5 font-bold animate-in fade-in slide-in-from-top-1">
+      <CheckCircle2 className="w-3.5 h-3.5"/> <span>{t('profile.validation.perfect', 'Відмінно!')}</span>
     </div>
   );
 };
@@ -771,27 +771,27 @@ const Profile = ({ defaultRegister = false }) => {
   if (!isLoggedIn) {
     if (isForgotView) {
       return (
-        <div className="flex flex-col items-center justify-center py-12 px-4 max-w-md mx-auto min-h-[75vh]">
+        <div translate="no" className="flex flex-col items-center justify-center py-12 px-4 max-w-md mx-auto min-h-[75vh] notranslate">
           <div className="w-20 h-20 bg-amber-900/30 text-amber-500 rounded-2xl flex items-center justify-center mb-6 shadow-[0_0_20px_rgba(245,158,11,0.2)] rotate-3">
             <Mail className="w-10 h-10 drop-shadow-md" />
           </div>
           <h2 className="text-3xl font-black text-white mb-2 uppercase">{t('profile.forgot.title', 'Відновлення')}</h2>
           <p className="text-zinc-400 text-sm font-medium mb-8 text-center">{t('profile.forgot.desc', 'Введіть email, який ви вказували при реєстрації.')}</p>
 
-          <form className="w-full bg-zinc-900/60 backdrop-blur-md border border-zinc-800 p-6 md:p-8 rounded-3xl shadow-2xl relative overflow-hidden" onSubmit={handleForgotSubmit}>
+          <form translate="no" className="w-full bg-zinc-900/60 backdrop-blur-md border border-zinc-800 p-6 md:p-8 rounded-3xl shadow-2xl relative overflow-hidden notranslate" onSubmit={handleForgotSubmit}>
             <div className="mb-6 relative group z-10">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500 group-focus-within:text-amber-500 transition-colors" />
               <input required type="email" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} placeholder={t('profile.forgot.emailPlaceholder', 'Ваш Email')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-4 py-4 text-white text-sm focus:border-amber-500 outline-none transition-all shadow-inner font-medium" />
             </div>
 
-            <button disabled={isLoading} type="submit" className="relative z-10 w-full bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-zinc-950 font-black py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:scale-[1.02] flex items-center justify-center gap-2 uppercase tracking-wide">
-              {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />} {t('profile.forgot.sendBtn', 'Відправити лист')}
+            <button disabled={isLoading} type="submit" translate="no" className="relative z-10 w-full bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-zinc-950 font-black py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:scale-[1.02] flex items-center justify-center gap-2 uppercase tracking-wide notranslate">
+              {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />} <span>{t('profile.forgot.sendBtn', 'Відправити лист')}</span>
             </button>
 
             <div className="mt-8 text-center text-sm text-zinc-500 border-t border-zinc-800/50 pt-6 font-medium relative z-10">
               {t('profile.forgot.rememberPass', 'Згадали пароль?')} 
-              <button type="button" onClick={() => setIsForgotView(false)} className="text-amber-500 hover:text-amber-400 font-black tracking-wide transition-colors ml-1 uppercase">
-                {t('profile.forgot.back', 'Повернутись')}
+              <button type="button" translate="no" onClick={() => setIsForgotView(false)} className="text-amber-500 hover:text-amber-400 font-black tracking-wide transition-colors ml-1 uppercase notranslate">
+                <span>{t('profile.forgot.back', 'Повернутись')}</span>
               </button>
             </div>
           </form>
@@ -809,7 +809,7 @@ const Profile = ({ defaultRegister = false }) => {
           <Coins className="w-4 h-4" /> <span className="text-sm font-bold">{t('profile.login.subtitle')}</span>
         </div>
 
-        <form className="w-full bg-zinc-900/60 backdrop-blur-md border border-zinc-800 p-6 rounded-3xl shadow-2xl" onSubmit={handleAuthSubmit}>
+        <form translate="no" className="w-full bg-zinc-900/60 backdrop-blur-md border border-zinc-800 p-6 rounded-3xl shadow-2xl notranslate" onSubmit={handleAuthSubmit}>
           {!isLoginView && activeRefCode && (
             <div className="mb-5 p-3.5 bg-amber-950/40 border border-amber-500/40 rounded-2xl flex items-center gap-3 text-amber-400 text-xs font-bold shadow-inner animate-in fade-in">
               <Users className="w-4 h-4 text-amber-500 flex-shrink-0" />
@@ -820,7 +820,7 @@ const Profile = ({ defaultRegister = false }) => {
           <div className="mb-4 group">
             <div className="relative">
               <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500 group-focus-within:text-red-500 transition-colors" />
-              <input required name="username" value={authForm.username} onChange={handleAuthChange} placeholder={isLoginView ? t('profile.login.username') : t('profile.register.username')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-4 py-4 text-white text-sm focus:border-red-500 outline-none transition-all shadow-inner font-medium" />
+              <input translate="no" required name="username" value={authForm.username} onChange={handleAuthChange} placeholder={isLoginView ? t('profile.login.username') : t('profile.register.username')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-4 py-4 text-white text-sm focus:border-red-500 outline-none transition-all shadow-inner font-medium" />
             </div>
             {!isLoginView && <ValidationMessage value={authForm.username} minLength={3} t={t} />}
           </div>
@@ -828,14 +828,14 @@ const Profile = ({ defaultRegister = false }) => {
           {!isLoginView && (
             <div className="mb-4 relative group animate-in fade-in slide-in-from-top-2 duration-300">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500 group-focus-within:text-red-500 transition-colors" />
-              <input required type="email" name="email" value={authForm.email} onChange={handleAuthChange} placeholder={t('profile.register.email')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-4 py-4 text-white text-sm focus:border-red-500 outline-none transition-all shadow-inner font-medium" />
+              <input translate="no" required type="email" name="email" value={authForm.email} onChange={handleAuthChange} placeholder={t('profile.register.email')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-4 py-4 text-white text-sm focus:border-red-500 outline-none transition-all shadow-inner font-medium" />
             </div>
           )}
 
           <div className="mb-4 group">
             <div className="relative">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500 group-focus-within:text-red-500 transition-colors" />
-              <input required type={showAuthPassword ? "text" : "password"} name="password" value={authForm.password} onChange={handleAuthChange} placeholder={t('profile.login.password')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-12 py-4 text-white text-sm focus:border-red-500 outline-none transition-all shadow-inner font-medium" />
+              <input translate="no" required type={showAuthPassword ? "text" : "password"} name="password" value={authForm.password} onChange={handleAuthChange} placeholder={t('profile.login.password')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-12 py-4 text-white text-sm focus:border-red-500 outline-none transition-all shadow-inner font-medium" />
               <button type="button" onClick={() => setShowAuthPassword(!showAuthPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-amber-500 transition-colors">
                 {showAuthPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
@@ -847,7 +847,7 @@ const Profile = ({ defaultRegister = false }) => {
             <div className="mb-6 group animate-in fade-in slide-in-from-top-2 duration-300">
               <div className="relative">
                 <ShieldCheck className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500 group-focus-within:text-red-500 transition-colors" />
-                <input required type={showAuthConfirmPassword ? "text" : "password"} name="confirmPassword" value={authForm.confirmPassword} onChange={handleAuthChange} placeholder={t('profile.register.confirmPassword')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-12 py-4 text-white text-sm focus:border-red-500 outline-none transition-all shadow-inner font-medium" />
+                <input translate="no" required type={showAuthConfirmPassword ? "text" : "password"} name="confirmPassword" value={authForm.confirmPassword} onChange={handleAuthChange} placeholder={t('profile.register.confirmPassword')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-12 py-4 text-white text-sm focus:border-red-500 outline-none transition-all shadow-inner font-medium" />
                 <button type="button" onClick={() => setShowAuthConfirmPassword(!showAuthConfirmPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-amber-500 transition-colors">
                   {showAuthConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -872,15 +872,15 @@ const Profile = ({ defaultRegister = false }) => {
             </div>
           )}
 
-          <button disabled={isLoading} type="submit" className="w-full mt-2 bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-black py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)] hover:scale-[1.02] flex items-center justify-center gap-2 uppercase tracking-wide">
+          <button disabled={isLoading} type="submit" translate="no" className="w-full mt-2 bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-black py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)] hover:scale-[1.02] flex items-center justify-center gap-2 uppercase tracking-wide notranslate">
             {isLoading && <Loader2 className="w-5 h-5 animate-spin" />}
-            {!isLoading && (isLoginView ? t('profile.login.btn') : t('profile.register.btn'))}
+            <span>{!isLoading && (isLoginView ? t('profile.login.btn') : t('profile.register.btn'))}</span>
           </button>
 
           <div className="mt-8 text-center text-sm text-zinc-500 border-t border-zinc-800/50 pt-6 font-medium">
             {isLoginView ? t('profile.login.noAccount') + " " : t('profile.register.hasAccount') + " "}
-            <button type="button" onClick={() => { setIsLoginView(!isLoginView); setAuthForm({ username: '', email: '', password: '', confirmPassword: '' }); setShowAuthPassword(false); setShowAuthConfirmPassword(false); setIsForgotView(false); }} className="text-amber-500 hover:text-amber-400 font-black tracking-wide transition-colors ml-1 uppercase">
-              {isLoginView ? t('profile.login.toRegister') : t('profile.register.toLogin')}
+            <button type="button" translate="no" onClick={() => { setIsLoginView(!isLoginView); setAuthForm({ username: '', email: '', password: '', confirmPassword: '' }); setShowAuthPassword(false); setShowAuthConfirmPassword(false); setIsForgotView(false); }} className="text-amber-500 hover:text-amber-400 font-black tracking-wide transition-colors ml-1 uppercase notranslate">
+              <span>{isLoginView ? t('profile.login.toRegister') : t('profile.register.toLogin')}</span>
             </button>
           </div>
         </form>

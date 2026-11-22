@@ -1,13 +1,43 @@
 <!doctype html>
-<html lang="en">
+<html lang="uk" class="notranslate" translate="no">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google" content="notranslate" />
+    <meta name="googlebot" content="notranslate" />
     <title>LordTreasury</title>
+    <script>
+      // 🔥 Захист React від падіння при автоперекладі сторінки (Google Translate, Yandex, Apple Translate)
+      if (typeof window !== 'undefined' && typeof Node === 'function' && Node.prototype) {
+        const originalRemoveChild = Node.prototype.removeChild;
+        Node.prototype.removeChild = function (child) {
+          if (child.parentNode !== this) {
+            return child;
+          }
+          return originalRemoveChild.apply(this, arguments);
+        };
+
+        const originalInsertBefore = Node.prototype.insertBefore;
+        Node.prototype.insertBefore = function (newNode, referenceNode) {
+          if (referenceNode && referenceNode.parentNode !== this) {
+            return newNode;
+          }
+          return originalInsertBefore.apply(this, arguments);
+        };
+
+        const originalReplaceChild = Node.prototype.replaceChild;
+        Node.prototype.replaceChild = function (newChild, oldChild) {
+          if (oldChild.parentNode !== this) {
+            return oldChild;
+          }
+          return originalReplaceChild.apply(this, arguments);
+        };
+      }
+    </script>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
   </head>
-  <body>
+  <body class="notranslate" translate="no">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

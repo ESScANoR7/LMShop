@@ -82,14 +82,14 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center py-12 px-4 max-w-md mx-auto min-h-[75vh]">
+    <div translate="no" className="flex flex-col items-center justify-center py-12 px-4 max-w-md mx-auto min-h-[75vh] notranslate">
       <div className="w-20 h-20 bg-red-900/30 text-red-500 rounded-2xl flex items-center justify-center mb-6 shadow-[0_0_20px_rgba(220,38,38,0.2)] rotate-3">
         <ShieldCheck className="w-10 h-10 drop-shadow-md" />
       </div>
       <h2 className="text-3xl font-black text-white mb-2 uppercase tracking-wide">{t('resetPassword.title', 'Створення пароля')}</h2>
       <p className="text-zinc-400 text-sm font-medium mb-8 text-center">{t('resetPassword.desc', 'Придумайте новий надійний пароль для вашого акаунта.')}</p>
 
-      <form className="w-full bg-zinc-900/60 backdrop-blur-md border border-zinc-800 p-6 md:p-8 rounded-3xl shadow-2xl relative overflow-hidden" onSubmit={handleSubmit}>
+      <form translate="no" className="w-full bg-zinc-900/60 backdrop-blur-md border border-zinc-800 p-6 md:p-8 rounded-3xl shadow-2xl relative overflow-hidden notranslate" onSubmit={handleSubmit}>
         <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/10 rounded-full blur-[40px] pointer-events-none"></div>
         
         <div className="mb-4 group relative z-10">
@@ -132,9 +132,9 @@ const ResetPassword = () => {
           <ValidationMessage value={confirmPassword} isPasswordConfirm matchValue={password} t={t} />
         </div>
 
-        <button disabled={isLoading} type="submit" className="relative z-10 w-full bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-black py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)] hover:scale-[1.02] flex items-center justify-center gap-2 uppercase tracking-wide">
+        <button disabled={isLoading} type="submit" translate="no" className="relative z-10 w-full bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-black py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)] hover:scale-[1.02] flex items-center justify-center gap-2 uppercase tracking-wide notranslate">
           {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ArrowRight className="w-5 h-5" />}
-          {t('resetPassword.submitBtn', 'Зберегти пароль')}
+          <span>{t('resetPassword.submitBtn', 'Зберегти пароль')}</span>
         </button>
       </form>
     </div>

@@ -635,7 +635,7 @@ const Cart = () => {
         {/* ======================================================== */}
         <div className="lg:col-span-5 xl:col-span-4">
           <div 
-            className="rounded-3xl p-4 sm:p-6 sticky top-24 border shadow-2xl backdrop-blur-xl"
+            translate="no" className="rounded-3xl p-4 sm:p-6 sticky top-24 border shadow-2xl backdrop-blur-xl notranslate"
             style={{
               background: 'var(--bg-card)',
               borderColor: 'var(--border-default)'
@@ -819,7 +819,7 @@ const Cart = () => {
                     type="text" 
                     value={promoInput} 
                     onChange={(e) => setPromoInput(e.target.value.toUpperCase())} 
-                    placeholder={t('cart.promoPlaceholder', 'Введіть код')} 
+                    translate="no" placeholder={t('cart.promoPlaceholder', 'Введіть код')} 
                     className="flex-1 min-w-0 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold uppercase tracking-wider focus:outline-none transition-colors border shadow-inner"
                     style={{
                       background: 'var(--bg-base)',
@@ -832,7 +832,7 @@ const Cart = () => {
                   <button 
                     onClick={handleApplyPromo} 
                     disabled={isApplyingPromo || !promoInput.trim()} 
-                    className="w-full sm:w-auto px-4 py-2 border font-bold text-xs sm:text-sm rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 active:scale-95"
+                    translate="no" className="w-full sm:w-auto px-4 py-2 border font-bold text-xs sm:text-sm rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 active:scale-95 notranslate"
                     style={{
                       background: 'var(--bg-card)',
                       borderColor: 'var(--border-default)',
@@ -941,7 +941,7 @@ const Cart = () => {
             <button 
               onClick={handleCheckout} 
               disabled={cart.length === 0 || hasOfflineItems} 
-              className="w-full font-black py-3.5 sm:py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 text-xs sm:text-sm uppercase tracking-wider hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+              translate="no" className="w-full font-black py-3.5 sm:py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 text-xs sm:text-sm uppercase tracking-wider hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed notranslate"
               style={cart.length === 0 || hasOfflineItems ? {
                 background: 'var(--bg-base)',
                 borderColor: 'var(--border-default)',
@@ -957,13 +957,15 @@ const Cart = () => {
                 boxShadow: '0 0 20px var(--accent-glow)'
               }}
             >
-              {cart.length === 0 
-                ? t('cart.empty', 'Кошик порожній') 
-                : hasOfflineItems
-                  ? t('cart.offlineBtn', '🌙 Замовлення тимчасово призупинено (Офлайн)')
-                  : paymentMethod === 'balance' 
-                    ? t('cart.payBalanceBtn', 'Сплатити з балансу') 
-                    : t('cart.createTicketBtn', 'Створити тікет на оплату')}
+              <span>
+                {cart.length === 0 
+                  ? t('cart.empty', 'Кошик порожній') 
+                  : hasOfflineItems
+                    ? t('cart.offlineBtn', '🌙 Замовлення тимчасово призупинено (Офлайн)')
+                    : paymentMethod === 'balance' 
+                      ? t('cart.payBalanceBtn', 'Сплатити з балансу') 
+                      : t('cart.createTicketBtn', 'Створити тікет на оплату')}
+              </span>
             </button>
           </div>
         </div>

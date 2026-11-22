@@ -53,7 +53,7 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
       <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm" onClick={onClose}></div>
       
       {/* Вміст вікна */}
-      <div className="relative w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl p-6 overflow-y-auto max-h-[90vh] animate-in fade-in zoom-in-95 duration-200">
+      <div translate="no" className="relative w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl p-6 overflow-y-auto max-h-[90vh] animate-in fade-in zoom-in-95 duration-200 notranslate">
         
         <button 
           onClick={onClose} 
@@ -66,7 +66,7 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
           {t('orderModal.title', 'Оформлення')}: <span className={type === 'rss' ? 'text-amber-400' : 'text-blue-400'}>{product?.name || product?.title || 'Товар'}</span>
         </h2>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form translate="no" onSubmit={handleSubmit} className="space-y-5 notranslate">
           
           {/* ============================================== */}
           {/* ФОРМА ДЛЯ РЕСУРСІВ (RSS) */}

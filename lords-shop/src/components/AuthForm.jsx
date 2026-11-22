@@ -47,7 +47,7 @@ const AuthForm = ({ isLoginView, onSuccess, isLoading }) => {
   );
 
   return (
-    <form onSubmit={form.handleSubmit} className="w-full space-y-4">
+    <form translate="no" onSubmit={form.handleSubmit} className="w-full space-y-4 notranslate">
       {!isLoginView && (
         <FormInput
           label="Нікнейм"
@@ -108,9 +108,9 @@ const AuthForm = ({ isLoginView, onSuccess, isLoading }) => {
       <button
         type="submit"
         disabled={form.isSubmitting || isLoading}
-        className="w-full py-3 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 text-white font-semibold rounded-lg transition-colors"
+        translate="no" className="w-full py-3 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 text-white font-semibold rounded-lg transition-colors notranslate"
       >
-        {form.isSubmitting || isLoading ? 'Завантаження...' : (isLoginView ? 'Увійти' : 'Зареєструватися')}
+        <span>{form.isSubmitting || isLoading ? 'Завантаження...' : (isLoginView ? 'Увійти' : 'Зареєструватися')}</span>
       </button>
     </form>
   );
