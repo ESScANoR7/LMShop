@@ -927,6 +927,17 @@ const Profile = ({ defaultRegister = false }) => {
           </div>
         </div>
 
+        {/* Кнопка поповнення балансу (Купити монети) для мобільної версії */}
+        <div className="mt-3 pt-3 border-t border-zinc-800/80">
+          <Link
+            to="/topup"
+            className="w-full py-2.5 bg-red-600/10 hover:bg-red-600 active:bg-red-600 text-red-500 hover:text-white active:text-white border border-red-600/30 font-black text-xs uppercase tracking-wider rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t('profile.buyCoins')}</span>
+          </Link>
+        </div>
+
         {isMobileMenuOpen && (
           <div className="mt-4 flex flex-col gap-2 animate-in fade-in slide-in-from-top-2 duration-300">
             <button onClick={() => handleMobileTabClick('settings')} className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-sm font-bold text-left ${activeTab === 'settings' ? 'bg-red-600 text-white shadow-[0_0_15px_rgba(220,38,38,0.3)]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>

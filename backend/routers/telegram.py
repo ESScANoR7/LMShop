@@ -194,6 +194,88 @@ def get_user_tier_summary(db: Session, user_id: int):
         return None
 
 
+def find_user_by_tg_chat_id(db: Session, chat_id: str):
+    """
+    Знаходить користувача за telegram_chat_id.
+    Якщо у БД раптом є кілька записів з однаковим telegram_chat_id,
+    пріоритет завжди віддається повноцінному акаунту сайту (не @tma.local).
+    """
+    if not chat_id:
+        return None
+    chat_id_str = str(chat_id).strip()
+    matches = db.query(models.UserDB).filter(models.UserDB.telegram_chat_id == chat_id_str).all()
+    if not matches:
+        return None
+    if len(matches) == 1:
+        return matches[0]
+    real_users = [u for u in matches if not (u.email or "").endswith("@tma.local")]
+    if real_users:
+        return real_users[0]
+    return matches[0]
+
+
+def bind_telegram_chat_to_user(db: Session, target_user: models.UserDB, chat_id: str) -> dict:
+    """
+    Безпечно прив'язує telegram_chat_id до target_user без дублікатів.
+    Якщо цей telegram_chat_id вже належав автоствореному TMA-акаунту (@tma.local),
+    автоматично зливає баланс, замовлення, сповіщення та рефералів у target_user і видаляє дублікат.
+    """
+    chat_id_str = str(chat_id).strip()
+    merged_info = {"merged_accounts": 0, "transferred_orders": 0, "transferred_balance": 0.0}
+
+    other_users = db.query(models.UserDB).filter(
+        models.UserDB.telegram_chat_id == chat_id_str,
+        models.UserDB.id != target_user.id
+    ).all()
+
+    for other in other_users:
+        is_tma_shadow = (other.email or "").endswith("@tma.local")
+        if is_tma_shadow and not (target_user.email or "").endswith("@tma.local"):
+            other_bal = float(other.balance or 0.0)
+            if other_bal > 0:
+                target_user.balance = round(float(target_user.balance or 0.0) + other_bal, 2)
+                merged_info["transferred_balance"] += other_bal
+
+            target_user.referral_count = (target_user.referral_count or 0) + (other.referral_count or 0)
+            target_user.referral_earnings = round(
+                float(target_user.referral_earnings or 0.0) + float(other.referral_earnings or 0.0), 2
+            )
+            if not target_user.referred_by and other.referred_by and other.referred_by.lower() != target_user.username.lower():
+                target_user.referred_by = other.referred_by
+
+            transferred_orders = db.query(models.OrderDB).filter(
+                models.OrderDB.user_id == other.id
+            ).update({"user_id": target_user.id}, synchronize_session=False)
+            merged_info["transferred_orders"] += transferred_orders
+
+            db.query(models.NotificationDB).filter(
+                models.NotificationDB.user_id == other.id,
+                models.NotificationDB.title == "Telegram WebApp Linked / Авторизовано"
+            ).delete(synchronize_session=False)
+            db.query(models.NotificationDB).filter(
+                models.NotificationDB.user_id == other.id
+            ).update({"user_id": target_user.id}, synchronize_session=False)
+
+            db.query(models.ReferralRewardDB).filter(
+                models.ReferralRewardDB.referrer_id == other.id
+            ).update({"referrer_id": target_user.id}, synchronize_session=False)
+            db.query(models.ReferralRewardDB).filter(
+                models.ReferralRewardDB.referral_id == other.id
+            ).update({"referral_id": target_user.id}, synchronize_session=False)
+            if other.username:
+                db.query(models.UserDB).filter(
+                    models.UserDB.referred_by == other.username
+                ).update({"referred_by": target_user.username}, synchronize_session=False)
+
+            db.delete(other)
+            merged_info["merged_accounts"] += 1
+        else:
+            other.telegram_chat_id = None
+
+    target_user.telegram_chat_id = chat_id_str
+    return merged_info
+
+
 @router.post("/api/telegram/webhook")
 async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
     try:
@@ -226,7 +308,7 @@ def process_telegram_update(data: dict):
         current_lang = "en"
 
         if chat_id_for_lang:
-            user_in_db = db.query(models.UserDB).filter(models.UserDB.telegram_chat_id == chat_id_for_lang).first()
+            user_in_db = find_user_by_tg_chat_id(db, chat_id_for_lang)
             if user_in_db and getattr(user_in_db, "language", None):
                 current_lang = user_in_db.language
             elif chat_id_for_lang in USER_LANGUAGES:
@@ -854,8 +936,7 @@ def process_telegram_update(data: dict):
 
                         if target_chat_id:
                             is_uk_client = False
-                            buyer_in_db = db.query(models.UserDB).filter(
-                                models.UserDB.telegram_chat_id == target_chat_id).first()
+                            buyer_in_db = find_user_by_tg_chat_id(db, target_chat_id)
                             if buyer_in_db and getattr(buyer_in_db, "language", None):
                                 is_uk_client = buyer_in_db.language == "uk"
 
@@ -918,7 +999,7 @@ def process_telegram_update(data: dict):
                         if user_id:
                             db_user = db.query(models.UserDB).filter(models.UserDB.id == user_id).first()
                             if db_user:
-                                db_user.telegram_chat_id = chat_id
+                                merge_res = bind_telegram_chat_to_user(db, db_user, chat_id)
                                 if not getattr(db_user, "language", None):
                                     db_user.language = "uk" if is_uk else "en"
 
@@ -932,13 +1013,21 @@ def process_telegram_update(data: dict):
 
                                 db.commit()
 
+                                merge_note = ""
+                                if merge_res.get("merged_accounts", 0) > 0:
+                                    merge_note = (
+                                        f"\n🔄 Історію замовлень ({merge_res['transferred_orders']}) та баланс із Telegram-акаунта автоматично об'єднано!"
+                                        if is_uk else
+                                        f"\n🔄 Your Telegram order history ({merge_res['transferred_orders']}) and balance have been automatically merged!"
+                                    )
+
                                 text_linked = (
                                     f"✅ <b>Ваш акаунт ({db_user.username}) успішно прив'язано до Telegram!</b>\n"
-                                    f"💳 Ваш баланс: <b>${db_user.balance:.2f}</b>\n\n"
+                                    f"💳 Ваш баланс: <b>${db_user.balance:.2f}</b>{merge_note}\n\n"
                                     "Тепер ви можете оплачувати замовлення з балансу прямо тут!"
                                     if is_uk else
                                     f"✅ <b>Your account ({db_user.username}) has been successfully linked!</b>\n"
-                                    f"💳 Your balance: <b>${db_user.balance:.2f}</b>\n\n"
+                                    f"💳 Your balance: <b>${db_user.balance:.2f}</b>{merge_note}\n\n"
                                     "You can now make payments directly here!"
                                 )
                                 tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
@@ -1555,7 +1644,7 @@ def link_telegram(data: schemas.TelegramLinkData, db: Session = Depends(get_db))
 
     if not user:
         raise HTTPException(status_code=404)
-    user.telegram_chat_id = data.chat_id
+    bind_telegram_chat_to_user(db, user, data.chat_id)
     db.commit()
     if TELEGRAM_BOT_TOKEN:
         try:
@@ -1954,13 +2043,14 @@ def telegram_webapp_auth(request: Request, payload: schemas.TelegramWebAppAuthRe
     lang_code = tg_user.get("language_code", "en")
     user_lang = "uk" if lang_code in ["uk", "ua", "ru"] else ("de" if lang_code == "de" else "en")
 
-    # 1. Шукаємо користувача за прив'язаним telegram_chat_id
-    db_user = db.query(models.UserDB).filter(models.UserDB.telegram_chat_id == tg_id).first()
+    # 1. Шукаємо користувача за прив'язаним telegram_chat_id (пріоритет реальному акаунту сайту)
+    db_user = find_user_by_tg_chat_id(db, tg_id)
 
-    # 2. Якщо не знайдено, перевіряємо по нікнейму Telegram
+    # 2. Якщо не знайдено, перевіряємо по нікнейму Telegram (лише якщо ще не прив'язаний інший TG)
     if not db_user and tg_username:
-        db_user = db.query(models.UserDB).filter(models.UserDB.username.ilike(tg_username)).first()
-        if db_user:
+        candidate = db.query(models.UserDB).filter(models.UserDB.username.ilike(tg_username)).first()
+        if candidate and not candidate.telegram_chat_id:
+            db_user = candidate
             db_user.telegram_chat_id = tg_id
             db.commit()
 
