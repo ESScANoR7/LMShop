@@ -382,7 +382,25 @@ def update_user_profile(user_id: int, data: schemas.UserProfileUpdate, current_u
         ).first()
         if existing:
             raise HTTPException(status_code=400, detail="Цей нікнейм вже зайнятий")
+        old_username = user.username
         user.username = data.username
+        if old_username and old_username != data.username:
+            # Оновлюємо referred_by у всіх запрошених друзів, щоб реферали не губилися при зміні ніку
+            db.query(models.UserDB).filter(
+                models.UserDB.referred_by.ilike(old_username)
+            ).update({"referred_by": data.username}, synchronize_session=False)
+            # Також оновлюємо активні Telegram-сесії, де збережено старий нік реферера
+            sessions = db.query(models.TelegramSessionDB).filter(
+                models.TelegramSessionDB.state.ilike(f'%{old_username}%')
+            ).all()
+            for sess in sessions:
+                try:
+                    st = json.loads(sess.state or "{}")
+                    if isinstance(st, dict) and str(st.get("referred_by", "")).lower() == old_username.lower():
+                        st["referred_by"] = data.username
+                        sess.state = json.dumps(st)
+                except Exception:
+                    pass
 
     if data.new_password:
         if len(data.new_password) < 8:

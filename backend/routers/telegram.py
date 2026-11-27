@@ -2067,6 +2067,25 @@ def telegram_webapp_auth(request: Request, payload: schemas.TelegramWebAppAuthRe
         hashed_pwd = bcrypt.hashpw(dummy_pwd.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         email = f"tg_{tg_id}@tma.local"
 
+        # Перевіряємо, чи користувач заходив у бот по реферальному посиланню (/start ref_...)
+        saved_referred_by = None
+        ref_model = None
+        try:
+            tg_sess = db.query(models.TelegramSessionDB).filter(
+                models.TelegramSessionDB.chat_id == tg_id
+            ).first()
+            if tg_sess and tg_sess.state:
+                st_data = json.loads(tg_sess.state)
+                raw_ref = str(st_data.get("referred_by") or "").strip()
+                if raw_ref and raw_ref.lower() != unique_name.lower():
+                    ref_model = db.query(models.UserDB).filter(
+                        models.UserDB.username.ilike(raw_ref)
+                    ).first()
+                    if ref_model:
+                        saved_referred_by = ref_model.username
+        except Exception:
+            pass
+
         db_user = models.UserDB(
             username=unique_name,
             email=email,
@@ -2074,9 +2093,12 @@ def telegram_webapp_auth(request: Request, payload: schemas.TelegramWebAppAuthRe
             registered_ip=client_ip,
             telegram_chat_id=tg_id,
             language=user_lang,
-            balance=0.0
+            balance=0.0,
+            referred_by=saved_referred_by
         )
         db.add(db_user)
+        if ref_model:
+            ref_model.referral_count = (ref_model.referral_count or 0) + 1
         db.commit()
         db.refresh(db_user)
 
