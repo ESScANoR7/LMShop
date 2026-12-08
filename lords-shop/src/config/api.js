@@ -71,6 +71,7 @@ export const API_ENDPOINTS = {
   OTHER_ITEM_UPDATE: (id) => `/api/other-items/${id}`,
   OTHER_ITEM_DELETE: (id) => `/api/other-items/${id}`,
   OTHER_ITEM_PUBLISH_TG: (id) => `/api/other-items/${id}/publish-tg`,
+  OTHER_ITEM_UPLOAD_IMAGES: '/api/other-items/upload-images',
 
   // Telegram Вітрина (Синхронізація)
   TELEGRAM_SYNC_STOREFRONT: '/api/telegram/sync-storefront',

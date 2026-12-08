@@ -193,6 +193,56 @@ def update_referral_settings(data: schemas.ReferralSettingsUpdate, db: Session =
 # ==========================================
 # 📦 ІНШІ ТОВАРИ (OTHER ITEMS)
 # ==========================================
+def _parse_other_images(raw_images) -> list:
+    if not raw_images:
+        return []
+    if isinstance(raw_images, list):
+        return [str(u) for u in raw_images if u]
+    try:
+        parsed = json.loads(raw_images)
+        return [str(u) for u in parsed if u] if isinstance(parsed, list) else []
+    except Exception:
+        return []
+
+
+@router.post("/api/other-items/upload-images")
+async def upload_other_item_images(
+    images: List[UploadFile] = File(...),
+    current_admin: models.UserDB = Depends(get_current_admin)
+):
+    """Завантаження фото для «Інших товарів» (зберігає у JPEG для 100% сумісності з Telegram sendPhoto та сайтом)."""
+    os.makedirs("static/uploads", exist_ok=True)
+    uploaded_urls = []
+    for img in images:
+        try:
+            img.file.seek(0, 2)
+            file_size = img.file.tell()
+            img.file.seek(0)
+            if file_size > MAX_IMAGE_SIZE:
+                raise HTTPException(status_code=400, detail="Розмір зображення перевищує ліміт 50 МБ")
+
+            image = Image.open(img.file)
+            if image.mode in ("RGBA", "LA", "P"):
+                bg = Image.new("RGB", image.size, (15, 23, 42))
+                if image.mode == "P":
+                    image = image.convert("RGBA")
+                bg.paste(image, mask=image.split()[-1] if image.mode in ("RGBA", "LA") else None)
+                image = bg
+            elif image.mode != "RGB":
+                image = image.convert("RGB")
+
+            filename = f"oth_{uuid.uuid4().hex}.jpg"
+            filepath = os.path.join("static/uploads", filename)
+            image.save(filepath, "JPEG", quality=88, optimize=True)
+            uploaded_urls.append(f"/static/uploads/{filename}")
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(status_code=400, detail="Помилка обробки зображення")
+
+    return {"status": "success", "urls": uploaded_urls}
+
+
 @router.get("/api/other-items")
 def get_other_items(all: bool = False, db: Session = Depends(get_db)):
     cache_key = "other_items_all" if all else "other_items_public"
@@ -206,23 +256,26 @@ def get_other_items(all: bool = False, db: Session = Depends(get_db)):
     items = query.all()
     data = [{"id": i.id, "name": i.name, "desc": i.desc, "price": i.price, "base_price": i.base_price, "tag": i.tag,
              "color": i.color, "requiredFields": i.requiredFields.split(",") if i.requiredFields else [],
-             "is_tg_only": bool(i.is_tg_only)} for i in items]
+             "is_tg_only": bool(i.is_tg_only),
+             "images": _parse_other_images(getattr(i, "images", None))} for i in items]
     set_in_cache(cache_key, data)
     return data
 
 @router.post("/api/other-items")
 def create_other_item(item: schemas.OtherItemCreate, db: Session = Depends(get_db),
                       current_admin: models.UserDB = Depends(get_current_admin)):
+    imgs = [str(u) for u in (item.images or []) if u]
     new_item = models.OtherItemDB(
         name=item.name, desc=item.desc, price=item.price, base_price=item.base_price,
         tag=item.tag, color=item.color, requiredFields=",".join(item.requiredFields),
-        is_tg_only=bool(item.is_tg_only)
+        is_tg_only=bool(item.is_tg_only),
+        images=json.dumps(imgs)
     )
     db.add(new_item)
     db.commit()
     db.refresh(new_item)
     invalidate_cache("other_items")
-    tg_post_product(db, "oth", new_item.id, new_item.name, new_item.desc, float(new_item.price))
+    tg_post_product(db, "oth", new_item.id, new_item.name, new_item.desc, float(new_item.price), imgs)
     return {"status": "success", "id": new_item.id}
 
 @router.put("/api/other-items/{item_id}")
@@ -230,6 +283,7 @@ def update_other_item(item_id: int, item: schemas.OtherItemCreate, db: Session =
                       current_admin: models.UserDB = Depends(get_current_admin)):
     db_item = db.query(models.OtherItemDB).filter(models.OtherItemDB.id == item_id).first()
     if db_item:
+        imgs = [str(u) for u in (item.images or []) if u]
         db_item.name = item.name
         db_item.desc = item.desc
         db_item.price = item.price
@@ -238,6 +292,7 @@ def update_other_item(item_id: int, item: schemas.OtherItemCreate, db: Session =
         db_item.color = item.color
         db_item.requiredFields = ",".join(item.requiredFields)
         db_item.is_tg_only = bool(item.is_tg_only)
+        db_item.images = json.dumps(imgs)
         db.commit()
         invalidate_cache("other_items")
     return {"status": "success"}
@@ -249,7 +304,8 @@ def publish_other_item_tg(item_id: int, db: Session = Depends(get_db),
     if not db_item:
         raise HTTPException(status_code=404, detail="Товар не знайдено")
     desc_text = db_item.desc or ""
-    posted = tg_post_product(db, "oth", db_item.id, db_item.name, desc_text, float(db_item.price))
+    imgs = _parse_other_images(getattr(db_item, "images", None))
+    posted = tg_post_product(db, "oth", db_item.id, db_item.name, desc_text, float(db_item.price), imgs)
     return {"status": "success", "posted": bool(posted)}
 
 @router.delete("/api/other-items/{item_id}")
@@ -268,15 +324,17 @@ def update_all_other_items(items: list[schemas.OtherItemCreate], db: Session = D
     db.query(models.OtherItemDB).delete()
     db.commit()
     for item in items:
+        imgs = [str(u) for u in (item.images or []) if u]
         new_item = models.OtherItemDB(
             name=item.name, desc=item.desc, price=item.price, base_price=item.base_price,
             tag=item.tag, color=item.color, requiredFields=",".join(item.requiredFields),
-            is_tg_only=bool(item.is_tg_only)
+            is_tg_only=bool(item.is_tg_only),
+            images=json.dumps(imgs)
         )
         db.add(new_item)
         db.commit()
         db.refresh(new_item)
-        tg_post_product(db, "oth", new_item.id, new_item.name, new_item.desc, float(new_item.price))
+        tg_post_product(db, "oth", new_item.id, new_item.name, new_item.desc, float(new_item.price), imgs)
     invalidate_cache("other_items")
     return {"status": "success"}
 

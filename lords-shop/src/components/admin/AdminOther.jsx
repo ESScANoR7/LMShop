@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, X, DollarSign, Percent, Save, ListChecks, Star, Edit, Trash2, ArrowUp, ArrowDown, Send, Globe } from 'lucide-react';
+import { Plus, X, DollarSign, Percent, Save, ListChecks, Star, Edit, Trash2, ArrowUp, ArrowDown, Send, Globe, ImagePlus, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiPost, apiPut, apiDelete, handleApiError } from '../../config/apiClient';
-import { API_ENDPOINTS, getFullUrl } from '../../config/api';
+import { API_ENDPOINTS, getFullUrl, getImageUrl } from '../../config/api';
 
 const AdminOther = ({ adminOtherItems, setAdminOtherItems, fetchOtherItems, openConfirmDialog }) => {
   const { t } = useTranslation();
@@ -20,6 +20,8 @@ const AdminOther = ({ adminOtherItems, setAdminOtherItems, fetchOtherItems, open
   const [requiredFields, setRequiredFields] = useState(['Nickname', 'Guild']); 
   const [newField, setNewField] = useState('');
   const [isTgOnly, setIsTgOnly] = useState(false);
+  const [otherImages, setOtherImages] = useState([]);
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
 
   const getFinalPrice = (price, mup, type) => {
     const p = parseFloat(price || 0);
@@ -38,6 +40,7 @@ const AdminOther = ({ adminOtherItems, setAdminOtherItems, fetchOtherItems, open
     setOtherMarkupType('fixed');
     setRequiredFields(item.requiredFields || []);
     setIsTgOnly(Boolean(item.is_tg_only));
+    setOtherImages(Array.isArray(item.images) ? item.images : []);
     
     window.scrollTo({ top: 0, behavior: 'smooth' });
     toast.success(t('common.success'));
@@ -48,10 +51,61 @@ const AdminOther = ({ adminOtherItems, setAdminOtherItems, fetchOtherItems, open
     setOtherItemName(''); setOtherItemDesc(''); setOtherItemTag(''); setOtherItemPrice(''); setOtherItemMarkup(''); 
     setRequiredFields(['Nickname', 'Guild']);
     setIsTgOnly(false);
+    setOtherImages([]);
+  };
+
+  const handleUploadOtherImages = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    setIsUploadingImages(true);
+    const toastId = toast.loading(`Завантаження фото (${files.length})...`);
+    try {
+      const formData = new FormData();
+      files.forEach((file) => formData.append('images', file));
+
+      const res = await fetch(getFullUrl(API_ENDPOINTS.OTHER_ITEM_UPLOAD_IMAGES), {
+        method: 'POST',
+        credentials: 'include',
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || 'Помилка завантаження фото');
+      }
+
+      const data = await res.json();
+      if (Array.isArray(data.urls) && data.urls.length > 0) {
+        setOtherImages((prev) => [...prev, ...data.urls]);
+        toast.success(`Додано фото: ${data.urls.length}`, { id: toastId });
+      } else {
+        toast.dismiss(toastId);
+      }
+    } catch (error) {
+      toast.error(error.message || 'Не вдалося завантажити фото', { id: toastId });
+    } finally {
+      setIsUploadingImages(false);
+      e.target.value = '';
+    }
+  };
+
+  const removeOtherImage = (idx) => {
+    setOtherImages((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const setMainOtherImage = (idx) => {
+    if (idx === 0) return;
+    setOtherImages((prev) => {
+      const next = [...prev];
+      const [chosen] = next.splice(idx, 1);
+      return [chosen, ...next];
+    });
   };
 
   const handlePublishOtherItem = async (forceTgOnly = null) => {
     if (!otherItemName || !otherItemPrice) return toast.error(t('common.error'));
+    if (isUploadingImages) return toast.error('Зачекайте завершення завантаження фото');
 
     const tgOnlyVal = forceTgOnly !== null ? forceTgOnly : isTgOnly;
 
@@ -63,7 +117,8 @@ const AdminOther = ({ adminOtherItems, setAdminOtherItems, fetchOtherItems, open
       tag: otherItemTag,
       color: otherItemColor,
       requiredFields: requiredFields,
-      is_tg_only: Boolean(tgOnlyVal)
+      is_tg_only: Boolean(tgOnlyVal),
+      images: otherImages
     };
 
     const toastId = toast.loading(t('common.loading'));
@@ -137,7 +192,8 @@ const AdminOther = ({ adminOtherItems, setAdminOtherItems, fetchOtherItems, open
         tag: it.tag || '',
         color: it.color || 'blue',
         requiredFields: it.requiredFields || [],
-        is_tg_only: Boolean(it.is_tg_only)
+        is_tg_only: Boolean(it.is_tg_only),
+        images: Array.isArray(it.images) ? it.images : []
       }));
       await apiPost(getFullUrl(API_ENDPOINTS.OTHER_ITEMS_BULK), payload);
       toast.success(t('common.success'), { id: toastId });
@@ -252,6 +308,73 @@ const AdminOther = ({ adminOtherItems, setAdminOtherItems, fetchOtherItems, open
                 </button>
               </div>
             </div>
+
+            {/* ФОТО ТОВАРУ (ДЛЯ TELEGRAM + ДОП. ІНФО НА САЙТІ) */}
+            <div className="p-4 rounded-2xl border border-white/[0.08] bg-[#070b12] space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                    <ImagePlus className="w-4 h-4 text-rose-400" />
+                    Фото товару (необов’язково)
+                  </label>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    У Telegram публікується повним фото з постом, на сайті — у вікні «Детальніше / Фото»
+                  </p>
+                </div>
+                <label className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                  isUploadingImages
+                    ? 'bg-slate-800 text-slate-400 border-slate-700 cursor-wait'
+                    : 'bg-rose-600/15 hover:bg-rose-600 text-rose-400 hover:text-white border-rose-500/30'
+                }`}>
+                  {isUploadingImages ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />}
+                  <span>{isUploadingImages ? 'Завантаження...' : 'Додати фото'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={isUploadingImages}
+                    onChange={handleUploadOtherImages}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {otherImages.length > 0 && (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 pt-2">
+                  {otherImages.map((imgUrl, idx) => (
+                    <div key={`${imgUrl}-${idx}`} className="relative group aspect-square rounded-xl overflow-hidden border border-white/10 bg-slate-950">
+                      <img
+                        src={getImageUrl(imgUrl)}
+                        alt={`Фото ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                      {idx === 0 ? (
+                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-emerald-600/90 text-white text-[9px] font-black uppercase">
+                          Головне
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setMainOtherImage(idx)}
+                          className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md bg-black/75 hover:bg-emerald-600 text-white text-[9px] font-bold opacity-0 group-hover:opacity-100 transition-opacity"
+                          title="Зробити головним фото для Telegram"
+                        >
+                          Зробити #1
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removeOtherImage(idx)}
+                        className="absolute top-1 right-1 p-1 rounded-full bg-black/80 hover:bg-rose-600 text-white transition-colors"
+                        title="Видалити фото"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
           
           <h3 className="text-sm font-bold text-white mb-3 uppercase tracking-wider">{t('admin.other.pricingTitle', 'Ціноутворення та націнка')}</h3>
@@ -320,10 +443,24 @@ const AdminOther = ({ adminOtherItems, setAdminOtherItems, fetchOtherItems, open
                           <Globe className="w-2.5 h-2.5" /> Сайт
                         </span>
                       )}
+                      {Array.isArray(item.images) && item.images.length > 0 && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                          <ImagePlus className="w-2.5 h-2.5" /> {item.images.length} фото
+                        </span>
+                      )}
                     </div>
                     <span className="text-emerald-400 font-mono font-black text-sm whitespace-nowrap">${item.price}</span>
                   </div>
-                  <p className="text-xs text-slate-400 mb-3 line-clamp-2 leading-relaxed">{item.desc}</p>
+                  <div className="flex items-start gap-3 mb-3">
+                    {Array.isArray(item.images) && item.images.length > 0 && (
+                      <img
+                        src={getImageUrl(item.images[0])}
+                        alt={item.name}
+                        className="w-12 h-12 rounded-xl object-cover border border-white/10 shrink-0"
+                      />
+                    )}
+                    <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">{item.desc}</p>
+                  </div>
                   
                   <div className="flex justify-between items-center mt-auto pt-3 border-t border-white/[0.04]">
                     {/* СТРІЛКИ ДЛЯ ЗМІНИ ПОРЯДКУ */}

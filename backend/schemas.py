@@ -125,6 +125,7 @@ class OtherItemCreate(BaseModel):
     color: str
     requiredFields: list
     is_tg_only: Optional[bool] = False
+    images: Optional[List[str]] = []
 
 
 class PromoCodeCreate(BaseModel):

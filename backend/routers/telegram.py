@@ -1752,6 +1752,10 @@ def tg_post_product(db: Session, item_group: str, item_id: int, title: str, desc
         extra_images = image_urls[1:] if len(image_urls) > 1 else []
 
         res = None
+        caption_too_long = len(msg_text) > 1020
+        short_caption = f"📦 <b>{escape_html(title)}</b>\n💰 <b>Ціна / Price:</b> ${price:.2f}"
+        photo_caption = short_caption if caption_too_long else msg_text
+
         if main_image:
             if "static/uploads/" in main_image:
                 l_path = os.path.join("static", "uploads", main_image.split("/")[-1])
@@ -1761,17 +1765,29 @@ def tg_post_product(db: Session, item_group: str, item_id: int, title: str, desc
                         l_path = alt_path
 
                 if os.path.exists(l_path):
-                    payload = {"chat_id": STOREFRONT_CHAT_ID, "caption": msg_text, "parse_mode": "HTML",
-                               "reply_markup": json.dumps(keyboard)}
+                    payload = {"chat_id": STOREFRONT_CHAT_ID, "caption": photo_caption, "parse_mode": "HTML"}
+                    if not caption_too_long:
+                        payload["reply_markup"] = json.dumps(keyboard)
                     if topic_id: payload["message_thread_id"] = int(topic_id)
                     with open(l_path, "rb") as f:
                         res = tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPhoto", data=payload,
-                                            files={"photo": f}, timeout=10).json()
+                                            files={"photo": f}, timeout=12).json()
             elif main_image.startswith("http://") or main_image.startswith("https://"):
-                payload = {"chat_id": STOREFRONT_CHAT_ID, "photo": main_image, "caption": msg_text, "parse_mode": "HTML",
-                           "reply_markup": json.dumps(keyboard)}
+                payload = {"chat_id": STOREFRONT_CHAT_ID, "photo": main_image, "caption": photo_caption, "parse_mode": "HTML"}
+                if not caption_too_long:
+                    payload["reply_markup"] = keyboard
                 if topic_id: payload["message_thread_id"] = int(topic_id)
-                res = tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPhoto", json=payload, timeout=10).json()
+                res = tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPhoto", json=payload, timeout=12).json()
+
+        # Якщо підпис перевищив ліміт Telegram (1024 символи) і фото надіслалось — додаємо повний опис із кнопкою
+        if res and res.get("ok") and caption_too_long:
+            photo_msg_id = res["result"]["message_id"]
+            db.add(models.StorefrontMessageDB(item_group=item_group, item_id=item_id, message_id=photo_msg_id))
+            db.commit()
+            text_payload = {"chat_id": STOREFRONT_CHAT_ID, "text": msg_text, "parse_mode": "HTML",
+                            "reply_markup": keyboard, "reply_to_message_id": photo_msg_id}
+            if topic_id: text_payload["message_thread_id"] = int(topic_id)
+            res = tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage", json=text_payload, timeout=10).json()
 
         # Якщо фото немає або відправка фото повернула помилку — відправляємо текстове повідомлення
         if not res or not res.get("ok"):
@@ -1940,7 +1956,13 @@ def sync_telegram_storefront(
 
             try:
                 desc_text = escape_html(item.desc or "")
-                success = tg_post_product(db, "oth", item.id, item.name, desc_text, float(item.price))
+                try:
+                    item_images = json.loads(item.images) if getattr(item, "images", None) else []
+                    if not isinstance(item_images, list):
+                        item_images = []
+                except Exception:
+                    item_images = []
+                success = tg_post_product(db, "oth", item.id, item.name, desc_text, float(item.price), item_images)
                 if success:
                     synced_counts["oth"] += 1
                 time.sleep(0.35)

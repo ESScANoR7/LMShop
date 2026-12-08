@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingCart, Star, Info, X, CheckCircle2, Ticket, Heart, Crown, Shield, Zap, Sparkles, Gift, Gem, Flame, Swords } from 'lucide-react';
+import { ShoppingCart, Star, Info, X, CheckCircle2, Ticket, Heart, Crown, Shield, Zap, Sparkles, Gift, Gem, Flame, Swords, Image as ImageIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { PriceDisplay } from '../context/CurrencyContext';
 import toast from 'react-hot-toast';
 import { apiGet } from '../config/apiClient';
-import { API_ENDPOINTS, getFullUrl } from '../config/api';
+import { API_ENDPOINTS, getFullUrl, getImageUrl } from '../config/api';
 
 const isPromoApplicable = (promo, type, id) => {
   if (!promo) return false;
@@ -51,6 +51,8 @@ const OtherItems = () => {
   const { toggleWishlist, isInWishlist } = useWishlist();
 
   const [selectedItem, setSelectedItem] = useState(null);
+  const [infoItem, setInfoItem] = useState(null);
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [formData, setFormData] = useState({});
 
   const [specialItems, setSpecialItems] = useState([]);
@@ -232,6 +234,21 @@ const OtherItems = () => {
                         {item.name}
                       </h3>
                       <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{item.desc}</p>
+                      {Array.isArray(item.images) && item.images.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => { setInfoItem(item); setActivePhotoIdx(0); }}
+                          className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all hover:scale-105"
+                          style={{
+                            background: 'var(--bg-base)',
+                            borderColor: 'var(--border-default)',
+                            color: 'var(--text-accent)',
+                          }}
+                        >
+                          <ImageIcon className="w-3.5 h-3.5" />
+                          <span>{t('special_page.moreInfoPhoto', 'Детальніше / Фото')} ({item.images.length})</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -268,6 +285,103 @@ const OtherItems = () => {
             );
           })}
         </section>
+      )}
+
+      {/* Модалка додаткової інформації та фото */}
+      {infoItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 backdrop-blur-sm"
+            style={{ background: 'rgba(0,0,0,0.82)' }}
+            onClick={() => setInfoItem(null)}
+          />
+          <div
+            className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl p-6 animate-in zoom-in-95 duration-200 border"
+            style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+          >
+            <button
+              onClick={() => setInfoItem(null)}
+              className="absolute top-4 right-4 p-1.5 rounded-full transition-colors z-10"
+              style={{ background: 'var(--bg-base)', color: 'var(--text-secondary)' }}
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="pr-10 mb-4">
+              {infoItem.tag && (
+                <span className="inline-block text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full text-white mb-2" style={{ background: 'var(--accent)' }}>
+                  {infoItem.tag}
+                </span>
+              )}
+              <h2 className="text-2xl font-black" style={{ color: 'var(--text-primary)' }}>{infoItem.name}</h2>
+              <p className="text-sm mt-1.5 leading-relaxed whitespace-pre-line" style={{ color: 'var(--text-secondary)' }}>{infoItem.desc}</p>
+            </div>
+
+            {Array.isArray(infoItem.images) && infoItem.images.length > 0 && (
+              <div className="mb-5">
+                <div className="relative rounded-2xl overflow-hidden border bg-black/40 flex items-center justify-center" style={{ borderColor: 'var(--border-default)' }}>
+                  <img
+                    src={getImageUrl(infoItem.images[activePhotoIdx] || infoItem.images[0])}
+                    alt={infoItem.name}
+                    className="w-full max-h-[55vh] object-contain"
+                  />
+                  {infoItem.images.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setActivePhotoIdx((prev) => (prev - 1 + infoItem.images.length) % infoItem.images.length)}
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/70 hover:bg-black text-white transition-colors"
+                      >
+                        <ChevronLeft className="w-5 h-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActivePhotoIdx((prev) => (prev + 1) % infoItem.images.length)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/70 hover:bg-black text-white transition-colors"
+                      >
+                        <ChevronRight className="w-5 h-5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {infoItem.images.length > 1 && (
+                  <div className="flex gap-2 mt-3 overflow-x-auto pb-1">
+                    {infoItem.images.map((img, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => setActivePhotoIdx(i)}
+                        className={`w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all ${
+                          i === activePhotoIdx ? 'border-amber-400 scale-105' : 'border-transparent opacity-60 hover:opacity-100'
+                        }`}
+                      >
+                        <img src={getImageUrl(img)} alt="" className="w-full h-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between pt-4 border-t" style={{ borderColor: 'var(--border-default)' }}>
+              <PriceDisplay price={parseFloat(infoItem.price || 0)} size="lg" />
+              <button
+                type="button"
+                onClick={() => {
+                  const target = infoItem;
+                  setInfoItem(null);
+                  handleOpenModal(target);
+                }}
+                className="px-6 py-3 text-white font-bold text-sm rounded-xl shadow-lg hover:scale-105 transition-all flex items-center gap-2"
+                style={{ background: 'var(--accent)', boxShadow: '0 0 15px var(--accent-glow)' }}
+              >
+                <ShoppingCart className="w-4 h-4" />
+                <span>{t('special_page.buy')}</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Модалка замовлення */}

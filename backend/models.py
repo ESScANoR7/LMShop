@@ -89,6 +89,7 @@ class OtherItemDB(Base):
     color = Column(String(50))
     requiredFields = Column(Text)
     is_tg_only = Column(Boolean, default=False)
+    images = Column(Text, nullable=True, default="[]")
 
 
 class PromoCodeDB(Base):
