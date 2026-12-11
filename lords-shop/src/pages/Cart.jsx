@@ -557,6 +557,11 @@ const Cart = () => {
                         {item.product?.name || item.product?.title || t('cart.item', 'Товар')}
                       </h3>
                       
+                      {item.isBulkDiscount && (
+                        <div className="mt-1 mr-1.5 inline-flex items-center gap-1 px-2 py-0.5 border rounded text-[10px] uppercase font-bold bg-emerald-500/15 border-emerald-500/40 text-emerald-400">
+                          <span>🔥 Опт ({item.product?.bulk_min_qty}+ шт.)</span>
+                        </div>
+                      )}
                       {hasActiveDiscount && appliedPromo && (
                         <div 
                           className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 border rounded text-[10px] uppercase font-bold"
@@ -572,6 +577,11 @@ const Cart = () => {
                       )}
 
                       <div className="mt-1.5 text-[11px] sm:text-xs space-y-0.5" style={{ color: 'var(--text-secondary)' }}>
+                        {item.userData?.rssData && (
+                          <div className="font-mono font-bold text-amber-400/90 break-all">
+                            {item.userData.rssData}
+                          </div>
+                        )}
                         {item.userData?.nickname && (
                           <div>
                             {t('cart.nickname', 'Нікнейм:')} <span className="font-bold" style={{ color: 'var(--text-primary)' }}>{item.userData.nickname}</span>
@@ -593,7 +603,11 @@ const Cart = () => {
                     </span>
                     <PriceDisplay 
                       price={hasActiveDiscount && appliedPromo && discountedItemPrice < iPrice ? discountedItemPrice : iPrice} 
-                      originalPrice={hasActiveDiscount && appliedPromo && discountedItemPrice < iPrice ? iPrice : null}
+                      originalPrice={
+                        hasActiveDiscount && appliedPromo && discountedItemPrice < iPrice
+                          ? iPrice
+                          : (item.isBulkDiscount && parseFloat(item.originalPrice || 0) > iPrice ? parseFloat(item.originalPrice) : null)
+                      }
                     />
 
                     {/* Кнопка видалення на десктопі */}

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import OrderModal from '../components/OrderModal';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
-import { PriceDisplay } from '../context/CurrencyContext';
+import { PriceDisplay, useCurrency } from '../context/CurrencyContext';
 import { apiGet } from '../config/apiClient';
 import { API_ENDPOINTS, getFullUrl } from '../config/api';
 
@@ -36,6 +36,7 @@ const Resources = () => {
 
   const { appliedPromo } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
+  const { formatAmount } = useCurrency();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -193,7 +194,14 @@ const Resources = () => {
           </div>
 
           {!isGem && (
-            <p className="text-sm mb-6 font-medium" style={{ color: 'var(--text-secondary)' }}>{item.desc}</p>
+            <div className="mb-6 space-y-2">
+              <p className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>{item.desc}</p>
+              {parseInt(item.bulk_min_qty || 0, 10) > 0 && parseFloat(item.bulk_price || 0) > 0 && (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-black bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  <span>🔥 Від {item.bulk_min_qty} шт.: {formatAmount(parseFloat(item.bulk_price))} / шт.</span>
+                </div>
+              )}
+            </div>
           )}
         </div>
 

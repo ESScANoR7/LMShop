@@ -11,8 +11,12 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
   const { formatAmount } = useCurrency();
 
   const maxBanks = type === 'rss'
-    ? Math.max(1, Math.min(parseInt(product?.max_quantity, 10) || 5, 50))
+    ? Math.max(1, Math.min(parseInt(product?.max_quantity, 10) || 10, 50))
     : 1;
+
+  const bulkMinQty = type === 'rss' ? Math.max(0, parseInt(product?.bulk_min_qty, 10) || 0) : 0;
+  const bulkPrice = type === 'rss' ? (parseFloat(product?.bulk_price) || 0) : 0;
+  const hasBulkTier = bulkMinQty > 0 && bulkPrice > 0;
 
   const [bankCount, setBankCount] = useState(1);
   const [bankEntries, setBankEntries] = useState(['']);
@@ -56,7 +60,10 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
   };
 
   const unitPrice = parseFloat(product.price || product.rate || product.base_price || 0);
-  const totalRssPrice = unitPrice * bankCount;
+  const isBulkActive = hasBulkTier && bankCount >= bulkMinQty;
+  const effectiveUnitPrice = isBulkActive ? bulkPrice : unitPrice;
+  const totalRssPrice = effectiveUnitPrice * bankCount;
+  const bulkSavings = isBulkActive ? Math.max(0, (unitPrice - bulkPrice) * bankCount) : 0;
   const productName = product?.name || product?.title || 'Товар';
 
   const handleSubmit = (e) => {
@@ -149,36 +156,53 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
 
               {/* ВИБІР КІЛЬКОСТІ БАНКІВ */}
               {maxBanks > 1 && (
-                <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-bold text-slate-300 uppercase tracking-wide">
-                      {t('orderModal.banksQuantity', 'Кількість банків')}
+                <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-bold text-slate-300 uppercase tracking-wide">
+                        {t('orderModal.banksQuantity', 'Кількість банків')}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        {t('orderModal.maxBanksHint', `Максимум за 1 раз: ${maxBanks} шт.`)}
+                      </div>
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      {t('orderModal.maxBanksHint', `Максимум за 1 раз: ${maxBanks} шт.`)}
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleBankCountChange(bankCount - 1)}
+                        disabled={bankCount <= 1}
+                        className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-white flex items-center justify-center border border-slate-700 transition-colors"
+                      >
+                        <Minus className="w-4 h-4" />
+                      </button>
+                      <span className="w-8 text-center font-black text-lg text-amber-400 font-mono">
+                        {bankCount}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleBankCountChange(bankCount + 1)}
+                        disabled={bankCount >= maxBanks}
+                        className="w-9 h-9 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-35 disabled:cursor-not-allowed text-white flex items-center justify-center shadow-sm transition-colors"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleBankCountChange(bankCount - 1)}
-                      disabled={bankCount <= 1}
-                      className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-white flex items-center justify-center border border-slate-700 transition-colors"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <span className="w-8 text-center font-black text-lg text-amber-400 font-mono">
-                      {bankCount}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleBankCountChange(bankCount + 1)}
-                      disabled={bankCount >= maxBanks}
-                      className="w-9 h-9 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-35 disabled:cursor-not-allowed text-white flex items-center justify-center shadow-sm transition-colors"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
+
+                  {hasBulkTier && (
+                    isBulkActive ? (
+                      <div className="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-xs font-bold flex items-center justify-between gap-2">
+                        <span>🎉 Опт активний: {formatAmount(bulkPrice)} / шт.</span>
+                        {bulkSavings > 0 && (
+                          <span className="text-emerald-300 font-black">-{formatAmount(bulkSavings)}</span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-bold">
+                        🔥 Від {bulkMinQty} шт. — ціна {formatAmount(bulkPrice)} / шт. (додайте ще {bulkMinQty - bankCount} шт.)
+                      </div>
+                    )
+                  )}
                 </div>
               )}
 

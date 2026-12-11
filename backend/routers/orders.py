@@ -753,6 +753,20 @@ async def checkout(request: Request, order: schemas.OrderData, background_tasks:
     topup_amount = 0.0
     purchased_account_ids = []
 
+    # Рахуємо кількість однакових паків ресурсів у замовленні для оптової знижки (bulk_min_qty / bulk_price)
+    rss_qty_by_id = {}
+    for _raw_item in order.cart:
+        _it = _raw_item.dict() if hasattr(_raw_item, "dict") else dict(_raw_item)
+        if _it.get("type") in ["rss", "resources"]:
+            _p = _it.get("product") if isinstance(_it.get("product"), dict) else {}
+            _rid = _it.get("id") or _p.get("id")
+            if _rid is not None:
+                try:
+                    _rid_int = int(_rid)
+                    rss_qty_by_id[_rid_int] = rss_qty_by_id.get(_rid_int, 0) + 1
+                except (ValueError, TypeError):
+                    pass
+
     for item in order.cart:
         item_dict = item.dict() if hasattr(item, "dict") else dict(item)
         itype = item_dict.get("type", "other")
@@ -794,9 +808,20 @@ async def checkout(request: Request, order: schemas.OrderData, background_tasks:
                 rss_db = db.query(models.ResourceDB).filter(models.ResourceDB.id == item_id).first()
                 if rss_db:
                     try:
-                        item_price = float(rss_db.price)
+                        regular_price = float(rss_db.price)
                     except Exception:
-                        item_price = float(item_dict.get("price", 0))
+                        regular_price = float(item_dict.get("price", 0))
+                    try:
+                        b_min = int(getattr(rss_db, "bulk_min_qty", 0) or 0)
+                        b_price = float(getattr(rss_db, "bulk_price", "") or 0)
+                    except (ValueError, TypeError):
+                        b_min, b_price = 0, 0.0
+
+                    if b_min > 0 and b_price > 0 and rss_qty_by_id.get(rss_db.id, 0) >= b_min:
+                        item_price = b_price
+                    else:
+                        item_price = regular_price
+
                     try:
                         item_cost = float(rss_db.base_price or 0)
                     except Exception:

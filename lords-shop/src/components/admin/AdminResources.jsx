@@ -29,7 +29,7 @@ const AdminResources = ({
 
   const updateRss = (id, field, value) => setAdminRssPacks(prev => prev.map(pack => pack.id === id ? { ...pack, [field]: value } : pack));
   const removeRss = (id) => setAdminRssPacks(prev => prev.filter(pack => pack.id !== id));
-  const addRss = () => setAdminRssPacks(prev => [...prev, { id: Date.now(), name: "100M Ресурсів", desc: "100M Їжі / Дерева", price: "1.00", base_price: "0.50", max_quantity: 5 }]);
+  const addRss = () => setAdminRssPacks(prev => [...prev, { id: Date.now(), name: "100M Ресурсів", desc: "100M Їжі / Дерева", price: "1.00", base_price: "0.50", max_quantity: 10, bulk_min_qty: 0, bulk_price: "" }]);
 
   const updateGems = (id, field, value) => setAdminGemsRates(prev => prev.map(gem => gem.id === id ? { ...gem, [field]: value } : gem));
   const removeGem = (id) => setAdminGemsRates(prev => prev.filter(gem => gem.id !== id));
@@ -147,10 +147,59 @@ const AdminResources = ({
                         type="number" 
                         min="1"
                         max="50"
-                        value={pack.max_quantity ?? 5} 
+                        value={pack.max_quantity ?? 10} 
                         onChange={(e) => updateRss(pack.id, 'max_quantity', Math.max(1, Math.min(50, parseInt(e.target.value, 10) || 1)))} 
                         className="w-full bg-[#0c1017] border border-amber-500/30 focus:border-amber-400 rounded-xl px-3 py-2 text-amber-300 font-mono font-bold text-xs outline-none transition-colors" 
                       />
+                    </div>
+                  </div>
+
+                  {/* ОПТОВА ЗНИЖКА ВІД КІЛЬКОСТІ */}
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-[#0c1017]/70 border border-emerald-500/20 rounded-xl p-3">
+                    <div className="flex flex-col sm:col-span-5">
+                      <label className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider mb-1">
+                        Опт від (шт., 0 = вимк.)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="50"
+                        value={pack.bulk_min_qty ?? 0}
+                        placeholder="Напр. 6"
+                        onChange={(e) => updateRss(pack.id, 'bulk_min_qty', Math.max(0, Math.min(50, parseInt(e.target.value, 10) || 0)))}
+                        className="w-full bg-[#070b12] border border-white/[0.08] focus:border-emerald-500 rounded-xl px-3 py-2 text-white font-mono font-bold text-xs outline-none transition-colors"
+                      />
+                    </div>
+                    <div className="flex flex-col sm:col-span-4">
+                      <label className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider mb-1">
+                        Опт. ціна ($ / шт.)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={pack.bulk_price ?? ''}
+                        placeholder="Напр. 0.50"
+                        onChange={(e) => updateRss(pack.id, 'bulk_price', e.target.value)}
+                        className="w-full bg-[#070b12] border border-white/[0.08] focus:border-emerald-500 rounded-xl px-3 py-2 text-emerald-400 font-mono font-black text-xs outline-none transition-colors"
+                      />
+                    </div>
+                    <div className="flex flex-col justify-end sm:col-span-3">
+                      {parseInt(pack.bulk_min_qty || 0, 10) > 0 && parseFloat(pack.bulk_price || 0) > 0 ? (() => {
+                        const bProfit = (parseFloat(pack.bulk_price || 0) - parseFloat(pack.base_price || 0)).toFixed(2);
+                        const bOk = parseFloat(bProfit) >= 0;
+                        return (
+                          <div className={`text-center text-[11px] font-mono font-black py-2 px-2 rounded-xl border ${
+                            bOk ? 'bg-emerald-950/40 text-emerald-400 border-emerald-500/30' : 'bg-rose-950/50 text-rose-400 border-rose-500/40'
+                          }`}>
+                            {bOk ? '+' : ''}${bProfit} / шт
+                          </div>
+                        );
+                      })() : (
+                        <div className="text-center text-[10px] font-bold text-slate-500 py-2">
+                          Знижка вимк.
+                        </div>
+                      )}
                     </div>
                   </div>
 

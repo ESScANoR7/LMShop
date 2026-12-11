@@ -42,11 +42,41 @@ export const getItemCategory = (item) => {
   return 'other';
 };
 
+const recalculateBulkPrices = (items) => {
+  if (!Array.isArray(items)) return [];
+  const rssCounts = {};
+  items.forEach((it) => {
+    if ((it?.type === 'rss' || it?.type === 'resources') && it?.product?.id) {
+      const pid = String(it.product.id);
+      rssCounts[pid] = (rssCounts[pid] || 0) + 1;
+    }
+  });
+
+  return items.map((it) => {
+    if ((it?.type === 'rss' || it?.type === 'resources') && it?.product?.id) {
+      const pid = String(it.product.id);
+      const count = rssCounts[pid] || 0;
+      const regularPrice = parseFloat(it.product.price || it.originalPrice || it.price || 0);
+      const bulkMin = parseInt(it.product.bulk_min_qty || 0, 10);
+      const bulkPrice = parseFloat(it.product.bulk_price || 0);
+      const isBulkActive = bulkMin > 0 && bulkPrice > 0 && count >= bulkMin;
+
+      return {
+        ...it,
+        originalPrice: regularPrice.toFixed(2),
+        price: (isBulkActive ? bulkPrice : regularPrice).toFixed(2),
+        isBulkDiscount: isBulkActive,
+      };
+    }
+    return it;
+  });
+};
+
 export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState(() => {
     try {
       const saved = localStorage.getItem('lm_cart');
-      return saved ? JSON.parse(saved) : [];
+      return saved ? recalculateBulkPrices(JSON.parse(saved)) : [];
     } catch (e) {
       return [];
     }
@@ -84,22 +114,24 @@ export const CartProvider = ({ children }) => {
 
   const addToCart = (item) => {
     hapticImpact('medium');
-    setCart((prev) => [...prev, { ...item, cartId: Date.now() + Math.random() }]);
+    setCart((prev) => recalculateBulkPrices([...prev, { ...item, cartId: Date.now() + Math.random() }]));
   };
 
   const addManyToCart = (items) => {
     if (!Array.isArray(items) || items.length === 0) return;
     hapticImpact('medium');
     const baseTs = Date.now();
-    setCart((prev) => [
-      ...prev,
-      ...items.map((item, idx) => ({ ...item, cartId: `${baseTs}_${idx}_${Math.random()}` }))
-    ]);
+    setCart((prev) =>
+      recalculateBulkPrices([
+        ...prev,
+        ...items.map((item, idx) => ({ ...item, cartId: `${baseTs}_${idx}_${Math.random()}` }))
+      ])
+    );
   };
 
   const removeFromCart = (cartId) => {
     hapticImpact('light');
-    setCart((prev) => prev.filter(item => item.cartId !== cartId));
+    setCart((prev) => recalculateBulkPrices(prev.filter(item => item.cartId !== cartId)));
   };
 
   const clearCart = () => {

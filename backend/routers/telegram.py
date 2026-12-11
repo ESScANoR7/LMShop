@@ -1917,6 +1917,13 @@ def sync_telegram_storefront(
 
             try:
                 desc_text = escape_html(res.desc or "")
+                try:
+                    b_min = int(getattr(res, "bulk_min_qty", 0) or 0)
+                    b_price = float(getattr(res, "bulk_price", "") or 0)
+                except (ValueError, TypeError):
+                    b_min, b_price = 0, 0.0
+                if b_min > 0 and b_price > 0:
+                    desc_text = f"{desc_text}\n🔥 Опт від {b_min} шт.: {format_tg_price(b_price)} / шт.".strip()
                 success = tg_post_product(db, "res", res.id, res.name, desc_text, float(res.price))
                 if success:
                     synced_counts["res"] += 1

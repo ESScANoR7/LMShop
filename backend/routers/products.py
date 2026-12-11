@@ -352,7 +352,9 @@ def get_resources(db: Session = Depends(get_db)):
         "desc": r.desc,
         "price": r.price,
         "base_price": r.base_price,
-        "max_quantity": max(1, int(getattr(r, "max_quantity", None) or 5))
+        "max_quantity": max(1, int(getattr(r, "max_quantity", None) or 10)),
+        "bulk_min_qty": max(0, int(getattr(r, "bulk_min_qty", None) or 0)),
+        "bulk_price": str(getattr(r, "bulk_price", "") or "")
     } for r in db.query(models.ResourceDB).all()]
     set_in_cache("resources", data)
     return data
@@ -365,20 +367,34 @@ def update_all_resources(resources: list[schemas.ResourceCreate], db: Session = 
     db.commit()
     for res in resources:
         try:
-            mq = max(1, min(int(res.max_quantity if res.max_quantity is not None else 5), 50))
+            mq = max(1, min(int(res.max_quantity if res.max_quantity is not None else 10), 50))
         except (ValueError, TypeError):
-            mq = 5
+            mq = 10
+        try:
+            bmin = max(0, min(int(res.bulk_min_qty if res.bulk_min_qty is not None else 0), 50))
+        except (ValueError, TypeError):
+            bmin = 0
+        bprice = str(res.bulk_price).strip() if res.bulk_price is not None else ""
         new_res = models.ResourceDB(
             name=res.name,
             desc=res.desc,
             price=res.price,
             base_price=res.base_price,
-            max_quantity=mq
+            max_quantity=mq,
+            bulk_min_qty=bmin,
+            bulk_price=bprice
         )
         db.add(new_res)
         db.commit()
         db.refresh(new_res)
-        tg_post_product(db, "res", new_res.id, new_res.name, new_res.desc, float(new_res.price))
+        tg_desc = new_res.desc or ""
+        try:
+            bp_float = float(bprice) if bprice else 0.0
+        except ValueError:
+            bp_float = 0.0
+        if bmin > 0 and bp_float > 0:
+            tg_desc = f"{tg_desc}\n🔥 Опт від {bmin} шт.: {format_tg_price(bp_float)} / шт.".strip()
+        tg_post_product(db, "res", new_res.id, new_res.name, tg_desc, float(new_res.price))
     invalidate_cache("resources")
     return {"status": "success"}
 
