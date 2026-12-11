@@ -131,7 +131,7 @@ LINK_TOKENS = {}
 
 
 # 🔥 ДОПОМІЖНА ФУНКЦІЯ: ГЕНЕРАЦІЯ КЛАВІАТУРИ ЧЕКАУТУ З ПРОМОКОДОМ 🔥
-def get_checkout_markup(user, final_price, has_promo, is_uk, item_group=None, item_id=None):
+def get_checkout_markup(user, final_price, has_promo, is_uk, item_group=None, item_id=None, allow_rss_qty=False, current_qty=1):
     suffix = f"_{item_group}_{item_id}" if (item_group and item_id) else ""
     if final_price <= 0:
         pay_btn = "🎁 Оформити безкоштовно ($0.00)" if is_uk else "🎁 Order for Free ($0.00)"
@@ -159,7 +159,16 @@ def get_checkout_markup(user, final_price, has_promo, is_uk, item_group=None, it
     chat_btn = "💬 Оплатити в чаті" if is_uk else "💬 Pay in Chat"
     kb["inline_keyboard"].append([{"text": chat_btn, "callback_data": f"statepay_chat{suffix}"}])
 
-    # 3. Ввести промокод
+    # 3. Опт / Вибір кількості банків (для ресурсів)
+    if allow_rss_qty and final_price > 0:
+        qty_cb = f"enter_rss_qty_{item_id}" if (item_group == "res" and item_id) else "enter_rss_qty"
+        if current_qty and int(current_qty) > 1:
+            qty_btn = f"📦 Змінити кількість ({int(current_qty)} шт.)" if is_uk else f"📦 Change quantity ({int(current_qty)} pcs)"
+        else:
+            qty_btn = "🔥 Опт / Вибрати кількість" if is_uk else "🔥 Bulk / Choose Quantity"
+        kb["inline_keyboard"].append([{"text": qty_btn, "callback_data": qty_cb}])
+
+    # 4. Ввести промокод
     if not has_promo and final_price > 0:
         promo_btn = "🎟 Ввести промокод" if is_uk else "🎟 Enter Promo Code"
         kb["inline_keyboard"].append([{"text": promo_btn, "callback_data": "enter_promo"}])
@@ -612,6 +621,99 @@ def process_telegram_update(data: dict):
                               json={"chat_id": chat_id, "text": text, "parse_mode": "HTML"})
                 return {"status": "ok"}
 
+            # 🔥 ОПТ / ВИБІР КІЛЬКОСТІ БАНКІВ ДЛЯ РЕСУРСІВ 🔥
+            elif action_data == "enter_rss_qty" or action_data.startswith("enter_rss_qty_"):
+                safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/answerCallbackQuery",
+                              json={"callback_query_id": callback["id"]})
+                cb_res_id = None
+                if action_data.startswith("enter_rss_qty_"):
+                    raw_id = action_data.replace("enter_rss_qty_", "", 1)
+                    if raw_id.isdigit():
+                        cb_res_id = int(raw_id)
+
+                if chat_id_str not in USER_STATES or USER_STATES[chat_id_str].get("item_group") != "res":
+                    if cb_res_id:
+                        db_r = db.query(models.ResourceDB).filter(models.ResourceDB.id == cb_res_id).first()
+                        if db_r:
+                            r_price = float(db_r.price)
+                            r_base = float(getattr(db_r, "base_price", 0) or 0)
+                            r_max = max(1, min(int(getattr(db_r, "max_quantity", 10) or 10), 50))
+                            r_bmin = max(0, int(getattr(db_r, "bulk_min_qty", 0) or 0))
+                            try:
+                                r_bprice = float(getattr(db_r, "bulk_price", "") or 0)
+                            except (ValueError, TypeError):
+                                r_bprice = 0.0
+                            USER_STATES[chat_id_str] = {
+                                "step": "ready_to_pay",
+                                "item_group": "res",
+                                "item_id": db_r.id,
+                                "item_name": db_r.name,
+                                "req_fields": "",
+                                "final_price": r_price,
+                                "original_price": r_price,
+                                "unit_price": r_price,
+                                "base_price": r_base,
+                                "max_quantity": r_max,
+                                "bulk_min_qty": r_bmin,
+                                "bulk_price": r_bprice,
+                                "quantity": 1,
+                                "is_bulk": False,
+                            }
+
+                if chat_id_str not in USER_STATES or USER_STATES[chat_id_str].get("item_group") != "res":
+                    text_exp = "❌ Сесія застаріла. Будь ласка, оберіть товар на вітрині ще раз." if is_uk else "❌ Session expired. Please select the product on the storefront again."
+                    safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                  json={"chat_id": chat_id, "text": text_exp})
+                    return {"status": "ok"}
+
+                st = USER_STATES[chat_id_str]
+                db_r = db.query(models.ResourceDB).filter(models.ResourceDB.id == st.get("item_id")).first()
+                if db_r:
+                    unit_price = float(db_r.price)
+                    max_qty = max(1, min(int(getattr(db_r, "max_quantity", 10) or 10), 50))
+                    bulk_min = max(0, int(getattr(db_r, "bulk_min_qty", 0) or 0))
+                    try:
+                        bulk_price = float(getattr(db_r, "bulk_price", "") or 0)
+                    except (ValueError, TypeError):
+                        bulk_price = 0.0
+                    USER_STATES[chat_id_str]["unit_price"] = unit_price
+                    USER_STATES[chat_id_str]["base_price"] = float(getattr(db_r, "base_price", 0) or 0)
+                    USER_STATES[chat_id_str]["max_quantity"] = max_qty
+                    USER_STATES[chat_id_str]["bulk_min_qty"] = bulk_min
+                    USER_STATES[chat_id_str]["bulk_price"] = bulk_price
+                    item_name = db_r.name
+                    USER_STATES[chat_id_str]["item_name"] = item_name
+                else:
+                    unit_price = float(st.get("unit_price", st.get("original_price", 0)))
+                    max_qty = max(1, min(int(st.get("max_quantity", 10) or 10), 50))
+                    bulk_min = max(0, int(st.get("bulk_min_qty", 0) or 0))
+                    bulk_price = float(st.get("bulk_price", 0) or 0)
+                    item_name = st.get("item_name", "")
+
+                USER_STATES[chat_id_str]["step"] = "wait_rss_qty"
+                has_bulk = bulk_min > 0 and bulk_price > 0
+                if is_uk:
+                    bulk_line = f"\n🔥 Оптова ціна від <b>{bulk_min} шт.</b>: <b>{format_tg_price(bulk_price)} / шт.</b>" if has_bulk else ""
+                    qty_prompt = (
+                        f"📦 <b>Опт / Вибір кількості банків</b>\n\n"
+                        f"Товар: <b>{item_name}</b>\n"
+                        f"💵 Звичайна ціна: <b>{format_tg_price(unit_price)} / шт.</b>{bulk_line}\n\n"
+                        f"👇 <b>Напишіть цифрою потрібну кількість банків (від 1 до {max_qty}):</b>\n"
+                        f"<i>Наприклад: <code>4</code></i>"
+                    )
+                else:
+                    bulk_line = f"\n🔥 Bulk price from <b>{bulk_min} pcs</b>: <b>{format_tg_price(bulk_price)} / pc</b>" if has_bulk else ""
+                    qty_prompt = (
+                        f"📦 <b>Bulk / Choose Quantity of Banks</b>\n\n"
+                        f"Item: <b>{item_name}</b>\n"
+                        f"💵 Regular price: <b>{format_tg_price(unit_price)} / pc</b>{bulk_line}\n\n"
+                        f"👇 <b>Type the desired number of banks (from 1 to {max_qty}):</b>\n"
+                        f"<i>Example: <code>4</code></i>"
+                    )
+                safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                              json={"chat_id": chat_id, "text": qty_prompt, "parse_mode": "HTML"})
+                return {"status": "ok"}
+
             elif action_data == "low_balance_warn":
                 curr_b = format_tg_price(user_in_db.balance) if user_in_db else format_tg_price(0)
                 warn_text = f"❌ Недостатньо коштів на балансі (Ваш баланс: {curr_b}). Оберіть оплату в чаті або поповніть баланс." if is_uk else f"❌ Insufficient balance (Your balance: {curr_b}). Choose chat payment or top up."
@@ -703,7 +805,7 @@ def process_telegram_update(data: dict):
                                 rec_name, rec_price = db_o.name, float(db_o.price)
                                 rec_req = getattr(db_o, "requiredFields", "") or ""
                         if rec_name:
-                            USER_STATES[chat_id_str] = {
+                            rec_state = {
                                 "step": "ready_to_pay",
                                 "item_group": cb_item_group,
                                 "item_id": cb_item_id,
@@ -712,6 +814,17 @@ def process_telegram_update(data: dict):
                                 "final_price": rec_price,
                                 "original_price": rec_price
                             }
+                            if cb_item_group == "res" and db_r:
+                                rec_state.update({
+                                    "unit_price": rec_price,
+                                    "base_price": float(getattr(db_r, "base_price", 0) or 0),
+                                    "max_quantity": max(1, min(int(getattr(db_r, "max_quantity", 10) or 10), 50)),
+                                    "bulk_min_qty": max(0, int(getattr(db_r, "bulk_min_qty", 0) or 0)),
+                                    "bulk_price": float(getattr(db_r, "bulk_price", "") or 0) if str(getattr(db_r, "bulk_price", "") or "").replace(".", "", 1).isdigit() else 0.0,
+                                    "quantity": 1,
+                                    "is_bulk": False,
+                                })
+                            USER_STATES[chat_id_str] = rec_state
 
                 if chat_id_str not in USER_STATES or USER_STATES[chat_id_str].get("step") != "ready_to_pay":
                     text_expired = "❌ Сесія застаріла або товар більше недоступний. Будь ласка, оберіть товар на вітрині ще раз." if is_uk else "❌ Session expired or item is no longer available. Please select the product on the storefront again."
@@ -770,17 +883,34 @@ def process_telegram_update(data: dict):
                     ).update({"status": "sold"}, synchronize_session=False)
                     db.commit()
 
-                if is_uk:
-                    details_text = f"💎 Кількість: {state.get('amount')} шт." if state[
-                                                                                    "item_group"] == "gem" else f"📦 Список товарів:\n{state.get('custom_text')}" if \
-                    state["item_group"] == "oth" else "Дані в чаті"
-                else:
-                    details_text = f"💎 Amount: {state.get('amount')} pcs." if state[
-                                                                                  "item_group"] == "gem" else f"📦 Item list:\n{state.get('custom_text')}" if \
-                    state["item_group"] == "oth" else "Data in chat"
+                qty = max(1, int(state.get("quantity", 1) or 1))
+                is_bulk = bool(state.get("is_bulk", False))
+                display_item_name = f"{item_name} × {qty}" if (state.get("item_group") == "res" and qty > 1) else item_name
 
-                cart = [{"type": "telegram_fast_buy", "item_group": state.get("item_group"), "price": total_price,
-                         "product": {"id": state["item_id"], "name": item_name}, "userData": {"details": details_text},
+                if is_uk:
+                    if state["item_group"] == "gem":
+                        details_text = f"💎 Кількість: {state.get('amount')} шт."
+                    elif state["item_group"] == "oth":
+                        details_text = f"📦 Список товарів:\n{state.get('custom_text')}"
+                    elif state["item_group"] == "res" and qty > 1:
+                        bulk_tag = " (🔥 ОПТ)" if is_bulk else ""
+                        details_text = f"🏦 Кількість банків: {qty} шт.{bulk_tag} — дані в чаті"
+                    else:
+                        details_text = "Дані в чаті"
+                else:
+                    if state["item_group"] == "gem":
+                        details_text = f"💎 Amount: {state.get('amount')} pcs."
+                    elif state["item_group"] == "oth":
+                        details_text = f"📦 Item list:\n{state.get('custom_text')}"
+                    elif state["item_group"] == "res" and qty > 1:
+                        bulk_tag = " (🔥 BULK)" if is_bulk else ""
+                        details_text = f"🏦 Banks quantity: {qty} pcs{bulk_tag} — data in chat"
+                    else:
+                        details_text = "Data in chat"
+
+                cart = [{"type": "telegram_fast_buy", "item_group": state.get("item_group"), "quantity": qty,
+                         "isBulkDiscount": is_bulk, "price": total_price,
+                         "product": {"id": state["item_id"], "name": display_item_name}, "userData": {"details": details_text},
                          "_tg_chat_id": chat_id, "_lang": user_lang_tg}]
 
                 # 🔥 ЗБЕРІГАЄМО ПРОМОКОД ДЛЯ АДМІНКИ 🔥
@@ -803,8 +933,17 @@ def process_telegram_update(data: dict):
                 if tg_ref:
                     cart.append({"_tg_referred_by": tg_ref})
 
+                order_profit = "0"
+                if state.get("item_group") == "res":
+                    try:
+                        unit_cost = float(state.get("base_price", 0) or 0)
+                        if unit_cost > 0:
+                            order_profit = f"{max(0.0, round(total_price - unit_cost * qty, 2)):.2f}"
+                    except (ValueError, TypeError):
+                        order_profit = "0"
+
                 new_order = models.OrderDB(user_id=user.id if user else None, cart_data=json.dumps(cart),
-                                           payment_method=pay_text, total=f"{total_price:.2f}", profit="0",
+                                           payment_method=pay_text, total=f"{total_price:.2f}", profit=order_profit,
                                            status=initial_status)
                 db.add(new_order)
                 db.commit()
@@ -833,11 +972,16 @@ def process_telegram_update(data: dict):
                                     [{"text": "🔴 Скасувати", "callback_data": f"admin_cancelled_{new_order.id}"}]
                                 ]}
 
-                            details_admin = f"💎 Кількість: {state.get('amount')} шт." if state[
-                                                                                             "item_group"] == "gem" else f"📦 Список товарів:\n{state.get('custom_text')}" if \
-                            state["item_group"] == "oth" else ""
+                            if state["item_group"] == "gem":
+                                details_admin = f"💎 Кількість: {state.get('amount')} шт."
+                            elif state["item_group"] == "oth":
+                                details_admin = f"📦 Список товарів:\n{state.get('custom_text')}"
+                            elif state["item_group"] == "res" and qty > 1:
+                                details_admin = f"🏦 Кількість банків: {qty} шт." + (" (🔥 ОПТ)" if is_bulk else "")
+                            else:
+                                details_admin = ""
                             promo_admin = f"\n🎟 <b>Промокод:</b> {promo_applied}" if promo_applied else ""
-                            msg_admin = f"<b>ЗАМОВЛЕННЯ #{new_order.id}</b>\n💳 <b>Оплата:</b> {pay_text}\n💰 <b>Сума:</b> {format_tg_price(total_price)}{promo_admin}\n👤 <b>Покупець:</b> {buyer_name}\n\n🛒 <b>Товар:</b>\n1. {item_name} | {format_tg_price(total_price)}\n{details_admin}\n\n🔸 <i>Очікуємо дані від клієнта.</i>"
+                            msg_admin = f"<b>ЗАМОВЛЕННЯ #{new_order.id}</b>\n💳 <b>Оплата:</b> {pay_text}\n💰 <b>Сума:</b> {format_tg_price(total_price)}{promo_admin}\n👤 <b>Покупець:</b> {buyer_name}\n\n🛒 <b>Товар:</b>\n1. {display_item_name} | {format_tg_price(total_price)}\n{details_admin}\n\n🔸 <i>Очікуємо дані від клієнта.</i>"
 
                             res_msg = safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                                     json={"chat_id": TELEGRAM_FORUM_CHAT_ID, "message_thread_id": topic_id,
@@ -852,7 +996,13 @@ def process_telegram_update(data: dict):
                         print(f"⚠️ Помилка створення теми замовлення #{new_order.id} в Telegram:", e)
 
                 req_fields = state.get("req_fields", "")
-                if req_fields:
+                if state.get("item_group") == "res" and qty > 1:
+                    data_prompt_uk = f"👇 <b>Напишіть ваші дані (Гільдія, Нікнейм, Координати) для всіх {qty} банків прямо в цей чат!</b>"
+                    data_prompt_en = f"👇 <b>Please write your details (Guild, Nickname, Coordinates) for all {qty} banks directly in this chat!</b>"
+                elif state.get("item_group") == "res":
+                    data_prompt_uk = "👇 <b>Напишіть ваші дані (Гільдія, Нікнейм, Координати) прямо в цей чат!</b>"
+                    data_prompt_en = "👇 <b>Please write your details (Guild, Nickname, Coordinates) directly in this chat!</b>"
+                elif req_fields:
                     data_prompt_uk = f"👇 <b>Напишіть ваші дані ({req_fields}) прямо в цей чат!</b>"
                     data_prompt_en = f"👇 <b>Please write your data ({req_fields}) directly in this chat!</b>"
                 else:
@@ -1083,6 +1233,7 @@ def process_telegram_update(data: dict):
 
                         # Швидка покупка для акаунтів, ресурсів та інших товарів
                         item_name, total_price, req_fields = "", 0.0, ""
+                        res_base_price, res_max_qty, res_bulk_min, res_bulk_price = 0.0, 1, 0, 0.0
                         if item_group == "acc":
                             db_item = db.query(models.AccountDB).filter(models.AccountDB.id == item_id).first()
                             if db_item:
@@ -1094,7 +1245,15 @@ def process_telegram_update(data: dict):
                                 item_name, total_price = db_item.title, float(db_item.price)
                         elif item_group == "res":
                             db_item = db.query(models.ResourceDB).filter(models.ResourceDB.id == item_id).first()
-                            if db_item: item_name, total_price = db_item.name, float(db_item.price)
+                            if db_item:
+                                item_name, total_price = db_item.name, float(db_item.price)
+                                res_base_price = float(getattr(db_item, "base_price", 0) or 0)
+                                res_max_qty = max(1, min(int(getattr(db_item, "max_quantity", 10) or 10), 50))
+                                res_bulk_min = max(0, int(getattr(db_item, "bulk_min_qty", 0) or 0))
+                                try:
+                                    res_bulk_price = float(getattr(db_item, "bulk_price", "") or 0)
+                                except (ValueError, TypeError):
+                                    res_bulk_price = 0.0
                         elif item_group == "oth":
                             db_item = db.query(models.OtherItemDB).filter(models.OtherItemDB.id == item_id).first()
                             if db_item:
@@ -1108,7 +1267,7 @@ def process_telegram_update(data: dict):
                             return {"status": "ok"}
 
                         # Формуємо єдиний стейт для всіх товарів
-                        USER_STATES[chat_id_str] = {
+                        state_payload = {
                             "step": "ready_to_pay",
                             "item_group": item_group,
                             "item_id": item_id,
@@ -1117,9 +1276,27 @@ def process_telegram_update(data: dict):
                             "final_price": total_price,
                             "original_price": total_price
                         }
+                        if item_group == "res":
+                            state_payload.update({
+                                "unit_price": total_price,
+                                "base_price": res_base_price,
+                                "max_quantity": res_max_qty,
+                                "bulk_min_qty": res_bulk_min,
+                                "bulk_price": res_bulk_price,
+                                "quantity": 1,
+                                "is_bulk": False,
+                            })
+                        USER_STATES[chat_id_str] = state_payload
 
-                        kb = get_checkout_markup(user_in_db, total_price, False, is_uk, item_group=item_group, item_id=item_id)
-                        text_order = f"🛍 <b>Оформлення замовлення</b>\n\nВи обрали: <b>{item_name}</b>\n💰 Сума: <b>{format_tg_price(total_price)}</b>\n\nОберіть спосіб оплати:" if is_uk else f"🛍 <b>Checkout</b>\n\nYou selected: <b>{item_name}</b>\n💰 Total: <b>{format_tg_price(total_price)}</b>\n\nChoose payment method:"
+                        allow_rss_qty = (item_group == "res" and res_max_qty > 1)
+                        kb = get_checkout_markup(user_in_db, total_price, False, is_uk, item_group=item_group, item_id=item_id, allow_rss_qty=allow_rss_qty, current_qty=1)
+                        has_bulk_info = (item_group == "res" and res_bulk_min > 0 and res_bulk_price > 0)
+                        if is_uk:
+                            bulk_note = f"\n🔥 Опт від {res_bulk_min} шт.: <b>{format_tg_price(res_bulk_price)} / шт.</b>" if has_bulk_info else ""
+                            text_order = f"🛍 <b>Оформлення замовлення</b>\n\nВи обрали: <b>{item_name}</b>\n💰 Сума: <b>{format_tg_price(total_price)}</b>{bulk_note}\n\nОберіть спосіб оплати:"
+                        else:
+                            bulk_note = f"\n🔥 Bulk ({res_bulk_min}+ pcs): <b>{format_tg_price(res_bulk_price)} / pc</b>" if has_bulk_info else ""
+                            text_order = f"🛍 <b>Checkout</b>\n\nYou selected: <b>{item_name}</b>\n💰 Total: <b>{format_tg_price(total_price)}</b>{bulk_note}\n\nChoose payment method:"
                         tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                       json={"chat_id": chat_id, "text": text_order, "parse_mode": "HTML",
                                             "reply_markup": kb})
@@ -1366,6 +1543,102 @@ def process_telegram_update(data: dict):
                                             "reply_markup": kb})
                         return {"status": "ok"}
 
+                    elif state["step"] == "wait_rss_qty":
+                        db_r = db.query(models.ResourceDB).filter(models.ResourceDB.id == state.get("item_id")).first()
+                        if db_r:
+                            unit_price = float(db_r.price)
+                            base_price = float(getattr(db_r, "base_price", 0) or 0)
+                            max_qty = max(1, min(int(getattr(db_r, "max_quantity", 10) or 10), 50))
+                            bulk_min = max(0, int(getattr(db_r, "bulk_min_qty", 0) or 0))
+                            try:
+                                bulk_price = float(getattr(db_r, "bulk_price", "") or 0)
+                            except (ValueError, TypeError):
+                                bulk_price = 0.0
+                            item_name = db_r.name
+                        else:
+                            unit_price = float(state.get("unit_price", state.get("original_price", 0)))
+                            base_price = float(state.get("base_price", 0) or 0)
+                            max_qty = max(1, min(int(state.get("max_quantity", 10) or 10), 50))
+                            bulk_min = max(0, int(state.get("bulk_min_qty", 0) or 0))
+                            bulk_price = float(state.get("bulk_price", 0) or 0)
+                            item_name = state.get("item_name", "")
+
+                        raw_qty = text.strip()
+                        try:
+                            qty = int(raw_qty)
+                        except ValueError:
+                            qty = -1
+
+                        if qty < 1 or qty > max_qty:
+                            err_qty = (
+                                f"❌ Будь ласка, введіть ціле число від <b>1</b> до <b>{max_qty}</b> (наприклад: <code>4</code>)."
+                                if is_uk else
+                                f"❌ Please enter a whole number from <b>1</b> to <b>{max_qty}</b> (e.g., <code>4</code>)."
+                            )
+                            safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                          json={"chat_id": chat_id, "text": err_qty, "parse_mode": "HTML"})
+                            return {"status": "ok"}
+
+                        is_bulk = (bulk_min > 0 and bulk_price > 0 and qty >= bulk_min)
+                        effective_unit = bulk_price if is_bulk else unit_price
+                        final_price = round(effective_unit * qty, 2)
+                        savings = round(max(0.0, (unit_price - bulk_price) * qty), 2) if is_bulk else 0.0
+
+                        USER_STATES[chat_id_str]["item_name"] = item_name
+                        USER_STATES[chat_id_str]["unit_price"] = unit_price
+                        USER_STATES[chat_id_str]["base_price"] = base_price
+                        USER_STATES[chat_id_str]["max_quantity"] = max_qty
+                        USER_STATES[chat_id_str]["bulk_min_qty"] = bulk_min
+                        USER_STATES[chat_id_str]["bulk_price"] = bulk_price
+                        USER_STATES[chat_id_str]["quantity"] = qty
+                        USER_STATES[chat_id_str]["is_bulk"] = is_bulk
+                        USER_STATES[chat_id_str]["final_price"] = final_price
+                        USER_STATES[chat_id_str]["original_price"] = final_price
+                        USER_STATES[chat_id_str]["promo_code"] = None
+                        USER_STATES[chat_id_str]["step"] = "ready_to_pay"
+
+                        kb = get_checkout_markup(
+                            user_in_db, final_price, False, is_uk,
+                            item_group="res", item_id=state.get("item_id"),
+                            allow_rss_qty=(max_qty > 1), current_qty=qty
+                        )
+
+                        if is_uk:
+                            if is_bulk:
+                                sav_str = f" (Економія: {format_tg_price(savings)})" if savings > 0 else ""
+                                bulk_status = f"\n🎉 <b>Опт активовано!</b> {format_tg_price(effective_unit)} / шт.{sav_str}"
+                            elif bulk_min > 0 and bulk_price > 0:
+                                bulk_status = f"\n💡 <i>Підказка: від {bulk_min} шт. діє оптова ціна {format_tg_price(bulk_price)} / шт.</i>"
+                            else:
+                                bulk_status = ""
+                            calc_text = (
+                                f"🛍 <b>Оформлення замовлення</b>\n\n"
+                                f"📦 Товар: <b>{item_name}</b>\n"
+                                f"🏦 Кількість банків: <b>{qty} шт.</b> × {format_tg_price(effective_unit)}{bulk_status}\n"
+                                f"💰 <b>Сума до сплати: {format_tg_price(final_price)}</b>\n\n"
+                                f"Оберіть спосіб оплати:"
+                            )
+                        else:
+                            if is_bulk:
+                                sav_str = f" (Saved: {format_tg_price(savings)})" if savings > 0 else ""
+                                bulk_status = f"\n🎉 <b>Bulk discount active!</b> {format_tg_price(effective_unit)} / pc{sav_str}"
+                            elif bulk_min > 0 and bulk_price > 0:
+                                bulk_status = f"\n💡 <i>Tip: from {bulk_min} pcs bulk price is {format_tg_price(bulk_price)} / pc.</i>"
+                            else:
+                                bulk_status = ""
+                            calc_text = (
+                                f"🛍 <b>Checkout</b>\n\n"
+                                f"📦 Item: <b>{item_name}</b>\n"
+                                f"🏦 Banks quantity: <b>{qty} pcs</b> × {format_tg_price(effective_unit)}{bulk_status}\n"
+                                f"💰 <b>Total to pay: {format_tg_price(final_price)}</b>\n\n"
+                                f"Choose payment method:"
+                            )
+
+                        safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                      json={"chat_id": chat_id, "text": calc_text, "parse_mode": "HTML",
+                                            "reply_markup": kb})
+                        return {"status": "ok"}
+
                     # 🔥 ЛОГІКА ПРОМОКОДІВ (ЗНИЖКА ЧИ БАЛАНС) 🔥
                     elif state["step"] == "wait_promo" or state["step"] == "wait_profile_promo":
                         promo_code = text.strip().upper()
@@ -1411,7 +1684,13 @@ def process_telegram_update(data: dict):
 
                                     USER_STATES[chat_id_str]["step"] = "ready_to_pay"
                                     curr_price = float(USER_STATES[chat_id_str].get("final_price", orig_price))
-                                    kb = get_checkout_markup(user_in_db, curr_price, False, is_uk)
+                                    st_now = USER_STATES[chat_id_str]
+                                    kb = get_checkout_markup(
+                                        user_in_db, curr_price, False, is_uk,
+                                        item_group=st_now.get("item_group"), item_id=st_now.get("item_id"),
+                                        allow_rss_qty=(st_now.get("item_group") == "res" and int(st_now.get("max_quantity", 1) or 1) > 1),
+                                        current_qty=int(st_now.get("quantity", 1) or 1)
+                                    )
                                     tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                                   json={"chat_id": chat_id, "text": "Оберіть спосіб оплати замовлення:" if is_uk else "Choose payment method:",
                                                         "reply_markup": kb})
@@ -1481,7 +1760,13 @@ def process_telegram_update(data: dict):
                                 del USER_STATES[chat_id_str]
                             else:
                                 USER_STATES[chat_id_str]["step"] = "ready_to_pay"
-                                kb = get_checkout_markup(user_in_db, orig_price, False, is_uk)
+                                st_now = USER_STATES[chat_id_str]
+                                kb = get_checkout_markup(
+                                    user_in_db, orig_price, False, is_uk,
+                                    item_group=st_now.get("item_group"), item_id=st_now.get("item_id"),
+                                    allow_rss_qty=(st_now.get("item_group") == "res" and int(st_now.get("max_quantity", 1) or 1) > 1),
+                                    current_qty=int(st_now.get("quantity", 1) or 1)
+                                )
                                 tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                               json={"chat_id": chat_id,
                                                     "text": "Оберіть спосіб оплати або спробуйте інший промокод:" if is_uk else "Choose payment method or try another promo code:",
@@ -1532,20 +1817,31 @@ def process_telegram_update(data: dict):
                             USER_STATES[chat_id_str]["promo_code"] = promo.code
                             USER_STATES[chat_id_str]["step"] = "ready_to_pay"
 
-                            item_name = USER_STATES[chat_id_str].get("item_name", "Товар")
-                            kb = get_checkout_markup(user_in_db, new_price, True, is_uk)
+                            st_now = USER_STATES[chat_id_str]
+                            item_name = st_now.get("item_name", "Товар")
+                            curr_qty = int(st_now.get("quantity", 1) or 1)
+                            qty_line_uk = f"🏦 Кількість банків: <b>{curr_qty} шт.</b>\n" if (st_now.get("item_group") == "res" and curr_qty > 1) else ""
+                            qty_line_en = f"🏦 Banks quantity: <b>{curr_qty} pcs</b>\n" if (st_now.get("item_group") == "res" and curr_qty > 1) else ""
+                            kb = get_checkout_markup(
+                                user_in_db, new_price, True, is_uk,
+                                item_group=st_now.get("item_group"), item_id=st_now.get("item_id"),
+                                allow_rss_qty=(st_now.get("item_group") == "res" and int(st_now.get("max_quantity", 1) or 1) > 1),
+                                current_qty=curr_qty
+                            )
 
                             if new_price <= 0:
                                 checkout_text = (
                                     f"✅ Промокод <b>{promo.code}</b> застосовано (Знижка 100%)!\n\n"
                                     f"🛍 <b>Оформлення замовлення</b>\n"
                                     f"📦 Товар: <b>{item_name}</b>\n"
+                                    f"{qty_line_uk}"
                                     f"💰 До сплати: <b>$0.00</b>\n\n"
                                     f"Натисніть кнопку нижче для безкоштовного оформлення:"
                                 ) if is_uk else (
                                     f"✅ Promo code <b>{promo.code}</b> applied (100% discount)!\n\n"
                                     f"🛍 <b>Checkout</b>\n"
                                     f"📦 Item: <b>{item_name}</b>\n"
+                                    f"{qty_line_en}"
                                     f"💰 To pay: <b>$0.00</b>\n\n"
                                     f"Click the button below to claim your free order:"
                                 )
@@ -1554,12 +1850,14 @@ def process_telegram_update(data: dict):
                                     f"✅ Промокод <b>{promo.code}</b> застосовано! Знижка: <b>{format_tg_price(discount)}</b>\n\n"
                                     f"🛍 <b>Оформлення замовлення</b>\n"
                                     f"📦 Товар: <b>{item_name}</b>\n"
+                                    f"{qty_line_uk}"
                                     f"💰 <b>До сплати: {format_tg_price(new_price)}</b>\n\n"
                                     f"Оберіть спосіб оплати:"
                                 ) if is_uk else (
                                     f"✅ Promo code <b>{promo.code}</b> applied! Discount: <b>{format_tg_price(discount)}</b>\n\n"
                                     f"🛍 <b>Checkout</b>\n"
                                     f"📦 Item: <b>{item_name}</b>\n"
+                                    f"{qty_line_en}"
                                     f"💰 <b>To pay: {format_tg_price(new_price)}</b>\n\n"
                                     f"Choose payment method:"
                                 )
@@ -1923,7 +2221,7 @@ def sync_telegram_storefront(
                 except (ValueError, TypeError):
                     b_min, b_price = 0, 0.0
                 if b_min > 0 and b_price > 0:
-                    desc_text = f"{desc_text}\n🔥 Опт від {b_min} шт.: {format_tg_price(b_price)} / шт.".strip()
+                    desc_text = f"{desc_text}\n🔥 Опт / Bulk ({b_min}+): {format_tg_price(b_price)} / шт. (pc)".strip()
                 success = tg_post_product(db, "res", res.id, res.name, desc_text, float(res.price))
                 if success:
                     synced_counts["res"] += 1

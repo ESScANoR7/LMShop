@@ -559,7 +559,7 @@ const Cart = () => {
                       
                       {item.isBulkDiscount && (
                         <div className="mt-1 mr-1.5 inline-flex items-center gap-1 px-2 py-0.5 border rounded text-[10px] uppercase font-bold bg-emerald-500/15 border-emerald-500/40 text-emerald-400">
-                          <span>🔥 Опт ({item.product?.bulk_min_qty}+ шт.)</span>
+                          <span>{t('cart.bulkBadge', { min: item.product?.bulk_min_qty, defaultValue: `🔥 Опт (${item.product?.bulk_min_qty}+ шт.)` })}</span>
                         </div>
                       )}
                       {hasActiveDiscount && appliedPromo && (

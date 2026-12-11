@@ -62,7 +62,14 @@ const resources = {
         "rssPlaceholder": "[xxx]name123 K:1111 X:111 Y:111",
         "ticketInfo": "Після оформлення буде створено тікет у Telegram. Як тільки адміністратор звільниться, він відповість вам та виконає замовлення.",
         "coordinates": "Координати замку",
-        "confirm": "Додати в кошик"
+        "confirm": "Додати в кошик",
+        "banksQuantity": "Кількість банків",
+        "maxBanksHint": "Максимум за 1 раз: {{max}} шт.",
+        "bankNum": "Банк #{{num}}",
+        "fillAllBanks": "Заповніть дані для кожного банку!",
+        "bulkActive": "🎉 Опт активний: {{price}} / шт.",
+        "bulkHint": "🔥 Від {{min}} шт. — ціна {{price}} / шт. (додайте ще {{more}} шт.)",
+        "pcs": "шт."
       },
       "topup": {
         "title": "Поповнення балансу",
@@ -128,7 +135,8 @@ const resources = {
         "noGems": "Немає доступних сапфірів (gems).",
         "activeCode": "Код активний:",
         "addToWishlist": "Додати в улюблене",
-        "removeFromWishlist": "Видалити з улюбленого"
+        "removeFromWishlist": "Видалити з улюбленого",
+        "bulkBadge": "🔥 Від {{min}} шт.: {{price}} / шт."
       },
       "builder": {
         "backToShop": "Назад до магазину",
@@ -366,6 +374,7 @@ const resources = {
         "giftPromoItem": "🎁 ПОДАРУНОК (Промокод: {{code}})",
         "discountPromoItem": "🏷️ ЗНИЖКА (Промокод: {{code}})",
         "priceForGuild": "Ціна для Своїх",
+        "bulkBadge": "🔥 Опт ({{min}}+ шт.)",
         "title": "Оформлення замовлення",
         "empty": "Кошик порожній",
         "emptyDesc": "Але ви все ще можете перевірити свій промокод справа 👉",
@@ -1032,7 +1041,14 @@ const resources = {
         "rssPlaceholder": "[xxx]name123 K:1111 X:111 Y:111",
         "ticketInfo": "After placing the order, a ticket will be created in Telegram. As soon as an administrator is available, they will reply and fulfill your order.",
         "coordinates": "Castle Coordinates",
-        "confirm": "Add to Cart"
+        "confirm": "Add to Cart",
+        "banksQuantity": "Number of banks",
+        "maxBanksHint": "Maximum per order: {{max}} pcs",
+        "bankNum": "Bank #{{num}}",
+        "fillAllBanks": "Please fill in details for each bank!",
+        "bulkActive": "🎉 Bulk discount active: {{price}} / pc",
+        "bulkHint": "🔥 From {{min}} pcs — {{price}} / pc (add {{more}} more)",
+        "pcs": "pcs"
       },
       "topup": {
         "title": "Balance Top-Up",
@@ -1098,7 +1114,8 @@ const resources = {
         "noGems": "No gem rates available.",
         "activeCode": "Code active:",
         "addToWishlist": "Add to Wishlist",
-        "removeFromWishlist": "Remove from Wishlist"
+        "removeFromWishlist": "Remove from Wishlist",
+        "bulkBadge": "🔥 From {{min}} pcs: {{price}} / pc"
       },
       "builder": {
         "backToShop": "Back to store",
@@ -1336,6 +1353,7 @@ const resources = {
         "giftPromoItem": "🎁 GIFT (Promo: {{code}})",
         "discountPromoItem": "🏷️ DISCOUNT (Promo: {{code}})",
         "priceForGuild": "Guild Price",
+        "bulkBadge": "🔥 Bulk ({{min}}+ pcs)",
         "title": "Checkout",
         "empty": "Your cart is empty",
         "emptyDesc": "But you can still check your promo code on the right 👉",
@@ -2002,7 +2020,14 @@ const resources = {
         "rssPlaceholder": "[xxx]name123 K:1111 X:111 Y:111",
         "ticketInfo": "Nach der Bestellung wird ein Ticket in Telegram erstellt. Sobald ein Administrator verfügbar ist, wird er Ihnen antworten und die Bestellung ausführen.",
         "coordinates": "Schlosskoordinaten",
-        "confirm": "In den Warenkorb"
+        "confirm": "In den Warenkorb",
+        "banksQuantity": "Anzahl der Banken",
+        "maxBanksHint": "Maximal pro Bestellung: {{max}} Stk.",
+        "bankNum": "Bank #{{num}}",
+        "fillAllBanks": "Bitte füllen Sie die Daten für jede Bank aus!",
+        "bulkActive": "🎉 Mengenrabatt aktiv: {{price}} / Stk.",
+        "bulkHint": "🔥 Ab {{min}} Stk. — {{price}} / Stk. (noch {{more}} hinzufügen)",
+        "pcs": "Stk."
       },
       "topup": {
         "title": "Guthaben aufladen",
@@ -2068,7 +2093,8 @@ const resources = {
         "noGems": "Keine Edelsteinraten verfügbar.",
         "activeCode": "Code aktiv:",
         "addToWishlist": "Auf die Wunschliste",
-        "removeFromWishlist": "Von der Wunschliste entfernen"
+        "removeFromWishlist": "Von der Wunschliste entfernen",
+        "bulkBadge": "🔥 Ab {{min}} Stk.: {{price}} / Stk."
       },
       "builder": {
         "backToShop": "Zurück zum Shop",
@@ -2306,6 +2332,7 @@ const resources = {
         "giftPromoItem": "🎁 GESCHENK (Gutschein: {{code}})",
         "discountPromoItem": "🏷️ RABATT (Gutschein: {{code}})",
         "priceForGuild": "Gildenpreis",
+        "bulkBadge": "🔥 Mengenrabatt ({{min}}+ Stk.)",
         "title": "Kasse",
         "empty": "Ihr Warenkorb ist leer",
         "emptyDesc": "Aber Sie können Ihren Promo-Code immer noch rechts überprüfen 👉",

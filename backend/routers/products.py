@@ -393,7 +393,7 @@ def update_all_resources(resources: list[schemas.ResourceCreate], db: Session = 
         except ValueError:
             bp_float = 0.0
         if bmin > 0 and bp_float > 0:
-            tg_desc = f"{tg_desc}\n🔥 Опт від {bmin} шт.: {format_tg_price(bp_float)} / шт.".strip()
+            tg_desc = f"{tg_desc}\n🔥 Опт / Bulk ({bmin}+): {format_tg_price(bp_float)} / шт. (pc)".strip()
         tg_post_product(db, "res", new_res.id, new_res.name, tg_desc, float(new_res.price))
     invalidate_cache("resources")
     return {"status": "success"}

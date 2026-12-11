@@ -81,7 +81,9 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
         type: type,
         userData: {
           ...formData,
-          rssData: bankCount > 1 ? `Банк #${idx + 1}: ${rssVal}` : rssVal,
+          rssData: bankCount > 1
+            ? `${t('orderModal.bankNum', { num: idx + 1, defaultValue: `Банк #${idx + 1}` })}: ${rssVal}`
+            : rssVal,
         },
         price: product.price || product.rate || product.base_price || 0,
       }));
@@ -94,7 +96,7 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
 
       toast.success(
         bankCount > 1
-          ? `${t('special_page.addedSuccess', 'Додано до кошика!')} (${bankCount} шт.)`
+          ? `${t('special_page.addedSuccess', 'Додано до кошика!')} (${bankCount} ${t('orderModal.pcs', 'шт.')})`
           : t('special_page.addedSuccess', 'Додано до кошика!')
       );
       setBankCount(1);
@@ -163,7 +165,7 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
                         {t('orderModal.banksQuantity', 'Кількість банків')}
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5">
-                        {t('orderModal.maxBanksHint', `Максимум за 1 раз: ${maxBanks} шт.`)}
+                        {t('orderModal.maxBanksHint', { max: maxBanks, defaultValue: `Максимум за 1 раз: ${maxBanks} шт.` })}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -192,14 +194,19 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
                   {hasBulkTier && (
                     isBulkActive ? (
                       <div className="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-xs font-bold flex items-center justify-between gap-2">
-                        <span>🎉 Опт активний: {formatAmount(bulkPrice)} / шт.</span>
+                        <span>{t('orderModal.bulkActive', { price: formatAmount(bulkPrice), defaultValue: `🎉 Опт активний: ${formatAmount(bulkPrice)} / шт.` })}</span>
                         {bulkSavings > 0 && (
                           <span className="text-emerald-300 font-black">-{formatAmount(bulkSavings)}</span>
                         )}
                       </div>
                     ) : (
                       <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-bold">
-                        🔥 Від {bulkMinQty} шт. — ціна {formatAmount(bulkPrice)} / шт. (додайте ще {bulkMinQty - bankCount} шт.)
+                        {t('orderModal.bulkHint', {
+                          min: bulkMinQty,
+                          price: formatAmount(bulkPrice),
+                          more: bulkMinQty - bankCount,
+                          defaultValue: `🔥 Від ${bulkMinQty} шт. — ціна ${formatAmount(bulkPrice)} / шт. (додайте ще ${bulkMinQty - bankCount} шт.)`
+                        })}
                       </div>
                     )
                   )}
@@ -212,7 +219,7 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
                   <div key={idx} className="animate-in fade-in slide-in-from-top-1 duration-200">
                     <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wide">
                       {bankCount > 1
-                        ? `Банк #${idx + 1} — ${t('orderModal.rssDataLabel', 'Ваші дані (Гільдія, Нікнейм, Координати)')}`
+                        ? `${t('orderModal.bankNum', { num: idx + 1, defaultValue: `Банк #${idx + 1}` })} — ${t('orderModal.rssDataLabel', 'Ваші дані (Гільдія, Нікнейм, Координати)')}`
                         : t('orderModal.rssDataLabel', 'Ваші дані (Гільдія, Нікнейм, Координати)')}
                     </label>
                     <input 
@@ -318,7 +325,7 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
             <CheckCircle2 className="w-5 h-5" /> 
             <span>
               {type === 'rss' && bankCount > 1
-                ? `${t('orderModal.confirm', 'Додати в кошик')} (${bankCount} шт. • ${formatAmount(totalRssPrice)})`
+                ? `${t('orderModal.confirm', 'Додати в кошик')} (${bankCount} ${t('orderModal.pcs', 'шт.')} • ${formatAmount(totalRssPrice)})`
                 : t('orderModal.confirm', 'Додати в кошик')}
             </span>
           </button>

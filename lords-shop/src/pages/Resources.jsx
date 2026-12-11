@@ -198,7 +198,7 @@ const Resources = () => {
               <p className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>{item.desc}</p>
               {parseInt(item.bulk_min_qty || 0, 10) > 0 && parseFloat(item.bulk_price || 0) > 0 && (
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-black bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                  <span>🔥 Від {item.bulk_min_qty} шт.: {formatAmount(parseFloat(item.bulk_price))} / шт.</span>
+                  <span>{t('resources_page.bulkBadge', { min: item.bulk_min_qty, price: formatAmount(parseFloat(item.bulk_price)), defaultValue: `🔥 Від ${item.bulk_min_qty} шт.: ${formatAmount(parseFloat(item.bulk_price))} / шт.` })}</span>
                 </div>
               )}
             </div>
