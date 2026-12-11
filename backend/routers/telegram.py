@@ -18,7 +18,7 @@ import schemas
 from utils import (
     get_current_user, get_current_admin, escape_html,
     create_access_token, create_refresh_token, ACCESS_TOKEN_EXPIRE_MINUTES,
-    check_telegram_offline, tg_session, safe_tg_post
+    check_telegram_offline, tg_session, safe_tg_post, format_tg_price
 )
 from routers.orders import _process_order_status_change
 
@@ -146,7 +146,7 @@ def get_checkout_markup(user, final_price, has_promo, is_uk, item_group=None, it
     # 1. Оплата за монети / з балансу
     if user:
         if user.balance >= final_price:
-            bal_btn = f"🪙 Оплатити з балансу (${final_price:.2f})" if is_uk else f"🪙 Pay from balance (${final_price:.2f})"
+            bal_btn = f"🪙 Оплатити з балансу ({format_tg_price(final_price)})" if is_uk else f"🪙 Pay from balance ({format_tg_price(final_price)})"
             kb["inline_keyboard"].append([{"text": bal_btn, "callback_data": f"statepay_bal{suffix}"}])
         else:
             bal_btn = f"🪙 Оплатити з балансу (Недостатньо коштів)" if is_uk else f"🪙 Pay from balance (Insufficient funds)"
@@ -416,7 +416,7 @@ def process_telegram_update(data: dict):
                     text = (
                         f"🤝 <b>Універсальна реферальна система</b>\n\n"
                         f"👥 Запрошено друзів: <b>{user_in_db.referral_count or 0}</b>\n"
-                        f"💰 Зароблено бонусів: <b>${user_in_db.referral_earnings:.2f}</b>\n\n"
+                        f"💰 Зароблено бонусів: <b>{format_tg_price(user_in_db.referral_earnings)}</b>\n\n"
                         f"📊 <b>Ваші винагороди по категоріях:</b>\n"
                         f"🌾 Ресурси (RSS): <b>{rss_p}%</b>\n"
                         f"💎 Сапфіри (Gems): <b>{gems_p}%</b>\n"
@@ -428,7 +428,7 @@ def process_telegram_update(data: dict):
                     ) if is_uk else (
                         f"🤝 <b>Universal Referral System</b>\n\n"
                         f"👥 Friends invited: <b>{user_in_db.referral_count or 0}</b>\n"
-                        f"💰 Earned rewards: <b>${user_in_db.referral_earnings:.2f}</b>\n\n"
+                        f"💰 Earned rewards: <b>{format_tg_price(user_in_db.referral_earnings)}</b>\n\n"
                         f"📊 <b>Your reward rates by category:</b>\n"
                         f"🌾 Resources (RSS): <b>{rss_p}%</b>\n"
                         f"💎 Gems: <b>{gems_p}%</b>\n"
@@ -497,11 +497,11 @@ def process_telegram_update(data: dict):
                     tier_name = (tier_info.get("current_tier", {}).get("name") if tier_info else None) or "Base"
                     text_prof = (
                         f"👤 Ваш акаунт: <b>{user_in_db.username}</b>\n"
-                        f"💳 Баланс: <b>${user_in_db.balance:.2f}</b>\n"
+                        f"💳 Баланс: <b>{format_tg_price(user_in_db.balance)}</b>\n"
                         f"👑 Ранг кешбеку: <b>{tier_name}</b>"
                     ) if is_uk else (
                         f"👤 Account: <b>{user_in_db.username}</b>\n"
-                        f"💳 Balance: <b>${user_in_db.balance:.2f}</b>\n"
+                        f"💳 Balance: <b>{format_tg_price(user_in_db.balance)}</b>\n"
                         f"👑 Cashback Tier: <b>{tier_name}</b>"
                     )
                     btn_lang = "🌍 Change language (EN)" if is_uk else "🌍 Змінити мову (UK)"
@@ -540,7 +540,7 @@ def process_telegram_update(data: dict):
                         cb_text = (
                             f"👑 <b>Ваш кешбек та ранг</b>\n\n"
                             f"🏆 Поточний ранг: <b>{curr.get('name', 'Base')}</b>\n"
-                            f"📦 Витрачено за весь час: <b>${spent:.2f}</b>\n\n"
+                            f"📦 Витрачено за весь час: <b>{format_tg_price(spent)}</b>\n\n"
                             f"📊 <b>Ваші активні відсотки кешбеку:</b>\n"
                             f"🌾 Ресурси (RSS): <b>{curr.get('rss', 0)}%</b>\n"
                             f"💎 Сапфіри (Gems): <b>{curr.get('gems', 0)}%</b>\n"
@@ -550,7 +550,7 @@ def process_telegram_update(data: dict):
                         if next_t:
                             cb_text += (
                                 f"🎯 До наступного рангу (<b>{next_t.get('name')}</b>): "
-                                f"залишилося <b>${tier_info.get('needed_for_next', 0):.2f}</b> "
+                                f"залишилося <b>{format_tg_price(tier_info.get('needed_for_next', 0))}</b> "
                                 f"({tier_info.get('progress_percent', 0):.0f}%)\n\n"
                             )
                         else:
@@ -563,7 +563,7 @@ def process_telegram_update(data: dict):
                         cb_text = (
                             f"👑 <b>Your Cashback & Tier</b>\n\n"
                             f"🏆 Current Tier: <b>{curr.get('name', 'Base')}</b>\n"
-                            f"📦 Total Spent: <b>${spent:.2f}</b>\n\n"
+                            f"📦 Total Spent: <b>{format_tg_price(spent)}</b>\n\n"
                             f"📊 <b>Your Active Cashback Rates:</b>\n"
                             f"🌾 Resources (RSS): <b>{curr.get('rss', 0)}%</b>\n"
                             f"💎 Sapphires (Gems): <b>{curr.get('gems', 0)}%</b>\n"
@@ -573,7 +573,7 @@ def process_telegram_update(data: dict):
                         if next_t:
                             cb_text += (
                                 f"🎯 To next tier (<b>{next_t.get('name')}</b>): "
-                                f"<b>${tier_info.get('needed_for_next', 0):.2f}</b> left "
+                                f"<b>{format_tg_price(tier_info.get('needed_for_next', 0))}</b> left "
                                 f"({tier_info.get('progress_percent', 0):.0f}%)\n\n"
                             )
                         else:
@@ -613,7 +613,7 @@ def process_telegram_update(data: dict):
                 return {"status": "ok"}
 
             elif action_data == "low_balance_warn":
-                curr_b = f"${user_in_db.balance:.2f}" if user_in_db else "$0.00"
+                curr_b = format_tg_price(user_in_db.balance) if user_in_db else format_tg_price(0)
                 warn_text = f"❌ Недостатньо коштів на балансі (Ваш баланс: {curr_b}). Оберіть оплату в чаті або поповніть баланс." if is_uk else f"❌ Insufficient balance (Your balance: {curr_b}). Choose chat payment or top up."
                 tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/answerCallbackQuery",
                               json={"callback_query_id": callback["id"], "text": warn_text, "show_alert": True})
@@ -837,7 +837,7 @@ def process_telegram_update(data: dict):
                                                                                              "item_group"] == "gem" else f"📦 Список товарів:\n{state.get('custom_text')}" if \
                             state["item_group"] == "oth" else ""
                             promo_admin = f"\n🎟 <b>Промокод:</b> {promo_applied}" if promo_applied else ""
-                            msg_admin = f"<b>ЗАМОВЛЕННЯ #{new_order.id}</b>\n💳 <b>Оплата:</b> {pay_text}\n💰 <b>Сума:</b> ${total_price:.2f}{promo_admin}\n👤 <b>Покупець:</b> {buyer_name}\n\n🛒 <b>Товар:</b>\n1. {item_name} | ${total_price:.2f}\n{details_admin}\n\n🔸 <i>Очікуємо дані від клієнта.</i>"
+                            msg_admin = f"<b>ЗАМОВЛЕННЯ #{new_order.id}</b>\n💳 <b>Оплата:</b> {pay_text}\n💰 <b>Сума:</b> {format_tg_price(total_price)}{promo_admin}\n👤 <b>Покупець:</b> {buyer_name}\n\n🛒 <b>Товар:</b>\n1. {item_name} | {format_tg_price(total_price)}\n{details_admin}\n\n🔸 <i>Очікуємо дані від клієнта.</i>"
 
                             res_msg = safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                                     json={"chat_id": TELEGRAM_FORUM_CHAT_ID, "message_thread_id": topic_id,
@@ -864,7 +864,7 @@ def process_telegram_update(data: dict):
                         promo_tag = f" (промокод <b>{promo_applied}</b>)" if promo_applied else ""
                         success_msg = f"🎁 <b>Замовлення #{new_order.id} успішно оформлено!</b>\n💰 Сума: <b>$0.00 (100% знижка)</b>{promo_tag}\n\n"
                     elif pay_method == "bal":
-                        success_msg = f"✅ <b>Замовлення #{new_order.id} створено!</b>\n💰 Списано з балансу: <b>${total_price:.2f}</b>\n\n"
+                        success_msg = f"✅ <b>Замовлення #{new_order.id} створено!</b>\n💰 Списано з балансу: <b>{format_tg_price(total_price)}</b>\n\n"
                     else:
                         success_msg = f"✅ <b>Замовлення #{new_order.id} створено!</b>\n💳 Очікуємо на оплату (Адмін надішле реквізити).\n\n"
                     success_msg += data_prompt_uk
@@ -873,7 +873,7 @@ def process_telegram_update(data: dict):
                         promo_tag = f" (promo <b>{promo_applied}</b>)" if promo_applied else ""
                         success_msg = f"🎁 <b>Order #{new_order.id} placed successfully!</b>\n💰 Total: <b>$0.00 (100% discount)</b>{promo_tag}\n\n"
                     elif pay_method == "bal":
-                        success_msg = f"✅ <b>Order #{new_order.id} created!</b>\n💰 Paid from balance: <b>${total_price:.2f}</b>\n\n"
+                        success_msg = f"✅ <b>Order #{new_order.id} created!</b>\n💰 Paid from balance: <b>{format_tg_price(total_price)}</b>\n\n"
                     else:
                         success_msg = f"✅ <b>Order #{new_order.id} created!</b>\n💳 Awaiting payment (Admin will send details).\n\n"
                     success_msg += data_prompt_en
@@ -1023,11 +1023,11 @@ def process_telegram_update(data: dict):
 
                                 text_linked = (
                                     f"✅ <b>Ваш акаунт ({db_user.username}) успішно прив'язано до Telegram!</b>\n"
-                                    f"💳 Ваш баланс: <b>${db_user.balance:.2f}</b>{merge_note}\n\n"
+                                    f"💳 Ваш баланс: <b>{format_tg_price(db_user.balance)}</b>{merge_note}\n\n"
                                     "Тепер ви можете оплачувати замовлення з балансу прямо тут!"
                                     if is_uk else
                                     f"✅ <b>Your account ({db_user.username}) has been successfully linked!</b>\n"
-                                    f"💳 Your balance: <b>${db_user.balance:.2f}</b>{merge_note}\n\n"
+                                    f"💳 Your balance: <b>{format_tg_price(db_user.balance)}</b>{merge_note}\n\n"
                                     "You can now make payments directly here!"
                                 )
                                 tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
@@ -1119,7 +1119,7 @@ def process_telegram_update(data: dict):
                         }
 
                         kb = get_checkout_markup(user_in_db, total_price, False, is_uk, item_group=item_group, item_id=item_id)
-                        text_order = f"🛍 <b>Оформлення замовлення</b>\n\nВи обрали: <b>{item_name}</b>\n💰 Сума: <b>${total_price:.2f}</b>\n\nОберіть спосіб оплати:" if is_uk else f"🛍 <b>Checkout</b>\n\nYou selected: <b>{item_name}</b>\n💰 Total: <b>${total_price:.2f}</b>\n\nChoose payment method:"
+                        text_order = f"🛍 <b>Оформлення замовлення</b>\n\nВи обрали: <b>{item_name}</b>\n💰 Сума: <b>{format_tg_price(total_price)}</b>\n\nОберіть спосіб оплати:" if is_uk else f"🛍 <b>Checkout</b>\n\nYou selected: <b>{item_name}</b>\n💰 Total: <b>{format_tg_price(total_price)}</b>\n\nChoose payment method:"
                         tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                       json={"chat_id": chat_id, "text": text_order, "parse_mode": "HTML",
                                             "reply_markup": kb})
@@ -1129,7 +1129,7 @@ def process_telegram_update(data: dict):
                         welcome_text = "👋 <b>Вітаємо у LordTreasury!</b>\n\nЩоб зробити замовлення, перейдіть до нашої вітрини та натисніть кнопку «Купити» під потрібним товаром." if is_uk else "👋 <b>Welcome to LordTreasury!</b>\n\nTo make an order, go to our storefront and click «Buy» under the desired item."
                         btn_lang = "🌍 Change language (EN)" if is_uk else "🌍 Змінити мову (UK)"
                         if user_in_db:
-                            welcome_text += f"\n\n👤 Ваш акаунт: <b>{user_in_db.username}</b>\n💳 Баланс: <b>${user_in_db.balance:.2f}</b>" if is_uk else f"\n\n👤 Your account: <b>{user_in_db.username}</b>\n💳 Balance: <b>${user_in_db.balance:.2f}</b>"
+                            welcome_text += f"\n\n👤 Ваш акаунт: <b>{user_in_db.username}</b>\n💳 Баланс: <b>{format_tg_price(user_in_db.balance)}</b>" if is_uk else f"\n\n👤 Your account: <b>{user_in_db.username}</b>\n💳 Balance: <b>{format_tg_price(user_in_db.balance)}</b>"
                         if ref_welcome_note:
                             welcome_text += ref_welcome_note
 
@@ -1159,11 +1159,11 @@ def process_telegram_update(data: dict):
                         tier_name = (tier_info.get("current_tier", {}).get("name") if tier_info else None) or "Base"
                         text_prof = (
                             f"👤 Ваш акаунт: <b>{user_in_db.username}</b>\n"
-                            f"💳 Баланс: <b>${user_in_db.balance:.2f}</b>\n"
+                            f"💳 Баланс: <b>{format_tg_price(user_in_db.balance)}</b>\n"
                             f"👑 Ранг кешбеку: <b>{tier_name}</b>"
                         ) if is_uk else (
                             f"👤 Account: <b>{user_in_db.username}</b>\n"
-                            f"💳 Balance: <b>${user_in_db.balance:.2f}</b>\n"
+                            f"💳 Balance: <b>{format_tg_price(user_in_db.balance)}</b>\n"
                             f"👑 Cashback Tier: <b>{tier_name}</b>"
                         )
                         btn_lang = "🌍 Change language (EN)" if is_uk else "🌍 Змінити мову (UK)"
@@ -1297,7 +1297,7 @@ def process_telegram_update(data: dict):
                                                                             "callback_data": f"admin_completed_{new_order.id}"}],
                                                                           [{"text": "🔴 Скасувати",
                                                                             "callback_data": f"admin_cancelled_{new_order.id}"}]]}
-                                    msg_admin = f"<b>ПОПОВНЕННЯ БАЛАНСУ #{new_order.id}</b>\n👤 <b>Клієнт:</b> {buyer_name}\n💰 <b>Сума:</b> ${amount:.2f}\n\n🔸 <i>Надішліть клієнту реквізити в цей чат. Після оплати натисніть «Оплачено», і баланс автоматично нарахується.</i>"
+                                    msg_admin = f"<b>ПОПОВНЕННЯ БАЛАНСУ #{new_order.id}</b>\n👤 <b>Клієнт:</b> {buyer_name}\n💰 <b>Сума:</b> {format_tg_price(amount)}\n\n🔸 <i>Надішліть клієнту реквізити в цей чат. Після оплати натисніть «Оплачено», і баланс автоматично нарахується.</i>"
                                     res_msg = tg_session.post(
                                         f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                         json={"chat_id": TELEGRAM_FORUM_CHAT_ID, "message_thread_id": topic_id,
@@ -1310,7 +1310,7 @@ def process_telegram_update(data: dict):
                                             json={"chat_id": TELEGRAM_FORUM_CHAT_ID,
                                                   "message_id": res_msg["result"]["message_id"]})
 
-                            success_msg = f"✅ <b>Заявка #{new_order.id} на поповнення створена!</b>\nСума: ${amount:.2f}\n\n💳 <i>Очікуйте, адміністратор надішле реквізити для оплати в цей чат.</i>" if is_uk else f"✅ <b>Top-up request #{new_order.id} created!</b>\nAmount: ${amount:.2f}\n\n💳 <i>Please wait, admin will send payment details here.</i>"
+                            success_msg = f"✅ <b>Заявка #{new_order.id} на поповнення створена!</b>\nСума: {format_tg_price(amount)}\n\n💳 <i>Очікуйте, адміністратор надішле реквізити для оплати в цей чат.</i>" if is_uk else f"✅ <b>Top-up request #{new_order.id} created!</b>\nAmount: {format_tg_price(amount)}\n\n💳 <i>Please wait, admin will send payment details here.</i>"
                             tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                           json={"chat_id": chat_id, "text": success_msg, "parse_mode": "HTML"})
                             del USER_STATES[chat_id_str]
@@ -1342,7 +1342,7 @@ def process_telegram_update(data: dict):
                             USER_STATES[chat_id_str]["step"] = "ready_to_pay"
 
                             kb = get_checkout_markup(user_in_db, final_price, False, is_uk)
-                            calc_text = f"💎 <b>Розрахунок Сапфірів</b>\nВи купуєте: {amount:,} шт.\n\n💰 <b>Сума до сплати:</b> ${final_price:.2f}\n\nОберіть спосіб оплати:" if is_uk else f"💎 <b>Calculation</b>\nBuying: {amount:,} pcs.\n💰 <b>Total:</b> ${final_price:.2f}\n\nChoose payment method:"
+                            calc_text = f"💎 <b>Розрахунок Сапфірів</b>\nВи купуєте: {amount:,} шт.\n\n💰 <b>Сума до сплати:</b> {format_tg_price(final_price)}\n\nОберіть спосіб оплати:" if is_uk else f"💎 <b>Calculation</b>\nBuying: {amount:,} pcs.\n💰 <b>Total:</b> {format_tg_price(final_price)}\n\nChoose payment method:"
                             tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                           json={"chat_id": chat_id, "text": calc_text, "parse_mode": "HTML",
                                                 "reply_markup": kb})
@@ -1360,7 +1360,7 @@ def process_telegram_update(data: dict):
                         USER_STATES[chat_id_str]["step"] = "ready_to_pay"
 
                         kb = get_checkout_markup(user_in_db, final_price, False, is_uk)
-                        calc_text = f"📦 <b>Ваш список збережено!</b>\n\n💰 <b>Сума до сплати:</b> ${final_price:.2f}\n\nОберіть спосіб оплати:" if is_uk else f"📦 <b>Saved!</b>\n💰 <b>Total:</b> ${final_price:.2f}\n\nChoose payment method:"
+                        calc_text = f"📦 <b>Ваш список збережено!</b>\n\n💰 <b>Сума до сплати:</b> {format_tg_price(final_price)}\n\nОберіть спосіб оплати:" if is_uk else f"📦 <b>Saved!</b>\n💰 <b>Total:</b> {format_tg_price(final_price)}\n\nChoose payment method:"
                         tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                       json={"chat_id": chat_id, "text": calc_text, "parse_mode": "HTML",
                                             "reply_markup": kb})
@@ -1390,7 +1390,7 @@ def process_telegram_update(data: dict):
                             except Exception:
                                 pass
                         elif not is_profile and orig_price < promo.min_order_amount:
-                            is_valid, err_msg = False, f"Мінімальна сума для цього коду: ${promo.min_order_amount:.2f}" if is_uk else f"Minimum order amount: ${promo.min_order_amount:.2f}"
+                            is_valid, err_msg = False, f"Мінімальна сума для цього коду: {format_tg_price(promo.min_order_amount)}" if is_uk else f"Minimum order amount: {format_tg_price(promo.min_order_amount)}"
 
                         if is_valid and not is_profile:
                             # Якщо під час чекауту ввели промокод на поповнення балансу — поповнюємо баланс і оновлюємо клавіатуру!
@@ -1405,7 +1405,7 @@ def process_telegram_update(data: dict):
                                     db.commit()
                                     db.refresh(user_in_db)
 
-                                    msg = f"✅ Промокод застосовано! Ваш баланс поповнено на <b>${float(promo.value):.2f}</b>\n💳 Новий баланс: <b>${user_in_db.balance:.2f}</b>" if is_uk else f"✅ Promo code applied! Your balance was topped up by <b>${float(promo.value):.2f}</b>\n💳 New balance: <b>${user_in_db.balance:.2f}</b>"
+                                    msg = f"✅ Промокод застосовано! Ваш баланс поповнено на <b>{format_tg_price(promo.value)}</b>\n💳 Новий баланс: <b>{format_tg_price(user_in_db.balance)}</b>" if is_uk else f"✅ Promo code applied! Your balance was topped up by <b>{format_tg_price(promo.value)}</b>\n💳 New balance: <b>{format_tg_price(user_in_db.balance)}</b>"
                                     tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                                   json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML"})
 
@@ -1501,7 +1501,7 @@ def process_telegram_update(data: dict):
                                     if promo.max_uses > 0 and promo.current_uses >= promo.max_uses:
                                         promo.is_active = 0
                                     db.commit()
-                                    msg = f"✅ Промокод застосовано! Ваш баланс поповнено на <b>${float(promo.value):.2f}</b>\n💳 Поточний баланс: <b>${user_in_db.balance:.2f}</b>" if is_uk else f"✅ Promo code applied! Your balance was topped up by <b>${float(promo.value):.2f}</b>\n💳 Current balance: <b>${user_in_db.balance:.2f}</b>"
+                                    msg = f"✅ Промокод застосовано! Ваш баланс поповнено на <b>{format_tg_price(promo.value)}</b>\n💳 Поточний баланс: <b>{format_tg_price(user_in_db.balance)}</b>" if is_uk else f"✅ Promo code applied! Your balance was topped up by <b>{format_tg_price(promo.value)}</b>\n💳 Current balance: <b>{format_tg_price(user_in_db.balance)}</b>"
                                     tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                                   json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML"})
                             else:
@@ -1551,16 +1551,16 @@ def process_telegram_update(data: dict):
                                 )
                             else:
                                 checkout_text = (
-                                    f"✅ Промокод <b>{promo.code}</b> застосовано! Знижка: <b>${discount:.2f}</b>\n\n"
+                                    f"✅ Промокод <b>{promo.code}</b> застосовано! Знижка: <b>{format_tg_price(discount)}</b>\n\n"
                                     f"🛍 <b>Оформлення замовлення</b>\n"
                                     f"📦 Товар: <b>{item_name}</b>\n"
-                                    f"💰 <b>До сплати: ${new_price:.2f}</b>\n\n"
+                                    f"💰 <b>До сплати: {format_tg_price(new_price)}</b>\n\n"
                                     f"Оберіть спосіб оплати:"
                                 ) if is_uk else (
-                                    f"✅ Promo code <b>{promo.code}</b> applied! Discount: <b>${discount:.2f}</b>\n\n"
+                                    f"✅ Promo code <b>{promo.code}</b> applied! Discount: <b>{format_tg_price(discount)}</b>\n\n"
                                     f"🛍 <b>Checkout</b>\n"
                                     f"📦 Item: <b>{item_name}</b>\n"
-                                    f"💰 <b>To pay: ${new_price:.2f}</b>\n\n"
+                                    f"💰 <b>To pay: {format_tg_price(new_price)}</b>\n\n"
                                     f"Choose payment method:"
                                 )
 
@@ -1741,7 +1741,8 @@ def tg_post_product(db: Session, item_group: str, item_id: int, title: str, desc
     if not TELEGRAM_BOT_TOKEN or not STOREFRONT_CHAT_ID: return False
     bot_link = f"https://t.me/{get_bot_username()}?start=buy_{item_group}_{item_id}"
     keyboard = {"inline_keyboard": [[{"text": "🛒 Купити / Buy", "url": bot_link}]]}
-    msg_text = f"📦 <b>{escape_html(title)}</b>\n\n{desc}\n\n💰 <b>Ціна / Price:</b> ${price:.2f}"
+    price_str = format_tg_price(price)
+    msg_text = f"📦 <b>{escape_html(title)}</b>\n\n{desc}\n\n💰 <b>Ціна / Price:</b> {price_str}"
 
     topic_id = {"acc": STOREFRONT_TOPIC_ACC, "gem": STOREFRONT_TOPIC_GEM, "res": STOREFRONT_TOPIC_RES,
                 "oth": STOREFRONT_TOPIC_OTH, "coins": STOREFRONT_TOPIC_COINS}.get(item_group)
@@ -1753,7 +1754,7 @@ def tg_post_product(db: Session, item_group: str, item_id: int, title: str, desc
 
         res = None
         caption_too_long = len(msg_text) > 1020
-        short_caption = f"📦 <b>{escape_html(title)}</b>\n💰 <b>Ціна / Price:</b> ${price:.2f}"
+        short_caption = f"📦 <b>{escape_html(title)}</b>\n💰 <b>Ціна / Price:</b> {price_str}"
         photo_caption = short_caption if caption_too_long else msg_text
 
         if main_image:
@@ -1936,7 +1937,7 @@ def sync_telegram_storefront(
                 success = tg_post_product(
                     db, "gem", gem.id,
                     f"Сапфіри ({gem.range})",
-                    f"Курс: {gem.rate}",
+                    f"Курс: {format_tg_price(gem.rate)}",
                     float(gem.rate or 0)
                 )
                 if success:

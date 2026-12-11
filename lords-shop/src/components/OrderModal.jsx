@@ -1,12 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { X, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { X, AlertTriangle, CheckCircle2, Info, Plus, Minus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useCart } from '../context/CartContext';
+import { useCurrency } from '../context/CurrencyContext';
 
 const OrderModal = ({ isOpen, onClose, product, type }) => {
   const { t } = useTranslation();
-  const { addToCart } = useCart();
+  const { addToCart, addManyToCart } = useCart();
+  const { formatAmount } = useCurrency();
+
+  const maxBanks = type === 'rss'
+    ? Math.max(1, Math.min(parseInt(product?.max_quantity, 10) || 5, 50))
+    : 1;
+
+  const [bankCount, setBankCount] = useState(1);
+  const [bankEntries, setBankEntries] = useState(['']);
 
   const [formData, setFormData] = useState({
     rssData: '', // 🔥 Єдине поле для ресурсів
@@ -17,9 +26,11 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
     itemToBuy: ''
   });
 
-  // Підтягуємо дані, якщо користувач вже ввів їх на сторінці Resources
+  // Скидаємо форму і підтягуємо дані при відкритті модалки
   useEffect(() => {
     if (isOpen && product) {
+      setBankCount(1);
+      setBankEntries([product.prefilledData || '']);
       setFormData(prev => ({
         ...prev,
         rssData: product.prefilledData || ''
@@ -29,10 +40,64 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
 
   if (!isOpen || !product) return null;
 
+  const handleBankCountChange = (nextCount) => {
+    const clamped = Math.max(1, Math.min(maxBanks, nextCount));
+    setBankCount(clamped);
+    setBankEntries(prev => {
+      if (clamped > prev.length) {
+        return [...prev, ...Array(clamped - prev.length).fill('')];
+      }
+      return prev.slice(0, clamped);
+    });
+  };
+
+  const handleBankEntryChange = (idx, value) => {
+    setBankEntries(prev => prev.map((entry, i) => (i === idx ? value : entry)));
+  };
+
+  const unitPrice = parseFloat(product.price || product.rate || product.base_price || 0);
+  const totalRssPrice = unitPrice * bankCount;
+  const productName = product?.name || product?.title || 'Товар';
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    
-    // Передаємо єдиний об'єкт у кошик
+
+    if (type === 'rss') {
+      const cleanedEntries = bankEntries.slice(0, bankCount).map((entry) => entry.trim());
+      if (cleanedEntries.some((entry) => !entry)) {
+        toast.error(t('orderModal.fillAllBanks', 'Заповніть дані для кожного банку!'));
+        return;
+      }
+
+      const cartItems = cleanedEntries.map((rssVal, idx) => ({
+        product: product,
+        type: type,
+        userData: {
+          ...formData,
+          rssData: bankCount > 1 ? `Банк #${idx + 1}: ${rssVal}` : rssVal,
+        },
+        price: product.price || product.rate || product.base_price || 0,
+      }));
+
+      if (cartItems.length === 1) {
+        addToCart(cartItems[0]);
+      } else {
+        addManyToCart(cartItems);
+      }
+
+      toast.success(
+        bankCount > 1
+          ? `${t('special_page.addedSuccess', 'Додано до кошика!')} (${bankCount} шт.)`
+          : t('special_page.addedSuccess', 'Додано до кошика!')
+      );
+      setBankCount(1);
+      setBankEntries(['']);
+      setFormData({ rssData: '', nickname: '', guild: '', might: '', amount: 100000, itemToBuy: '' });
+      onClose();
+      return;
+    }
+
+    // Передаємо єдиний об'єкт у кошик (для gems та інших)
     const cartItem = {
       product: product,
       type: type,
@@ -62,8 +127,9 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
           <X className="w-5 h-5" />
         </button>
 
-        <h2 className="text-xl font-bold text-white mb-6 pr-8 border-b border-slate-800 pb-4 flex items-center gap-2">
-          {t('orderModal.title', 'Оформлення')}: <span className={type === 'rss' ? 'text-amber-400' : 'text-blue-400'}>{product?.name || product?.title || 'Товар'}</span>
+        <h2 className="text-xl font-bold text-white mb-6 pr-8 border-b border-slate-800 pb-4 flex items-center gap-2 flex-wrap">
+          <span>{t('orderModal.title', { name: '' }).replace(/:\s*$/, '') || 'Оформлення'}:</span>
+          <span className={type === 'rss' ? 'text-amber-400' : 'text-blue-400'}>{productName}</span>
         </h2>
 
         <form translate="no" onSubmit={handleSubmit} className="space-y-5 notranslate">
@@ -81,18 +147,59 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
                 </p>
               </div>
 
-              {/* ЄДИНЕ ПОЛЕ ДЛЯ ДАНИХ */}
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">
-                  {t('orderModal.rssDataLabel', 'Ваші дані (Гільдія, Нікнейм, Координати)')}
-                </label>
-                <input 
-                  required
-                  placeholder={t('orderModal.rssPlaceholder', '[xxx]name123 K:1111 X:111 Y:111')}
-                  className="w-full bg-slate-950 border-2 border-slate-800 hover:border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all font-mono text-sm placeholder:text-slate-600"
-                  onChange={(e) => setFormData({...formData, rssData: e.target.value})}
-                  value={formData.rssData}
-                />
+              {/* ВИБІР КІЛЬКОСТІ БАНКІВ */}
+              {maxBanks > 1 && (
+                <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-bold text-slate-300 uppercase tracking-wide">
+                      {t('orderModal.banksQuantity', 'Кількість банків')}
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      {t('orderModal.maxBanksHint', `Максимум за 1 раз: ${maxBanks} шт.`)}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleBankCountChange(bankCount - 1)}
+                      disabled={bankCount <= 1}
+                      className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-white flex items-center justify-center border border-slate-700 transition-colors"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    <span className="w-8 text-center font-black text-lg text-amber-400 font-mono">
+                      {bankCount}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleBankCountChange(bankCount + 1)}
+                      disabled={bankCount >= maxBanks}
+                      className="w-9 h-9 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-35 disabled:cursor-not-allowed text-white flex items-center justify-center shadow-sm transition-colors"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* ОКРЕМІ ПОЛЯ ДЛЯ КОЖНОГО БАНКУ */}
+              <div className="space-y-3">
+                {bankEntries.slice(0, bankCount).map((entryValue, idx) => (
+                  <div key={idx} className="animate-in fade-in slide-in-from-top-1 duration-200">
+                    <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wide">
+                      {bankCount > 1
+                        ? `Банк #${idx + 1} — ${t('orderModal.rssDataLabel', 'Ваші дані (Гільдія, Нікнейм, Координати)')}`
+                        : t('orderModal.rssDataLabel', 'Ваші дані (Гільдія, Нікнейм, Координати)')}
+                    </label>
+                    <input 
+                      required
+                      placeholder={t('orderModal.rssPlaceholder', '[xxx]name123 K:1111 X:111 Y:111')}
+                      className="w-full bg-slate-950 border-2 border-slate-800 hover:border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all font-mono text-sm placeholder:text-slate-600"
+                      onChange={(e) => handleBankEntryChange(idx, e.target.value)}
+                      value={entryValue}
+                    />
+                  </div>
+                ))}
               </div>
             </>
           ) : (
@@ -185,7 +292,11 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
             className={`w-full text-white font-bold py-4 rounded-xl transition-all mt-4 flex items-center justify-center gap-2 shadow-lg ${type === 'rss' ? 'bg-amber-600 hover:bg-amber-500 shadow-amber-900/20' : 'bg-blue-600 hover:bg-blue-500 shadow-blue-900/20'}`}
           >
             <CheckCircle2 className="w-5 h-5" /> 
-            {t('orderModal.confirm', 'Додати в кошик')}
+            <span>
+              {type === 'rss' && bankCount > 1
+                ? `${t('orderModal.confirm', 'Додати в кошик')} (${bankCount} шт. • ${formatAmount(totalRssPrice)})`
+                : t('orderModal.confirm', 'Додати в кошик')}
+            </span>
           </button>
         </form>
       </div>

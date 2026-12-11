@@ -29,7 +29,7 @@ const AdminResources = ({
 
   const updateRss = (id, field, value) => setAdminRssPacks(prev => prev.map(pack => pack.id === id ? { ...pack, [field]: value } : pack));
   const removeRss = (id) => setAdminRssPacks(prev => prev.filter(pack => pack.id !== id));
-  const addRss = () => setAdminRssPacks(prev => [...prev, { id: Date.now(), name: "100M Ресурсів", desc: "100M Їжі / Дерева", price: "1.00", base_price: "0.50" }]);
+  const addRss = () => setAdminRssPacks(prev => [...prev, { id: Date.now(), name: "100M Ресурсів", desc: "100M Їжі / Дерева", price: "1.00", base_price: "0.50", max_quantity: 5 }]);
 
   const updateGems = (id, field, value) => setAdminGemsRates(prev => prev.map(gem => gem.id === id ? { ...gem, [field]: value } : gem));
   const removeGem = (id) => setAdminGemsRates(prev => prev.filter(gem => gem.id !== id));
@@ -125,18 +125,33 @@ const AdminResources = ({
                     </button>
                   </div>
 
-                  {/* Опис паку */}
-                  <div className="flex flex-col">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                      {t('admin.resources.packDescLabel', 'Опис паку (на сайті та в TG)')}
-                    </label>
-                    <input 
-                      type="text" 
-                      value={pack.desc || ''} 
-                      placeholder="Опис паку (напр.: 100M Їжі, 50M Дерева...)"
-                      onChange={(e) => updateRss(pack.id, 'desc', e.target.value)} 
-                      className="w-full bg-[#0c1017] border border-white/[0.08] focus:border-red-500 rounded-xl px-3 py-2 text-slate-300 font-medium text-xs outline-none transition-colors" 
-                    />
+                  {/* Опис паку + Макс. банків за 1 замовлення */}
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div className="flex flex-col sm:col-span-9">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                        {t('admin.resources.packDescLabel', 'Опис паку (на сайті та в TG)')}
+                      </label>
+                      <input 
+                        type="text" 
+                        value={pack.desc || ''} 
+                        placeholder="Опис паку (напр.: 100M Їжі, 50M Дерева...)"
+                        onChange={(e) => updateRss(pack.id, 'desc', e.target.value)} 
+                        className="w-full bg-[#0c1017] border border-white/[0.08] focus:border-red-500 rounded-xl px-3 py-2 text-slate-300 font-medium text-xs outline-none transition-colors" 
+                      />
+                    </div>
+                    <div className="flex flex-col sm:col-span-3">
+                      <label className="text-[10px] font-bold text-amber-400 uppercase tracking-wider mb-1" title="Скільки банків клієнт може обрати за 1 раз (1 = лише по одному)">
+                        Макс. банків
+                      </label>
+                      <input 
+                        type="number" 
+                        min="1"
+                        max="50"
+                        value={pack.max_quantity ?? 5} 
+                        onChange={(e) => updateRss(pack.id, 'max_quantity', Math.max(1, Math.min(50, parseInt(e.target.value, 10) || 1)))} 
+                        className="w-full bg-[#0c1017] border border-amber-500/30 focus:border-amber-400 rounded-xl px-3 py-2 text-amber-300 font-mono font-bold text-xs outline-none transition-colors" 
+                      />
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between pt-2 border-t border-white/[0.04] text-xs">

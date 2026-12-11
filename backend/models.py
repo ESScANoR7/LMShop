@@ -68,6 +68,7 @@ class ResourceDB(Base):
     desc = Column(Text)
     price = Column(String(50))
     base_price = Column(String(50), default="0")
+    max_quantity = Column(Integer, default=5, nullable=True)
 
 
 class GemDB(Base):

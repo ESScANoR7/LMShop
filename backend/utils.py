@@ -224,6 +224,34 @@ def escape_html(text: str) -> str:
         return ""
     return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
+
+def format_tg_price(amount_usd, include_sign: bool = False) -> str:
+    """
+    Форматує ціну одночасно в USD та UAH за актуальним курсом usd_to_uah_rate з налаштувань магазину.
+    Наприклад: "$10.00 / 415 ₴" або "+$1.50 / 62.25 ₴"
+    """
+    try:
+        val = float(amount_usd or 0.0)
+    except (ValueError, TypeError):
+        val = 0.0
+
+    cfg = get_store_config()
+    try:
+        rate = float(cfg.get("usd_to_uah_rate") or 41.5)
+        if rate <= 0:
+            rate = 41.5
+    except (ValueError, TypeError):
+        rate = 41.5
+
+    sign = "+" if (include_sign and val > 0) else ("-" if val < 0 else "")
+    abs_val = abs(val)
+    uah_val = round(abs_val * rate, 2)
+    if uah_val == int(uah_val):
+        uah_str = f"{int(uah_val):,}".replace(",", " ")
+    else:
+        uah_str = f"{uah_val:,.2f}".replace(",", " ")
+    return f"{sign}${abs_val:.2f} / {uah_str} ₴"
+
 def check_is_admin(username: str) -> bool:
     allowed_admins = [name.strip().lower() for name in os.getenv("VITE_ADMIN_USERNAMES", "admin").split(',')]
     return username.lower() in allowed_admins
@@ -323,7 +351,7 @@ def format_item_details(item):
                 continue
             if k == 'amount' and item.get('type') != 'gems':
                 continue
-            key_name = {"nickname": "Нікнейм", "guild": "Гільдія", "coords": "Координати", "coordinates": "Координати",
+            key_name = {"rssData": "Дані (Гільдія/Нік/Координати)", "nickname": "Нікнейм", "guild": "Гільдія", "coords": "Координати", "coordinates": "Координати",
                         "might": "Міць", "amount": "Кількість", "itemToBuy": "Товари", "details": "Додатково"}.get(k, k.capitalize())
 
             if isinstance(v, list):
@@ -386,9 +414,9 @@ def generate_full_order_text(db, db_order, status="new", hide_finance=False):
         msg = f"<b>НОВЕ ЗАМОВЛЕННЯ #{db_order.id}</b>\n\n"
 
     if not hide_finance:
-        msg += f"💳 <b>Оплата:</b> {'З БАЛАНСУ' if db_order.payment_method == 'balance' else escape_html(db_order.payment_method).upper()}\n💰 <b>Сума:</b> ${db_order.total}\n"
+        msg += f"💳 <b>Оплата:</b> {'З БАЛАНСУ' if db_order.payment_method == 'balance' else escape_html(db_order.payment_method).upper()}\n💰 <b>Сума:</b> {format_tg_price(db_order.total)}\n"
         if not is_topup:
-            msg += f"📈 <b>Чистий прибуток:</b> ${db_order.profit}\n"
+            msg += f"📈 <b>Чистий прибуток:</b> {format_tg_price(db_order.profit)}\n"
         else:
             msg += f"⚡️ <b>Тип:</b> ПОПОВНЕННЯ БАЛАНСУ\n"
 
@@ -399,7 +427,7 @@ def generate_full_order_text(db, db_order, status="new", hide_finance=False):
         if hide_finance:
             msg += f"<b>{index}. {product_name}</b>\n"
         else:
-            msg += f"<b>{index}. {product_name}</b> | ${escape_html(str(item.get('price')))}\n"
+            msg += f"<b>{index}. {product_name}</b> | {format_tg_price(item.get('price'))}\n"
         msg += format_item_details(item)
         msg += "\n"
     return msg
@@ -408,15 +436,15 @@ def generate_receipt_text(db_order, is_uk=False):
     try:
         c_items = json.loads(db_order.cart_data)
         receipt_items = "\n".join([
-            f"🔸 {escape_html(i.get('product', {}).get('name', i.get('product', {}).get('title', 'Item')))} | ${float(i.get('price', 0)):.2f}"
+            f"🔸 {escape_html(i.get('product', {}).get('name', i.get('product', {}).get('title', 'Item')))} | {format_tg_price(i.get('price', 0))}"
             for i in c_items if not i.get("_meta_promo")])
     except Exception:
         receipt_items = "🔸 Товари" if is_uk else "🔸 Items"
 
     if is_uk:
-        return f"🎉 <b>Ваше замовлення успішно завершено!</b>\n\n🧾 <b>ЧЕК ЗАМОВЛЕННЯ #{db_order.id}:</b>\n{receipt_items}\n\n💰 <b>Загальна сума:</b> ${db_order.total}\n💳 <b>Оплата:</b> {db_order.payment_method}\n\n💖 Дякуємо, що обираєте нас!"
+        return f"🎉 <b>Ваше замовлення успішно завершено!</b>\n\n🧾 <b>ЧЕК ЗАМОВЛЕННЯ #{db_order.id}:</b>\n{receipt_items}\n\n💰 <b>Загальна сума:</b> {format_tg_price(db_order.total)}\n💳 <b>Оплата:</b> {db_order.payment_method}\n\n💖 Дякуємо, що обираєте нас!"
     else:
-        return f"🎉 <b>Your order has been successfully completed!</b>\n\n🧾 <b>ORDER RECEIPT #{db_order.id}:</b>\n{receipt_items}\n\n💰 <b>Total sum:</b> ${db_order.total}\n💳 <b>Payment:</b> {db_order.payment_method}\n\n💖 Thank you for choosing us!"
+        return f"🎉 <b>Your order has been successfully completed!</b>\n\n🧾 <b>ORDER RECEIPT #{db_order.id}:</b>\n{receipt_items}\n\n💰 <b>Total sum:</b> {format_tg_price(db_order.total)}\n💳 <b>Payment:</b> {db_order.payment_method}\n\n💖 Thank you for choosing us!"
 
 def generate_short_status_message(db_order, status, worker_name="", is_uk=False):
     try:

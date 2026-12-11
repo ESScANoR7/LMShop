@@ -108,6 +108,7 @@ class ResourceCreate(BaseModel):
     desc: str
     price: str
     base_price: str = "0"
+    max_quantity: Optional[int] = 5
 
 
 class GemCreate(BaseModel):

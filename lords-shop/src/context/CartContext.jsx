@@ -8,6 +8,7 @@ const CartContext = createContext({
   appliedPromo: null,
   cashbackConfig: { percent: 5, excluded_types: 'account' },
   addToCart: () => {},
+  addManyToCart: () => {},
   removeFromCart: () => {},
   clearCart: () => {},
   getSubtotal: () => 0,
@@ -84,6 +85,16 @@ export const CartProvider = ({ children }) => {
   const addToCart = (item) => {
     hapticImpact('medium');
     setCart((prev) => [...prev, { ...item, cartId: Date.now() + Math.random() }]);
+  };
+
+  const addManyToCart = (items) => {
+    if (!Array.isArray(items) || items.length === 0) return;
+    hapticImpact('medium');
+    const baseTs = Date.now();
+    setCart((prev) => [
+      ...prev,
+      ...items.map((item, idx) => ({ ...item, cartId: `${baseTs}_${idx}_${Math.random()}` }))
+    ]);
   };
 
   const removeFromCart = (cartId) => {
@@ -237,6 +248,7 @@ export const CartProvider = ({ children }) => {
       appliedPromo,
       cashbackConfig,
       addToCart,
+      addManyToCart,
       removeFromCart,
       clearCart,
       getSubtotal,

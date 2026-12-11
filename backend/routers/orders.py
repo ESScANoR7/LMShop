@@ -9,7 +9,7 @@ from database import get_db, SessionLocal
 import models
 import schemas
 from utils import (
-    tg_session, safe_tg_post,
+    tg_session, safe_tg_post, format_tg_price,
     get_current_admin, get_current_user, get_current_user_optional, check_is_admin,
     escape_html, generate_receipt_text, generate_full_order_text, check_cart_blocked_by_offline,
     limiter
@@ -158,10 +158,10 @@ def _dispatch_tg_status_notifications(order_id: int, new_status: str, confirmed_
                 f"👑 Your cashback tier: <b>{buyer_tier_name}</b>\n"
             )
             cb_msg = (
-                f"{tier_badge}💰 <b>Кешбек нараховано!</b>\n+${cb:.2f} додано на ваш баланс магазину."
+                f"{tier_badge}💰 <b>Кешбек нараховано!</b>\n{format_tg_price(cb, include_sign=True)} додано на ваш баланс магазину."
                 if is_uk_client else
-                (f"{tier_badge}💰 <b>Cashback gutgeschrieben!</b>\n+${cb:.2f} auf Ihr Guthaben überwiesen." if is_de_client else
-                 f"{tier_badge}💰 <b>Cashback credited!</b>\n+${cb:.2f} added to your store balance.")
+                (f"{tier_badge}💰 <b>Cashback gutgeschrieben!</b>\n{format_tg_price(cb, include_sign=True)} auf Ihr Guthaben überwiesen." if is_de_client else
+                 f"{tier_badge}💰 <b>Cashback credited!</b>\n{format_tg_price(cb, include_sign=True)} added to your store balance.")
             )
             tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                             json={"chat_id": recipient_chat_id, "text": cb_msg, "parse_mode": "HTML"}, timeout=5)
@@ -174,7 +174,7 @@ def _dispatch_tg_status_notifications(order_id: int, new_status: str, confirmed_
             ref_msg = (
                 f"🤝 <b>Реферальний бонус!</b>\n"
                 f"Ваш реферал зробив замовлення #{order_id}.\n"
-                f"Вам нараховано: <b>+${ref_bonus:.2f}</b> на баланс магазину!"
+                f"Вам нараховано: <b>{format_tg_price(ref_bonus, include_sign=True)}</b> на баланс магазину!"
             )
             tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                             json={"chat_id": referrer_chat_id, "text": ref_msg, "parse_mode": "HTML"}, timeout=5)

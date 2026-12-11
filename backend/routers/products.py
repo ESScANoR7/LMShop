@@ -10,7 +10,7 @@ from PIL import Image
 from database import get_db
 import models
 import schemas
-from utils import get_current_admin
+from utils import get_current_admin, format_tg_price
 
 from routers.telegram import tg_post_product, tg_delete_product, tg_delete_all_in_group, format_account_telegram_desc
 
@@ -346,7 +346,14 @@ def get_resources(db: Session = Depends(get_db)):
     cached = get_from_cache("resources")
     if cached is not None:
         return cached
-    data = [{"id": r.id, "name": r.name, "desc": r.desc, "price": r.price, "base_price": r.base_price} for r in db.query(models.ResourceDB).all()]
+    data = [{
+        "id": r.id,
+        "name": r.name,
+        "desc": r.desc,
+        "price": r.price,
+        "base_price": r.base_price,
+        "max_quantity": max(1, int(getattr(r, "max_quantity", None) or 5))
+    } for r in db.query(models.ResourceDB).all()]
     set_in_cache("resources", data)
     return data
 
@@ -357,7 +364,17 @@ def update_all_resources(resources: list[schemas.ResourceCreate], db: Session = 
     db.query(models.ResourceDB).delete()
     db.commit()
     for res in resources:
-        new_res = models.ResourceDB(name=res.name, desc=res.desc, price=res.price, base_price=res.base_price)
+        try:
+            mq = max(1, min(int(res.max_quantity if res.max_quantity is not None else 5), 50))
+        except (ValueError, TypeError):
+            mq = 5
+        new_res = models.ResourceDB(
+            name=res.name,
+            desc=res.desc,
+            price=res.price,
+            base_price=res.base_price,
+            max_quantity=mq
+        )
         db.add(new_res)
         db.commit()
         db.refresh(new_res)
@@ -385,7 +402,7 @@ def update_all_gems(gems: list[schemas.GemCreate], db: Session = Depends(get_db)
         db.add(new_gem)
         db.commit()
         db.refresh(new_gem)
-        tg_post_product(db, "gem", new_gem.id, f"Сапфіри ({new_gem.range})", f"Курс: {new_gem.rate}",
+        tg_post_product(db, "gem", new_gem.id, f"Сапфіри ({new_gem.range})", f"Курс: {format_tg_price(new_gem.rate)}",
                         float(new_gem.rate or 0))
     invalidate_cache("gems")
     return {"status": "success"}
