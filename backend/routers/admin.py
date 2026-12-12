@@ -569,6 +569,13 @@ def _pct_delta(curr: float, prev: float):
     return round(((curr - prev) / prev) * 100.0, 1)
 
 
+@router.get("/api/admin/margin-audit")
+def admin_get_margin_audit(db: Session = Depends(get_db), current_admin: models.UserDB = Depends(get_current_admin)):
+    """Аудит маржі та беззбитковості кожного товару з урахуванням усіх рангів кешбеку та рефералки."""
+    from services.margin_audit import compute_margin_audit
+    return compute_margin_audit(db)
+
+
 @router.get("/api/admin/dashboard/stats")
 def admin_get_dashboard_stats(
     period: str = "7d",

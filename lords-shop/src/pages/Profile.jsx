@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { apiGet } from '../config/apiClient';
 import { getFullUrl, getImageUrl } from '../config/api';
 import { PriceDisplay } from '../context/CurrencyContext';
+import OrderTicketChat from '../components/profile/OrderTicketChat';
 
 // ==========================================
 // КОМПОНЕНТ ВАЛІДАЦІЇ ПАРОЛІВ
@@ -321,14 +322,14 @@ const Profile = ({ defaultRegister = false }) => {
     }
   }, [isLoggedIn, user?.id, activeTab]); 
 
-  // ⚡ НАДШВИДКИЙ СИНХРОНІЗАТОР ДЛЯ ЗАМОВЛЕНЬ (2.5 СЕК) коли відкрита вкладка замовлень
+  // ⚡ СИНХРОНІЗАТОР СПИСКУ ЗАМОВЛЕНЬ (10 СЕК — статуси відкритого тікета прилітають миттєво по WebSocket)
   useEffect(() => {
     let orderInterval;
     if (isLoggedIn && user?.id && activeTab === 'orders') {
       orderInterval = setInterval(() => {
         if (typeof document !== 'undefined' && document.hidden) return;
         fetchMyOrders(true);
-      }, 2500);
+      }, 10000);
     }
     return () => clearInterval(orderInterval);
   }, [isLoggedIn, user?.id, activeTab]);
@@ -345,19 +346,6 @@ const Profile = ({ defaultRegister = false }) => {
     }
     return () => clearInterval(interval);
   }, [isLoggedIn, user?.id, activeTab]);
-
-  // ⚡ НАДШВИДКИЙ СИНХРОНІЗАТОР ВІДКРИТОГО ЧАТУ (2 СЕК)
-  useEffect(() => {
-    let chatInterval;
-    if (expandedOrderId) {
-      fetchChat(expandedOrderId, true);
-      chatInterval = setInterval(() => {
-        if (typeof document !== 'undefined' && document.hidden) return;
-        fetchChat(expandedOrderId, true);
-      }, 2000);
-    }
-    return () => clearInterval(chatInterval);
-  }, [expandedOrderId]);
 
   // 🔔 СПОВІЩЕННЯ — окремий повільний таймер (30 сек)
   useEffect(() => {
@@ -1359,63 +1347,16 @@ const Profile = ({ defaultRegister = false }) => {
                               </>
                             )}
 
-                            {/* 🔥 ЧАТ-ТІКЕТ 🔥 */}
-                            <div className="border-t border-zinc-800 pt-8">
-                              <h4 className="text-lg font-black text-white mb-4 flex items-center gap-3">
-                                <MessageCircle className="w-6 h-6 text-amber-500" />
-                                {t('profile.orders.supportChat', 'Чат підтримки')}</h4>
-                              <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-4 md:p-6 flex flex-col h-[450px] shadow-inner relative overflow-hidden">
-                                <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 rounded-full blur-[60px] pointer-events-none"></div>
-
-                                <div className="flex-1 overflow-y-auto pr-2 space-y-4 mb-4 flex flex-col relative z-10 custom-scrollbar">
-                                  {isChatLoading[order.id] && !chatData[order.id] ? (
-                                    <div className="flex justify-center items-center h-full"><Loader2 className="w-8 h-8 animate-spin text-amber-500"/></div>
-                                  ) : chatData[order.id]?.length > 0 ? (
-                                    chatData[order.id].map(msg => (
-                                      <div key={msg.id} className={`max-w-[85%] rounded-2xl px-5 py-3 ${
-                                        msg.sender === 'user' 
-                                          ? 'bg-gradient-to-r from-amber-600 to-amber-500 text-zinc-950 self-end rounded-br-sm shadow-md' 
-                                          : msg.sender === 'system' 
-                                            ? 'bg-zinc-800/50 text-zinc-400 self-center text-center text-xs border border-zinc-700 w-full'
-                                            : `bg-zinc-900 border border-zinc-700 text-white self-start rounded-bl-sm`
-                                      }`}>
-                                        <div className="whitespace-pre-wrap text-sm font-medium">{msg.text}</div>
-                                        {msg.sender !== 'system' && (
-                                          <div className={`text-[10px] mt-2 font-bold ${msg.sender === 'user' ? 'text-amber-950/60 text-right' : 'text-zinc-500'}`}>
-                                            {new Date(msg.created_at).toLocaleTimeString('uk-UA', {hour: '2-digit', minute:'2-digit'})}
-                                          </div>
-                                        )}
-                                      </div>
-                                    ))
-                                  ) : (
-                                    <div className="m-auto text-zinc-600 text-sm font-medium">{t('profile.orders.chatEmpty', 'Немає повідомлень. Напишіть щось, щоб почати діалог!')}</div>
-                                  )}
-                                </div>
-
-                                {order.status !== 'completed' && order.status !== 'cancelled' ? (
-                                  <div className="flex gap-3 items-center bg-zinc-900 p-2 pl-4 rounded-2xl border border-zinc-800 relative z-10 focus-within:border-amber-500/50 transition-colors">
-                                    <input 
-                                      type="text" 
-                                      placeholder={t('profile.orders.chatPlaceholder', 'Напишіть повідомлення...')}
-                                      value={chatInputs[order.id] || ''}
-                                      onChange={(e) => setChatInputs(prev => ({...prev, [order.id]: e.target.value}))}
-                                      onKeyDown={(e) => { if (e.key === 'Enter') handleSendMessage(order.id); }}
-                                      className="flex-1 bg-transparent border-none outline-none text-sm text-white placeholder:text-zinc-600"
-                                    />
-                                    <button 
-                                      onClick={() => handleSendMessage(order.id)}
-                                      className="w-12 h-12 bg-amber-600 hover:bg-amber-500 text-zinc-950 rounded-xl flex items-center justify-center transition-all shadow-[0_0_15px_rgba(245,158,11,0.3)] hover:scale-105"
-                                    >
-                                      <Send className="w-5 h-5" />
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <div className="text-center p-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-zinc-500 text-xs font-bold uppercase tracking-wider relative z-10">
-                                    {t('profile.orders.ticketClosed', 'Тікет закрито')} ({t('profile.orders.orderNum', 'Замовлення #')}{order.id} {order.status === 'cancelled' ? t('profile.orders.status.cancelled', 'скасовано') : t('profile.orders.status.completed', 'завершено')})
-                                  </div>
-                                )}
-                              </div>
-                            </div>
+                            {/* 🔥 ЧАТ-ТІКЕТ (Винесено в OrderTicketChat.jsx + WebSockets) 🔥 */}
+                            <OrderTicketChat
+                              order={order}
+                              initialMessages={chatData[order.id]}
+                              onMessagesChange={(oid, msgs) => setChatData((prev) => ({ ...prev, [oid]: msgs }))}
+                              onOrderStatusUpdate={(oid, newStatus) => {
+                                setMyOrders((prev) => prev.map((o) => (o.id === oid ? { ...o, status: newStatus } : o)));
+                                fetchUserData(true);
+                              }}
+                            />
 
                           </div>
                         )}

@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PackageOpen, Plus, Trash2, Gem, Save } from 'lucide-react';
+import { PackageOpen, Plus, Trash2, Gem, Save, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { apiPost, handleApiError } from '../../config/apiClient';
+import { apiGet, apiPost, handleApiError } from '../../config/apiClient';
 import { API_ENDPOINTS, getFullUrl } from '../../config/api';
+import { evaluateLiveMargin } from '../../utils/marginHelper';
 
 const AdminResources = ({ 
   adminRssPacks, setAdminRssPacks, 
@@ -11,6 +12,13 @@ const AdminResources = ({
   fetchResourcesAndGems 
 }) => {
   const { t } = useTranslation();
+  const [loyaltyRates, setLoyaltyRates] = useState(null);
+
+  useEffect(() => {
+    apiGet(getFullUrl(API_ENDPOINTS.ADMIN_MARGIN_AUDIT))
+      .then((data) => { if (data?.rates) setLoyaltyRates(data.rates); })
+      .catch(() => {});
+  }, []);
 
   const handleSaveResourcesAndGems = async () => {
     const toastId = toast.loading(t('common.loading'));
@@ -213,6 +221,45 @@ const AdminResources = ({
                       {isProfitable ? '+' : ''}${profit} USD
                     </span>
                   </div>
+
+                  {/* ⚠️ ЖИВІ ПОПЕРЕДЖЕННЯ ПРО ЗБИТОК ПРИ КЕШБЕКУ + РЕФЕРАЛЦІ */}
+                  {(() => {
+                    const retailCheck = evaluateLiveMargin(pack.price, pack.base_price, 'rss', loyaltyRates);
+                    const hasBulk = parseInt(pack.bulk_min_qty || 0, 10) > 0 && parseFloat(pack.bulk_price || 0) > 0;
+                    const bulkCheck = hasBulk ? evaluateLiveMargin(pack.bulk_price, pack.base_price, 'rss', loyaltyRates) : null;
+                    const showRetailWarn = retailCheck && retailCheck.level !== 'ok';
+                    const showBulkWarn = bulkCheck && bulkCheck.level !== 'ok';
+                    if (!showRetailWarn && !showBulkWarn) return null;
+
+                    return (
+                      <div className="space-y-1.5 pt-1">
+                        {showRetailWarn && (
+                          <div className={`flex items-start gap-2 px-3 py-2 rounded-xl border text-[11px] font-bold leading-snug ${
+                            retailCheck.level === 'critical'
+                              ? 'bg-rose-950/40 border-rose-500/40 text-rose-300'
+                              : 'bg-amber-950/35 border-amber-500/35 text-amber-300'
+                          }`}>
+                            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                            <span>
+                              Роздріб у мінусі від <strong>{retailCheck.firstLossCb || retailCheck.firstLossFull}</strong> (макс. збиток {retailCheck.worstFull.toFixed(2)}$). Безпечна ціна: від <strong>${retailCheck.minPriceCb.toFixed(2)}</strong> (КБ) / <strong>${retailCheck.minPriceFull.toFixed(2)}</strong> (+реф).
+                            </span>
+                          </div>
+                        )}
+                        {showBulkWarn && (
+                          <div className={`flex items-start gap-2 px-3 py-2 rounded-xl border text-[11px] font-bold leading-snug ${
+                            bulkCheck.level === 'critical'
+                              ? 'bg-rose-950/40 border-rose-500/40 text-rose-300'
+                              : 'bg-amber-950/35 border-amber-500/35 text-amber-300'
+                          }`}>
+                            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                            <span>
+                              Оптова ціна ({pack.bulk_min_qty}+ шт.) у мінусі від <strong>{bulkCheck.firstLossCb || bulkCheck.firstLossFull}</strong> ({bulkCheck.worstFull.toFixed(2)}$/шт). Щоб не йти в мінус — став від <strong>${bulkCheck.minPriceCb.toFixed(2)}</strong> (КБ) / <strong>${bulkCheck.minPriceFull.toFixed(2)}</strong> (+реф).
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}
@@ -287,7 +334,7 @@ const AdminResources = ({
                   </div>
 
                   <div className="flex items-center justify-between pt-2 border-t border-white/[0.04] text-xs">
-                    <span className="text-[11px] text-slate-500">Маржа з 1M:</span>
+                    <span className="text-[11px] text-slate-500">Маржа з 100k:</span>
                     <span className={`text-xs font-mono font-black px-2 py-0.5 rounded-full border ${
                       isProfitable 
                         ? 'bg-blue-950/40 text-blue-400 border-blue-500/30' 
@@ -296,6 +343,23 @@ const AdminResources = ({
                       {isProfitable ? '+' : ''}${profit} USD
                     </span>
                   </div>
+
+                  {(() => {
+                    const gemCheck = evaluateLiveMargin(gem.rate, gem.base_price, 'gems', loyaltyRates);
+                    if (!gemCheck || gemCheck.level === 'ok') return null;
+                    return (
+                      <div className={`flex items-start gap-2 px-3 py-2 rounded-xl border text-[11px] font-bold leading-snug ${
+                        gemCheck.level === 'critical'
+                          ? 'bg-rose-950/40 border-rose-500/40 text-rose-300'
+                          : 'bg-amber-950/35 border-amber-500/35 text-amber-300'
+                      }`}>
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span>
+                          Курс у мінусі від <strong>{gemCheck.firstLossCb || gemCheck.firstLossFull}</strong>. Безпечний курс: від <strong>${gemCheck.minPriceCb.toFixed(2)}</strong> (КБ) / <strong>${gemCheck.minPriceFull.toFixed(2)}</strong> (+реф).
+                        </span>
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}

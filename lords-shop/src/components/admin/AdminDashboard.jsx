@@ -8,6 +8,7 @@ import {
 import toast from 'react-hot-toast';
 import { apiGet } from '../../config/apiClient';
 import { API_ENDPOINTS, getFullUrl } from '../../config/api';
+import MarginAuditWidget from './MarginAuditWidget';
 
 const PERIODS = [
   { id: 'today', label: 'Сьогодні' },
@@ -365,6 +366,9 @@ const AdminDashboard = ({ adminOrders, adminUsers, adminPromoList, setActiveTab 
           onClick={() => setActiveTab('orders')}
         />
       </div>
+
+      {/* ─── КОНТРОЛЬ ЗБИТКОВОСТІ (КЕШБЕК + РЕФЕРАЛКА) ─── */}
+      <MarginAuditWidget setActiveTab={setActiveTab} />
 
       {/* ─── P&L РОЗШИФРОВКА + ГРАФІК ─── */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">

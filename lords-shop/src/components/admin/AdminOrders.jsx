@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, ClipboardList, Clock, PieChart, ChevronUp, ChevronDown, MessageCircle, Send, CreditCard, EyeOff, CheckCircle2, Truck, Eye, Loader2, Download, CheckSquare, Square, Layers } from 'lucide-react';
+import { Search, ClipboardList, Clock, PieChart, ChevronUp, ChevronDown, MessageCircle, Send, CreditCard, EyeOff, CheckCircle2, Truck, Eye, Loader2, Download, CheckSquare, Square, Layers, Wifi, WifiOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiPut, handleApiError } from '../../config/apiClient';
 import { API_URL, API_ENDPOINTS, getFullUrl } from '../../config/api';
+import { useOrderChatSocket } from '../../hooks/useOrderChatSocket';
 
 const AdminOrders = ({ adminOrders, fetchOrders }) => {
   const { t } = useTranslation();
@@ -18,28 +19,25 @@ const AdminOrders = ({ adminOrders, fetchOrders }) => {
   const [bulkStatus, setBulkStatus] = useState('completed');
   const [isBulkLoading, setIsBulkLoading] = useState(false);
 
-  // 🔥 СТЕЙТИ ДЛЯ ЧАТУ 🔥
+  // 🔥 СТЕЙТИ ДЛЯ ЧАТУ (WebSockets) 🔥
   const [chatData, setChatData] = useState({});
   const [chatInputs, setChatInputs] = useState({});
   const [chatSecret, setChatSecret] = useState({});
   const [isChatLoading, setIsChatLoading] = useState({});
+  const chatListRef = useRef(null);
 
-  // 🔥 ЗАВАНТАЖЕННЯ ЧАТУ З АВТООНОВЛЕННЯМ КОЖНІ 3 СЕКУНДИ 🔥
-  useEffect(() => {
-    let interval;
-    if (expandedOrderId) {
-      fetchChat(expandedOrderId); // Перше завантаження
-      interval = setInterval(() => {
-        fetchChat(expandedOrderId, true); // Тихе оновлення
-      }, 2000);
-    }
-    return () => clearInterval(interval);
-  }, [expandedOrderId]);
+  const expandedOrder = useMemo(
+    () => adminOrders.find((o) => o.id === expandedOrderId) || null,
+    [adminOrders, expandedOrderId]
+  );
+  const wsOrderId =
+    expandedOrder && expandedOrder.status !== 'completed' && expandedOrder.status !== 'cancelled'
+      ? expandedOrder.id
+      : null;
 
-  const fetchChat = async (orderId, silent = false) => {
+  const fetchChat = useCallback(async (orderId, silent = false) => {
     if (!silent) setIsChatLoading(prev => ({ ...prev, [orderId]: true }));
     try {
-      // 🔥 ДОДАНО cache: 'no-store' ТА ?t=... ЩОБ БРАУЗЕР НЕ КЕШУВАВ 🔥
       const res = await fetch(`${API_URL}/api/orders/${orderId}/chat?t=${Date.now()}`, { 
         credentials: 'include',
         cache: 'no-store'
@@ -52,8 +50,50 @@ const AdminOrders = ({ adminOrders, fetchOrders }) => {
       console.error(err);
     }
     if (!silent) setIsChatLoading(prev => ({ ...prev, [orderId]: false }));
-  };
-  
+  }, []);
+
+  // Первинне завантаження історії при розгортанні замовлення
+  useEffect(() => {
+    if (expandedOrderId) {
+      fetchChat(expandedOrderId, Boolean(chatData[expandedOrderId]));
+    }
+  }, [expandedOrderId, fetchChat]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ⚡ Миттєвий WebSocket-чат замість polling кожні 2 сек
+  const { isConnected: isWsConnected } = useOrderChatSocket(wsOrderId, {
+    onMessage: (incoming) => {
+      if (!wsOrderId || !incoming) return;
+      setChatData((prev) => {
+        const list = prev[wsOrderId] || [];
+        if (incoming.id && list.some((m) => m.id === incoming.id)) return prev;
+        return { ...prev, [wsOrderId]: [...list, incoming] };
+      });
+    },
+    onStatusChange: () => {
+      fetchOrders();
+      if (wsOrderId) fetchChat(wsOrderId, true);
+    },
+    onReconnect: () => {
+      if (wsOrderId) fetchChat(wsOrderId, true);
+    },
+  });
+
+  // Страховий тихий sync раз на 15 сек тільки якщо WebSocket тимчасово не підключений
+  useEffect(() => {
+    if (!wsOrderId || isWsConnected) return;
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchChat(wsOrderId, true);
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [wsOrderId, isWsConnected, fetchChat]);
+
+  useEffect(() => {
+    if (chatListRef.current) {
+      chatListRef.current.scrollTop = chatListRef.current.scrollHeight;
+    }
+  }, [expandedOrderId, chatData[expandedOrderId]?.length]);
+
   const handleSendMessage = async (orderId) => {
     const text = chatInputs[orderId];
     if (!text?.trim()) return;
@@ -68,9 +108,18 @@ const AdminOrders = ({ adminOrders, fetchOrders }) => {
         body: JSON.stringify({ text: text, is_secret: isSecret })
       });
       if (res.ok) {
+        const data = await res.json().catch(() => ({}));
         setChatInputs(prev => ({ ...prev, [orderId]: '' }));
-        setChatSecret(prev => ({ ...prev, [orderId]: false })); // скидаємо галочку після відправки
-        fetchChat(orderId);
+        setChatSecret(prev => ({ ...prev, [orderId]: false }));
+        if (data?.message) {
+          setChatData((prev) => {
+            const list = prev[orderId] || [];
+            if (list.some((m) => m.id === data.message.id)) return prev;
+            return { ...prev, [orderId]: [...list, data.message] };
+          });
+        } else {
+          fetchChat(orderId, true);
+        }
       } else {
         toast.error("Помилка відправки");
       }
@@ -443,13 +492,25 @@ const AdminOrders = ({ adminOrders, fetchOrders }) => {
 
                       {/* 🔥 ЧАТ АДМІНА 🔥 */}
                       <div className="border border-slate-700 rounded-3xl flex flex-col h-[500px] shadow-inner relative overflow-hidden bg-slate-950">
-                        <div className="bg-slate-900 border-b border-slate-800 p-4 flex items-center gap-3">
-                          <MessageCircle className="w-5 h-5 text-blue-400" />
-                          <h4 className="font-bold text-white text-sm">{t('admin.orders.chatTitle', 'Чат з покупцем')}</h4>
+                        <div className="bg-slate-900 border-b border-slate-800 p-4 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <MessageCircle className="w-5 h-5 text-blue-400" />
+                            <h4 className="font-bold text-white text-sm">{t('admin.orders.chatTitle', 'Чат з покупцем')}</h4>
+                          </div>
+                          {order.status !== 'completed' && order.status !== 'cancelled' && (
+                            <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+                              isWsConnected
+                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                                : 'bg-slate-800 border-slate-700 text-slate-400'
+                            }`}>
+                              {isWsConnected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
+                              {isWsConnected ? 'Live' : 'Sync'}
+                            </span>
+                          )}
                         </div>
                         
                         {/* Список повідомлень */}
-                        <div className="flex-1 overflow-y-auto p-4 space-y-4 flex flex-col custom-scrollbar">
+                        <div ref={chatListRef} className="flex-1 overflow-y-auto p-4 space-y-4 flex flex-col custom-scrollbar">
                           {isChatLoading[order.id] && !chatData[order.id] ? (
                             <div className="flex justify-center items-center h-full"><Loader2 className="w-8 h-8 animate-spin text-blue-500"/></div>
                           ) : chatData[order.id]?.length > 0 ? (

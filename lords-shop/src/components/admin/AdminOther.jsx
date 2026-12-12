@@ -1,13 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, X, DollarSign, Percent, Save, ListChecks, Star, Edit, Trash2, ArrowUp, ArrowDown, Send, Globe, ImagePlus, Loader2 } from 'lucide-react';
+import { Plus, X, DollarSign, Percent, Save, ListChecks, Star, Edit, Trash2, ArrowUp, ArrowDown, Send, Globe, ImagePlus, Loader2, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { apiPost, apiPut, apiDelete, handleApiError } from '../../config/apiClient';
+import { apiGet, apiPost, apiPut, apiDelete, handleApiError } from '../../config/apiClient';
 import { API_ENDPOINTS, getFullUrl, getImageUrl } from '../../config/api';
+import { evaluateLiveMargin } from '../../utils/marginHelper';
 
 const AdminOther = ({ adminOtherItems, setAdminOtherItems, fetchOtherItems, openConfirmDialog }) => {
   const { t } = useTranslation();
-  const [editingOtherId, setEditingOtherId] = useState(null); 
+  const [editingOtherId, setEditingOtherId] = useState(null);
+  const [loyaltyRates, setLoyaltyRates] = useState(null);
+
+  useEffect(() => {
+    apiGet(getFullUrl(API_ENDPOINTS.ADMIN_MARGIN_AUDIT))
+      .then((data) => { if (data?.rates) setLoyaltyRates(data.rates); })
+      .catch(() => {});
+  }, []);
 
   const [otherItemName, setOtherItemName] = useState('');
   const [otherItemDesc, setOtherItemDesc] = useState('');
@@ -35,8 +43,10 @@ const AdminOther = ({ adminOtherItems, setAdminOtherItems, fetchOtherItems, open
     setOtherItemDesc(item.desc);
     setOtherItemTag(item.tag || '');
     setOtherItemColor(item.color || 'blue');
-    setOtherItemPrice(item.base_price || item.price); 
-    setOtherItemMarkup('');
+    const baseVal = parseFloat(item.base_price || 0);
+    const retailVal = parseFloat(item.price || 0);
+    setOtherItemPrice(baseVal > 0 ? String(item.base_price) : String(item.price));
+    setOtherItemMarkup(baseVal > 0 && retailVal > baseVal ? (retailVal - baseVal).toFixed(2) : '');
     setOtherMarkupType('fixed');
     setRequiredFields(item.requiredFields || []);
     setIsTgOnly(Boolean(item.is_tg_only));
@@ -397,6 +407,24 @@ const AdminOther = ({ adminOtherItems, setAdminOtherItems, fetchOtherItems, open
               <span className="text-xs text-slate-400 font-bold">{t('admin.other.finalPriceLabel', 'Фінальна ціна для клієнта')}:</span>
               <span className="text-xl font-black text-emerald-400 font-mono">${getFinalPrice(otherItemPrice, otherItemMarkup, otherMarkupType)}</span>
             </div>
+
+            {(() => {
+              const finalP = getFinalPrice(otherItemPrice, otherItemMarkup, otherMarkupType);
+              const check = evaluateLiveMargin(finalP, otherItemPrice, 'other', loyaltyRates);
+              if (!check || check.level === 'ok') return null;
+              return (
+                <div className={`sm:col-span-2 flex items-start gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold leading-snug ${
+                  check.level === 'critical'
+                    ? 'bg-rose-950/40 border-rose-500/40 text-rose-300'
+                    : 'bg-amber-950/35 border-amber-500/35 text-amber-300'
+                }`}>
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    Увага! При ціні <strong>${finalP}</strong> товар іде в мінус від <strong>{check.firstLossCb || check.firstLossFull}</strong> (макс. збиток {check.worstFull.toFixed(2)}$). Рекомендована ціна: від <strong>${check.minPriceCb.toFixed(2)}</strong> (КБ) / <strong>${check.minPriceFull.toFixed(2)}</strong> (+реф).
+                  </span>
+                </div>
+              );
+            })()}
           </div>
 
           <div className="mt-6 pt-5 border-t border-white/[0.06]">

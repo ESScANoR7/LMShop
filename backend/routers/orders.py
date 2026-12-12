@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, Request, BackgroundTasks, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
+from jose import JWTError, jwt
 import json
 import requests
 import os
@@ -12,8 +13,9 @@ from utils import (
     tg_session, safe_tg_post, format_tg_price,
     get_current_admin, get_current_user, get_current_user_optional, check_is_admin,
     escape_html, generate_receipt_text, generate_full_order_text, check_cart_blocked_by_offline,
-    limiter
+    limiter, SECRET_KEY, ALGORITHM
 )
+from ws_manager import ticket_ws_manager
 
 # Завантажуємо токени для розсилок в межах замовлень
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
@@ -97,7 +99,7 @@ def calculate_order_reward(cart_items: list, order_total: float, settings, defau
                 cat_pct = base_pct
         total_reward += effective_price * (cat_pct / 100.0)
 
-    return max(0.0, round(total_reward, 2))
+    return max(0.0, round(total_reward, 3))
 
 
 def _dispatch_tg_status_notifications(order_id: int, new_status: str, confirmed_by_user: bool,
@@ -351,16 +353,16 @@ def _process_order_status_change(db: Session, order_id: int, new_status: str, co
     referrer_chat_id = None
     buyer_tier_name = "Base"
 
-    # Фінанси при успішному виконанні
-    if new_status == "completed" and old_status != "completed" and buyer:
+    # Фінанси при успішному виконанні (рефералка працює і при оплаті монетами, і при готівці, і для TG-покупців!)
+    if new_status == "completed" and old_status != "completed":
         if not getattr(db_order, "is_reward_credited", False):
             try:
                 cart_items = json.loads(db_order.cart_data)
-                is_topup = any(item.get("type") == "topup" for item in cart_items)
+                is_topup = any(isinstance(item, dict) and item.get("type") == "topup" for item in cart_items)
 
                 # Нарахування при поповненні балансу
-                if is_topup:
-                    topup_amount = sum(float(item.get("coins", 0)) for item in cart_items if item.get("type") == "topup")
+                if is_topup and buyer:
+                    topup_amount = sum(float(item.get("coins", 0)) for item in cart_items if isinstance(item, dict) and item.get("type") == "topup")
                     new_bal = float(buyer.balance) + topup_amount
                     db.query(models.UserDB).filter(models.UserDB.id == buyer.id).update({"balance": new_bal},
                                                                                         synchronize_session=False)
@@ -375,7 +377,7 @@ def _process_order_status_change(db: Session, order_id: int, new_status: str, co
                     if promo_model and promo_model.target == "guild":
                         is_ref_allowed, is_cb_allowed = False, False
 
-                # Реферальні бонуси (нараховуються рефереру, якщо покупка була за реальні гроші, а не з балансу)
+                # Реферальні бонуси: нараховуються рефереру за БУДЬ-ЯКУ покупку товару (і за монети з балансу, і в чаті), окрім topup
                 ref_settings = db.query(models.ReferralSettingsDB).first()
                 clean_ref = buyer.referred_by.strip() if (buyer and buyer.referred_by) else None
                 if not clean_ref and cart_items:
@@ -384,7 +386,7 @@ def _process_order_status_change(db: Session, order_id: int, new_status: str, co
                             clean_ref = str(ci.get("_tg_referred_by")).strip()
                             break
 
-                if clean_ref and not is_topup and not is_balance_payment and (
+                if clean_ref and not is_topup and (
                         ref_settings.is_active if ref_settings else True) and is_ref_allowed:
                     referrer = db.query(models.UserDB).filter(models.UserDB.username.ilike(clean_ref)).first()
                     if referrer and (not buyer or referrer.id != buyer.id):
@@ -399,16 +401,22 @@ def _process_order_status_change(db: Session, order_id: int, new_status: str, co
                                 {"balance": new_ref_bal, "referral_earnings": new_ref_earn},
                                 synchronize_session=False
                             )
-                            # Зберігаємо історію нарахування по конкретному рефералу
+                            # Зберігаємо історію нарахування по конкретному рефералу + сповіщення на сайті
                             db.add(models.ReferralRewardDB(
                                 referrer_id=referrer.id,
                                 referral_id=buyer.id if buyer else None,
                                 order_id=db_order.id,
                                 amount=ref_bonus
                             ))
+                            db.add(models.NotificationDB(
+                                user_id=referrer.id,
+                                title="🤝 Реферальний бонус!",
+                                message=f"Ваш реферал зробив покупку (#{db_order.id}). Вам нараховано +${ref_bonus:.2f} на баланс!",
+                                type="success"
+                            ))
 
                 # Кешбек: НАРАХОВУЄТЬСЯ ТІЛЬКИ ПРИ ОПЛАТІ МОНЕТАМИ САЙТУ (З БАЛАНСУ)!
-                if is_balance_payment and not is_topup and is_cb_allowed:
+                if buyer and is_balance_payment and not is_topup and is_cb_allowed:
                     settings = db.query(models.CashbackSettingsDB).first()
                     from routers.products import DEFAULT_CASHBACK_TIERS
 
@@ -456,6 +464,13 @@ def _process_order_status_change(db: Session, order_id: int, new_status: str, co
                 print("Помилка нарахування фінансів:", e)
 
     db.commit()
+
+    # ⚡ Миттєве WebSocket-оновлення статусу у відкритих веб-тікетах
+    ticket_ws_manager.broadcast_from_sync(order_id, {
+        "type": "status_changed",
+        "order_id": order_id,
+        "status": new_status
+    })
 
     # ⚡ Всі Telegram повідомлення надсилаються асинхронно у фоні (миттєвий HTTP 200 відповідь)
     buyer_chat_id = buyer.telegram_chat_id if buyer else None
@@ -646,10 +661,71 @@ def send_order_message(order_id: int, message: schemas.TicketMessageCreate,
     new_msg = models.TicketMessageDB(order_id=order_id, sender=sender, text=message.text, is_secret=is_secret)
     db.add(new_msg)
     db.commit()
+    db.refresh(new_msg)
+
+    msg_payload = {
+        "id": new_msg.id,
+        "sender": new_msg.sender,
+        "text": new_msg.text,
+        "is_secret": bool(new_msg.is_secret),
+        "created_at": new_msg.created_at.isoformat() if new_msg.created_at else ""
+    }
+
+    # ⚡ Миттєва WebSocket-трансляція всім підключеним клієнтам/адмінам у цьому тікеті
+    ticket_ws_manager.broadcast_from_sync(order_id, {
+        "type": "new_message",
+        "order_id": order_id,
+        "message": msg_payload
+    })
 
     # ⚡ Миттєва відповідь клієнту (< 5ms), відправка в Telegram — асинхронно у фоні
     background_tasks.add_task(relay_chat_to_telegram, order_id, message.text, is_secret, is_admin, current_user.username)
-    return {"status": "success"}
+    return {"status": "success", "message": msg_payload}
+
+
+@router.websocket("/api/ws/orders/{order_id}")
+async def order_chat_websocket(websocket: WebSocket, order_id: int):
+    """Миттєвий двосторонній WebSocket-канал для веб-чату тікета (клієнт та адмін)."""
+    token = websocket.cookies.get("access_token") or websocket.query_params.get("token")
+    if not token:
+        await websocket.close(code=4401)
+        return
+
+    db = SessionLocal()
+    try:
+        try:
+            payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+            username = payload.get("sub")
+        except JWTError:
+            await websocket.close(code=4401)
+            return
+
+        if not username:
+            await websocket.close(code=4401)
+            return
+
+        user = db.query(models.UserDB).filter(models.UserDB.username == username).first()
+        order = db.query(models.OrderDB).filter(models.OrderDB.id == order_id).first()
+        if not user or not order:
+            await websocket.close(code=4404)
+            return
+
+        if order.user_id != user.id and not check_is_admin(user.username):
+            await websocket.close(code=4403)
+            return
+    finally:
+        db.close()
+
+    await ticket_ws_manager.connect(order_id, websocket)
+    try:
+        while True:
+            raw = await websocket.receive_text()
+            if raw == "ping":
+                await websocket.send_text("pong")
+    except WebSocketDisconnect:
+        ticket_ws_manager.disconnect(order_id, websocket)
+    except Exception:
+        ticket_ws_manager.disconnect(order_id, websocket)
 
 
 def dispatch_telegram_order_notification(order_id: int, secure_user_id: int = None, is_topup: bool = False, initial_status: str = "new"):

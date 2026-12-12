@@ -73,11 +73,15 @@ validate_production_config()
 if AUTO_CREATE_TABLES:
     models.Base.metadata.create_all(bind=engine)
 
+import asyncio
+from ws_manager import ticket_ws_manager
+
 # ==========================================
 # 🤖 СТВОРЕННЯ МЕНЮ ДЛЯ TELEGRAM-БОТА
 # ==========================================
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    ticket_ws_manager.set_event_loop(asyncio.get_running_loop())
     if TELEGRAM_BOT_TOKEN:
         commands = [
             {"command": "start", "description": "Головне меню / Main Menu"},

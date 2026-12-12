@@ -21,6 +21,7 @@ from utils import (
     check_telegram_offline, tg_session, safe_tg_post, format_tg_price
 )
 from routers.orders import _process_order_status_change
+from ws_manager import ticket_ws_manager
 
 # Завантажуємо змінні оточення
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
@@ -1070,9 +1071,22 @@ def process_telegram_update(data: dict):
                         send_text = send_text[1:].strip()
 
                     db_text = f"[Фото] {send_text}" if photo_file_id else send_text
-                    db.add(models.TicketMessageDB(order_id=topic.order_id, sender="admin", text=db_text,
-                                                  is_secret=is_secret))
+                    new_tm = models.TicketMessageDB(order_id=topic.order_id, sender="admin", text=db_text,
+                                                    is_secret=is_secret)
+                    db.add(new_tm)
                     db.commit()
+                    db.refresh(new_tm)
+                    ticket_ws_manager.broadcast_from_sync(topic.order_id, {
+                        "type": "new_message",
+                        "order_id": topic.order_id,
+                        "message": {
+                            "id": new_tm.id,
+                            "sender": new_tm.sender,
+                            "text": new_tm.text,
+                            "is_secret": bool(new_tm.is_secret),
+                            "created_at": new_tm.created_at.isoformat() if new_tm.created_at else ""
+                        }
+                    })
 
                     if order:
                         target_chat_id = None
@@ -1876,7 +1890,7 @@ def process_telegram_update(data: dict):
                 else:
                     latest_order = None
                     active_orders = db.query(models.OrderDB).filter(
-                        models.OrderDB.status.in_(["new", "awaiting_payment", "paid_processing"])).order_by(
+                        models.OrderDB.status.in_(["new", "awaiting_payment", "paid_processing", "delivered"])).order_by(
                         models.OrderDB.id.desc()).all()
 
                     for o in active_orders:
@@ -1907,9 +1921,22 @@ def process_telegram_update(data: dict):
                                                     "message_thread_id": topic.topic_id, "text": final_msg_text,
                                                     "parse_mode": "HTML"})
 
-                            db.add(models.TicketMessageDB(order_id=latest_order.id, sender="user",
-                                                          text=f"[Фото] {text}" if photo_file_id else text))
+                            new_tm = models.TicketMessageDB(order_id=latest_order.id, sender="user",
+                                                            text=f"[Фото] {text}" if photo_file_id else text)
+                            db.add(new_tm)
                             db.commit()
+                            db.refresh(new_tm)
+                            ticket_ws_manager.broadcast_from_sync(latest_order.id, {
+                                "type": "new_message",
+                                "order_id": latest_order.id,
+                                "message": {
+                                    "id": new_tm.id,
+                                    "sender": new_tm.sender,
+                                    "text": new_tm.text,
+                                    "is_secret": False,
+                                    "created_at": new_tm.created_at.isoformat() if new_tm.created_at else ""
+                                }
+                            })
                     else:
                         no_orders_text = "У вас зараз немає активних замовлень 🤷‍♂️ Оберіть товар на вітрині, щоб почати." if is_uk else "You currently have no active orders 🤷‍♂️ Select a product on the storefront to start."
                         tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
