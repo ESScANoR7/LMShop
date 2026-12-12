@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Eye, EyeOff, Lock, KeyRound, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
+import { ShieldCheck, Eye, EyeOff, Lock, KeyRound, AlertTriangle, CheckCircle2, Loader2, Smartphone, LogOut } from 'lucide-react';
 import { apiPost, handleApiError } from '../../config/apiClient';
 import { API_ENDPOINTS, getFullUrl } from '../../config/api';
 import toast from 'react-hot-toast';
@@ -57,6 +57,36 @@ const AdminSecurity = () => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [isRevoking, setIsRevoking] = useState(false);
+
+  const handleLogoutThisDevice = async () => {
+    setIsRevoking(true);
+    try {
+      await apiPost(getFullUrl(API_ENDPOINTS.ADMIN_AUTH_LOGOUT_DEVICE), {});
+      toast.success('Доступ адмінки на цьому пристрої скинуто!');
+      setTimeout(() => { window.location.reload(); }, 600);
+    } catch (err) {
+      handleApiError(err, 'Помилка скидання пристрою');
+    } finally {
+      setIsRevoking(false);
+    }
+  };
+
+  const handleRevokeAllDevices = async () => {
+    if (!window.confirm('Скинути всі запам’ятовані пристрої (ноутбук, телефон та інші)? На кожному з них знадобиться новий одноразовий PIN із Telegram.')) {
+      return;
+    }
+    setIsRevoking(true);
+    try {
+      await apiPost(getFullUrl(API_ENDPOINTS.ADMIN_AUTH_REVOKE_DEVICES), {});
+      toast.success('Усі довірені пристрої скинуто!', { duration: 4000 });
+      setTimeout(() => { window.location.reload(); }, 800);
+    } catch (err) {
+      handleApiError(err, 'Помилка скидання пристроїв');
+    } finally {
+      setIsRevoking(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -246,6 +276,42 @@ const AdminSecurity = () => {
           )}
         </button>
       </form>
+
+      {/* Довірені пристрої (Telegram OTP) */}
+      <div className="bg-[#0c1017] border border-white/[0.08] rounded-3xl p-6 shadow-2xl space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 flex-shrink-0">
+            <Smartphone className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-black text-white">Довірені пристрої (Telegram PIN)</h2>
+            <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+              Пристрої, на яких ви ввели одноразовий код з галочкою «Запам’ятати», зберігають доступ на 30 днів. Якщо ви заходили з чужого ПК або загубили телефон — скиньте всі пристрої в 1 клік.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3 pt-1">
+          <button
+            type="button"
+            disabled={isRevoking}
+            onClick={handleLogoutThisDevice}
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition-all disabled:opacity-50"
+          >
+            <LogOut className="w-4 h-4" />
+            Вийти на цьому пристрої
+          </button>
+          <button
+            type="button"
+            disabled={isRevoking}
+            onClick={handleRevokeAllDevices}
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white font-bold text-xs border border-rose-500/30 transition-all disabled:opacity-50"
+          >
+            <Lock className="w-4 h-4" />
+            Скинути всі пристрої
+          </button>
+        </div>
+      </div>
 
     </div>
   );

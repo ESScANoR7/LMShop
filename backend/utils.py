@@ -42,8 +42,18 @@ DEFAULT_STORE_CONFIG = {
     "offline_message": "🌙 Магазин зараз в офлайн-режимі. Оператор відпочиває. Створення замовлень тимчасово призупинено, але ви можете вільно переглядати каталог товарів!",
     "offline_message_tg": "🌙 Оператор зараз офлайн (відпочиває). Оформлення замовлень тимчасово призупинено. Спробуйте пізніше або залиште повідомлення у підтримку!",
     "block_orders": True,
-    "usd_to_uah_rate": 41.5
+    "usd_to_uah_rate": 41.5,
+    "admin_session_version": 1
 }
+
+PUBLIC_STORE_CONFIG_KEYS = (
+    "is_offline",
+    "offline_categories",
+    "offline_message",
+    "offline_message_tg",
+    "block_orders",
+    "usd_to_uah_rate",
+)
 
 def get_store_config():
     if not os.path.exists(STORE_CONFIG_FILE):
@@ -57,9 +67,15 @@ def get_store_config():
     except Exception:
         return DEFAULT_STORE_CONFIG.copy()
 
+def get_public_store_config():
+    cfg = get_store_config()
+    return {k: cfg.get(k, DEFAULT_STORE_CONFIG.get(k)) for k in PUBLIC_STORE_CONFIG_KEYS}
+
 def save_store_config(config):
+    existing = get_store_config()
+    existing.update(config)
     with open(STORE_CONFIG_FILE, "w", encoding="utf-8") as f:
-        json.dump(config, f, ensure_ascii=False, indent=4)
+        json.dump(existing, f, ensure_ascii=False, indent=4)
 
 def check_cart_blocked_by_offline(cart_items):
     """

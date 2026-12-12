@@ -65,6 +65,11 @@ export const API_ENDPOINTS = {
   ADMIN_USER_BALANCE: (id) => `/api/admin/users/${id}/balance`,
   ADMIN_CHANGE_PASSWORD: '/api/admin/change-password',
   ADMIN_DASHBOARD_STATS: '/api/admin/dashboard/stats',
+  ADMIN_AUTH_STATUS: '/api/admin/auth/status',
+  ADMIN_AUTH_REQUEST_OTP: '/api/admin/auth/request-otp',
+  ADMIN_AUTH_VERIFY_OTP: '/api/admin/auth/verify-otp',
+  ADMIN_AUTH_LOGOUT_DEVICE: '/api/admin/auth/logout-device',
+  ADMIN_AUTH_REVOKE_DEVICES: '/api/admin/auth/revoke-devices',
 
   // Admin - інші товари
   OTHER_ITEM_CREATE: '/api/other-items',

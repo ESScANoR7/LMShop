@@ -104,6 +104,7 @@ class AccountStatusUpdate(BaseModel):
 
 
 class ResourceCreate(BaseModel):
+    id: Optional[int] = None
     name: str
     desc: str
     price: str
@@ -114,9 +115,15 @@ class ResourceCreate(BaseModel):
 
 
 class GemCreate(BaseModel):
+    id: Optional[int] = None
     range: str
     rate: str
     base_price: str = "0"
+
+
+class AdminOtpVerify(BaseModel):
+    code: str
+    remember_device: bool = True
 
 
 class OtherItemCreate(BaseModel):

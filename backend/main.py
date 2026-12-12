@@ -22,7 +22,7 @@ import models
 import schemas
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from utils import get_store_config, save_store_config, get_current_admin, limiter
+from utils import get_store_config, get_public_store_config, save_store_config, get_current_admin, limiter
 
 # 🔥 ПІДКЛЮЧАЄМО НАШІ ЧИСТІ РОУТЕРИ 🔥
 from routers import users, admin, products, orders, telegram
@@ -100,17 +100,22 @@ async def lifespan(app: FastAPI):
         prod_target = os.getenv("PRODUCTION_URL") or FRONTEND_URL
         if prod_target and prod_target.startswith("https://"):
             webhook_target = f"{prod_target.rstrip('/')}/api/telegram/webhook"
+            webhook_secret = (os.getenv("TELEGRAM_WEBHOOK_SECRET") or "").strip()
+            webhook_payload = {
+                "url": webhook_target,
+                "allowed_updates": ["message", "edited_message", "channel_post", "edited_channel_post", "callback_query"]
+            }
+            if webhook_secret:
+                webhook_payload["secret_token"] = webhook_secret
             try:
                 wb_res = requests.post(
                     f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/setWebhook",
-                    json={
-                        "url": webhook_target,
-                        "allowed_updates": ["message", "edited_message", "channel_post", "edited_channel_post", "callback_query"]
-                    },
+                    json=webhook_payload,
                     timeout=10
                 )
                 if wb_res.status_code == 200 and wb_res.json().get("ok"):
-                    print(f"[OK] Telegram webhook registered: {webhook_target}")
+                    sec_note = " (with secret_token)" if webhook_secret else ""
+                    print(f"[OK] Telegram webhook registered: {webhook_target}{sec_note}")
                 else:
                     print(f"[WARN] Telegram webhook registration response: {wb_res.text}")
             except Exception as e:
@@ -202,7 +207,7 @@ app.include_router(telegram.router)
 # ==========================================
 @app.get("/api/store/status")
 def get_store_status():
-    return get_store_config()
+    return get_public_store_config()
 
 @app.put("/api/store/status")
 def update_store_status(config: schemas.StoreConfigUpdate, current_admin: models.UserDB = Depends(get_current_admin)):

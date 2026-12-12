@@ -287,6 +287,12 @@ def bind_telegram_chat_to_user(db: Session, target_user: models.UserDB, chat_id:
 
 @router.post("/api/telegram/webhook")
 async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
+    expected_secret = (os.getenv("TELEGRAM_WEBHOOK_SECRET") or "").strip()
+    if expected_secret:
+        provided_secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+        if not hmac.compare_digest(provided_secret, expected_secret):
+            raise HTTPException(status_code=403, detail="Forbidden")
+
     try:
         data = await request.json()
     except Exception:
@@ -2129,6 +2135,77 @@ def tg_post_product(db: Session, item_group: str, item_id: int, title: str, desc
             return False
     except Exception as e:
         print("❌ Помилка публікації:", e)
+        return False
+
+
+def tg_upsert_product(db: Session, item_group: str, item_id: int, title: str, desc: str, price: float) -> bool:
+    """
+    Оновлює існуючий текстовий пост товару у Telegram-вітрині через editMessageText (без спаму і дублів).
+    Якщо посту ще немає або його видалили вручну в каналі — публікує новий пост.
+    """
+    if not TELEGRAM_BOT_TOKEN or not STOREFRONT_CHAT_ID:
+        return False
+
+    existing_msgs = db.query(models.StorefrontMessageDB).filter_by(
+        item_group=item_group, item_id=item_id
+    ).order_by(models.StorefrontMessageDB.id.asc()).all()
+
+    if not existing_msgs:
+        return tg_post_product(db, item_group, item_id, title, desc, price)
+
+    bot_link = f"https://t.me/{get_bot_username()}?start=buy_{item_group}_{item_id}"
+    keyboard = {"inline_keyboard": [[{"text": "🛒 Купити / Buy", "url": bot_link}]]}
+    price_str = format_tg_price(price)
+    msg_text = f"📦 <b>{escape_html(title)}</b>\n\n{desc}\n\n💰 <b>Ціна / Price:</b> {price_str}"
+
+    primary = existing_msgs[0]
+    if len(existing_msgs) > 1:
+        for extra in existing_msgs[1:]:
+            try:
+                tg_session.post(
+                    f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/deleteMessage",
+                    json={"chat_id": STOREFRONT_CHAT_ID, "message_id": extra.message_id},
+                    timeout=4
+                )
+            except Exception:
+                pass
+            db.delete(extra)
+        db.commit()
+
+    try:
+        res = tg_session.post(
+            f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/editMessageText",
+            json={
+                "chat_id": STOREFRONT_CHAT_ID,
+                "message_id": primary.message_id,
+                "text": msg_text,
+                "parse_mode": "HTML",
+                "reply_markup": keyboard
+            },
+            timeout=10
+        ).json()
+
+        if res.get("ok"):
+            return True
+
+        err_desc = str(res.get("description", "")).lower()
+        if "message is not modified" in err_desc:
+            return True
+
+        if (
+            "message to edit not found" in err_desc
+            or "message_id_invalid" in err_desc
+            or "there is no text" in err_desc
+            or "message can't be edited" in err_desc
+        ):
+            db.delete(primary)
+            db.commit()
+            return tg_post_product(db, item_group, item_id, title, desc, price)
+
+        print(f"⚠️ TG Edit Warning ({item_group} #{item_id}):", res)
+        return False
+    except Exception as e:
+        print(f"❌ Помилка редагування поста ({item_group} #{item_id}):", e)
         return False
 
 

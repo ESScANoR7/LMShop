@@ -10,9 +10,9 @@ from PIL import Image
 from database import get_db
 import models
 import schemas
-from utils import get_current_admin, format_tg_price
+from utils import get_current_admin, format_tg_price, escape_html
 
-from routers.telegram import tg_post_product, tg_delete_product, tg_delete_all_in_group, format_account_telegram_desc
+from routers.telegram import tg_post_product, tg_upsert_product, tg_delete_product, tg_delete_all_in_group, format_account_telegram_desc
 
 router = APIRouter(tags=["Products"])
 
@@ -362,9 +362,16 @@ def get_resources(db: Session = Depends(get_db)):
 @router.post("/api/resources/bulk")
 def update_all_resources(resources: list[schemas.ResourceCreate], db: Session = Depends(get_db),
                          current_admin: models.UserDB = Depends(get_current_admin)):
-    tg_delete_all_in_group(db, "res")
-    db.query(models.ResourceDB).delete()
-    db.commit()
+    """
+    UPSERT збереження ресурсів:
+    - Існуючі ID оновлюються на місці (без руйнування посилань buy_res_{id}), пост у TG редагується через editMessageText.
+    - Нові позиції створюються з новим ID і публікуються у TG.
+    - Видалені позиції прибираються з БД і видаляються з TG-вітрини.
+    """
+    existing_map = {r.id: r for r in db.query(models.ResourceDB).all()}
+    kept_ids = set()
+    saved_items = []
+
     for res in resources:
         try:
             mq = max(1, min(int(res.max_quantity if res.max_quantity is not None else 10), 50))
@@ -375,28 +382,61 @@ def update_all_resources(resources: list[schemas.ResourceCreate], db: Session = 
         except (ValueError, TypeError):
             bmin = 0
         bprice = str(res.bulk_price).strip() if res.bulk_price is not None else ""
-        new_res = models.ResourceDB(
-            name=res.name,
-            desc=res.desc,
-            price=res.price,
-            base_price=res.base_price,
-            max_quantity=mq,
-            bulk_min_qty=bmin,
-            bulk_price=bprice
-        )
-        db.add(new_res)
-        db.commit()
-        db.refresh(new_res)
-        tg_desc = new_res.desc or ""
+
+        if res.id is not None and res.id in existing_map:
+            row = existing_map[res.id]
+            row.name = res.name
+            row.desc = res.desc
+            row.price = res.price
+            row.base_price = res.base_price
+            row.max_quantity = mq
+            row.bulk_min_qty = bmin
+            row.bulk_price = bprice
+            db.commit()
+            db.refresh(row)
+            is_new = False
+        else:
+            row = models.ResourceDB(
+                name=res.name,
+                desc=res.desc,
+                price=res.price,
+                base_price=res.base_price,
+                max_quantity=mq,
+                bulk_min_qty=bmin,
+                bulk_price=bprice
+            )
+            db.add(row)
+            db.commit()
+            db.refresh(row)
+            is_new = True
+
+        kept_ids.add(row.id)
+        saved_items.append((row, is_new))
+
+    # Видаляємо лише ті ресурси, яких більше немає в списку
+    for old_id in list(existing_map.keys()):
+        if old_id not in kept_ids:
+            tg_delete_product(db, "res", old_id)
+            db.delete(existing_map[old_id])
+    db.commit()
+
+    # Синхронізуємо вітрину TG: оновлюємо існуючі пости на місці, нові — постимо
+    for row, is_new in saved_items:
+        tg_desc = escape_html(row.desc or "")
         try:
-            bp_float = float(bprice) if bprice else 0.0
+            bp_float = float(row.bulk_price) if row.bulk_price else 0.0
         except ValueError:
             bp_float = 0.0
-        if bmin > 0 and bp_float > 0:
-            tg_desc = f"{tg_desc}\n🔥 Опт / Bulk ({bmin}+): {format_tg_price(bp_float)} / шт. (pc)".strip()
-        tg_post_product(db, "res", new_res.id, new_res.name, tg_desc, float(new_res.price))
+        bmin_val = int(getattr(row, "bulk_min_qty", 0) or 0)
+        if bmin_val > 0 and bp_float > 0:
+            tg_desc = f"{tg_desc}\n🔥 Опт / Bulk ({bmin_val}+): {format_tg_price(bp_float)} / шт. (pc)".strip()
+        if is_new:
+            tg_post_product(db, "res", row.id, row.name, tg_desc, float(row.price))
+        else:
+            tg_upsert_product(db, "res", row.id, row.name, tg_desc, float(row.price))
+
     invalidate_cache("resources")
-    return {"status": "success"}
+    return {"status": "success", "updated_ids": sorted(list(kept_ids))}
 
 @router.get("/api/gems")
 def get_gems(db: Session = Depends(get_db)):
@@ -410,18 +450,50 @@ def get_gems(db: Session = Depends(get_db)):
 @router.post("/api/gems/bulk")
 def update_all_gems(gems: list[schemas.GemCreate], db: Session = Depends(get_db),
                     current_admin: models.UserDB = Depends(get_current_admin)):
-    tg_delete_all_in_group(db, "gem")
-    db.query(models.GemDB).delete()
-    db.commit()
+    """
+    UPSERT збереження курсів Gems:
+    - Оновлює існуючі ID на місці та редагує їхні пости у Telegram через editMessageText.
+    - Додає лише нові діапазони і видаляє лише прибрані.
+    """
+    existing_map = {g.id: g for g in db.query(models.GemDB).all()}
+    kept_ids = set()
+    saved_items = []
+
     for gem in gems:
-        new_gem = models.GemDB(range=gem.range, rate=gem.rate, base_price=gem.base_price)
-        db.add(new_gem)
-        db.commit()
-        db.refresh(new_gem)
-        tg_post_product(db, "gem", new_gem.id, f"Сапфіри ({new_gem.range})", f"Курс: {format_tg_price(new_gem.rate)}",
-                        float(new_gem.rate or 0))
+        if gem.id is not None and gem.id in existing_map:
+            row = existing_map[gem.id]
+            row.range = gem.range
+            row.rate = gem.rate
+            row.base_price = gem.base_price
+            db.commit()
+            db.refresh(row)
+            is_new = False
+        else:
+            row = models.GemDB(range=gem.range, rate=gem.rate, base_price=gem.base_price)
+            db.add(row)
+            db.commit()
+            db.refresh(row)
+            is_new = True
+
+        kept_ids.add(row.id)
+        saved_items.append((row, is_new))
+
+    for old_id in list(existing_map.keys()):
+        if old_id not in kept_ids:
+            tg_delete_product(db, "gem", old_id)
+            db.delete(existing_map[old_id])
+    db.commit()
+
+    for row, is_new in saved_items:
+        title = f"Сапфіри ({row.range})"
+        desc = f"Курс: {format_tg_price(row.rate)}"
+        if is_new:
+            tg_post_product(db, "gem", row.id, title, desc, float(row.rate or 0))
+        else:
+            tg_upsert_product(db, "gem", row.id, title, desc, float(row.rate or 0))
+
     invalidate_cache("gems")
-    return {"status": "success"}
+    return {"status": "success", "updated_ids": sorted(list(kept_ids))}
 
 # ==========================================
 # 🎮 АКАУНТИ
