@@ -444,103 +444,359 @@ def admin_change_password(
 
 
 # ==========================================
-# 📊 СТАТИСТИКА ДАШБОРДУ (DASHBOARD)
+# 📊 ЧЕСНА ФІНАНСОВА СТАТИСТИКА ТА P&L (DASHBOARD)
 # ==========================================
 
+def _is_balance_payment_method(pm: str) -> bool:
+    pm_lower = str(pm or "").lower()
+    return any(w in pm_lower for w in ["balance", "wallet", "з балансу", "from balance", "гаманець", "coins", "баланс"])
+
+
+def _classify_order(order: models.OrderDB, ref_by_order: dict, cb_settings, default_tiers):
+    import json
+    from routers.orders import calculate_order_reward
+
+    try:
+        items = json.loads(order.cart_data or "[]")
+        if not isinstance(items, list):
+            items = []
+    except Exception:
+        items = []
+
+    is_topup = any(isinstance(i, dict) and i.get("type") == "topup" for i in items)
+    is_telegram = any(
+        isinstance(i, dict) and (i.get("type") == "telegram_fast_buy" or i.get("_tg_chat_id"))
+        for i in items
+    )
+    channel = "telegram" if is_telegram else "website"
+
+    # Визначення категорії товару
+    category = "other"
+    if is_topup:
+        category = "topup"
+    else:
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            if it.get("_meta_promo") or it.get("_meta_cashback") or it.get("_tg_referred_by"):
+                continue
+            t = str(it.get("type") or "").lower()
+            ig = str(it.get("item_group") or "").lower()
+            if t in ["account", "acc"] or ig == "acc":
+                category = "account"
+                break
+            if t in ["rss", "resources"] or ig == "res":
+                category = "resources"
+                break
+            if t in ["gems", "gem"] or ig == "gem":
+                category = "gems"
+                break
+            if t in ["special", "other", "oth"] or ig == "oth":
+                category = "other"
+                break
+
+    total_val = float(order.total or 0)
+    gross_profit_val = float(order.profit or 0) if not is_topup else 0.0
+    ref_cost = float(ref_by_order.get(order.id, 0.0))
+
+    # Кешбек: беремо точне записане значення (_meta_cashback), або оцінюємо для історичних замовлень з балансу
+    cb_cost = 0.0
+    recorded_cb = [
+        float(i.get("amount", 0) or 0)
+        for i in items
+        if isinstance(i, dict) and i.get("_meta_cashback")
+    ]
+    if recorded_cb:
+        cb_cost = sum(recorded_cb)
+    elif (
+        order.status == "completed"
+        and not is_topup
+        and getattr(order, "is_reward_credited", False)
+        and _is_balance_payment_method(order.payment_method)
+    ):
+        has_guild_promo = any(
+            isinstance(i, dict) and i.get("_meta_promo") and "guild" in str(i.get("promo_code", "")).lower()
+            for i in items
+        )
+        if not has_guild_promo:
+            try:
+                base_tier = default_tiers[0] if default_tiers else {}
+                tier_pcts = {
+                    "rss": base_tier.get("rss"),
+                    "gems": base_tier.get("gems"),
+                    "other": base_tier.get("other"),
+                    "account": base_tier.get("account"),
+                }
+                cb_cost = float(calculate_order_reward(
+                    items, total_val, cb_settings,
+                    default_pct=0.0, override_category_percents=tier_pcts
+                ) or 0.0)
+            except Exception:
+                cb_cost = 0.0
+
+    net_profit_val = round(gross_profit_val - cb_cost - ref_cost, 2) if not is_topup else 0.0
+
+    # Список товарних назв для топу продажів
+    product_names = []
+    if not is_topup:
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            if it.get("_meta_promo") or it.get("_meta_cashback") or it.get("_tg_referred_by"):
+                continue
+            name = (it.get("product") or {}).get("name") or (it.get("product") or {}).get("title")
+            if name and not str(name).startswith("🎁") and not str(name).startswith("🏷️") and not str(name).startswith("💳"):
+                qty = max(1, int(it.get("quantity", 1) or 1))
+                product_names.append((str(name), qty))
+
+    return {
+        "order": order,
+        "is_topup": is_topup,
+        "channel": channel,
+        "category": category,
+        "total": total_val,
+        "gross_profit": gross_profit_val,
+        "cashback_cost": round(cb_cost, 2),
+        "referral_cost": round(ref_cost, 2),
+        "net_profit": net_profit_val,
+        "products": product_names,
+    }
+
+
+def _pct_delta(curr: float, prev: float):
+    if prev <= 0:
+        return 100.0 if curr > 0 else 0.0
+    return round(((curr - prev) / prev) * 100.0, 1)
+
+
 @router.get("/api/admin/dashboard/stats")
-def admin_get_dashboard_stats(db: Session = Depends(get_db), current_admin: models.UserDB = Depends(get_current_admin)):
-    """Повна статистика для дашборду адміна."""
+def admin_get_dashboard_stats(
+    period: str = "7d",
+    db: Session = Depends(get_db),
+    current_admin: models.UserDB = Depends(get_current_admin)
+):
+    """Чесна P&L статистика для дашборду адміна без подвійного обліку topup."""
+    import json
+    from routers.products import DEFAULT_CASHBACK_TIERS
+
     now = datetime.utcnow()
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    week_start = today_start - timedelta(days=6)
 
-    # --- Загальні метрики ---
+    period_key = (period or "7d").lower()
+    if period_key == "today":
+        period_start = today_start
+        prev_start = today_start - timedelta(days=1)
+        prev_end = today_start
+        chart_days = 7
+    elif period_key == "30d":
+        period_start = today_start - timedelta(days=29)
+        prev_start = period_start - timedelta(days=30)
+        prev_end = period_start
+        chart_days = 30
+    elif period_key == "month":
+        period_start = today_start.replace(day=1)
+        prev_end = period_start
+        prev_month_last = period_start - timedelta(days=1)
+        prev_start = prev_month_last.replace(day=1)
+        chart_days = max(1, (today_start - period_start).days + 1)
+    elif period_key == "all":
+        period_start = None
+        prev_start = None
+        prev_end = None
+        chart_days = 14
+    else:
+        period_key = "7d"
+        period_start = today_start - timedelta(days=6)
+        prev_start = period_start - timedelta(days=7)
+        prev_end = period_start
+        chart_days = 7
+
     all_orders = db.query(models.OrderDB).all()
-    completed_orders = [o for o in all_orders if o.status == "completed"]
-    new_orders = [o for o in all_orders if o.status == "new"]
-    processing_orders = [o for o in all_orders if o.status == "processing"]
+    all_users = db.query(models.UserDB).all()
+    ref_rewards = db.query(models.ReferralRewardDB).all()
+    cb_settings = db.query(models.CashbackSettingsDB).first()
 
-    total_revenue = sum(float(o.total or 0) for o in completed_orders)
-    total_profit = sum(float(o.profit or 0) for o in completed_orders)
-
-    # --- Метрики за сьогодні ---
-    today_orders = [o for o in completed_orders if o.created_at and o.created_at >= today_start]
-    today_revenue = sum(float(o.total or 0) for o in today_orders)
-    today_profit = sum(float(o.profit or 0) for o in today_orders)
-
-    # --- Нові замовлення за сьогодні (всі статуси) ---
-    today_all_orders = [o for o in all_orders if o.created_at and o.created_at >= today_start]
-
-    # --- Користувачі ---
-    total_users = db.query(models.UserDB).count()
-    today_users = db.query(models.UserDB).count()  # спрощено, якщо немає created_at у UserDB
-
-    # --- Графік продажів за останні 7 днів ---
-    daily_revenue = []
-    for i in range(6, -1, -1):
-        day_start = today_start - timedelta(days=i)
-        day_end = day_start + timedelta(days=1)
-        day_orders = [o for o in completed_orders if o.created_at and day_start <= o.created_at < day_end]
-        day_rev = sum(float(o.total or 0) for o in day_orders)
-        day_prof = sum(float(o.profit or 0) for o in day_orders)
-        daily_revenue.append({
-            "date": day_start.strftime("%d.%m"),
-            "day": day_start.strftime("%a"),
-            "revenue": round(day_rev, 2),
-            "profit": round(day_prof, 2),
-            "orders": len(day_orders)
-        })
-
-    # --- Топ товарів (аналіз cart_data) ---
-    import json
-    product_counts = {}
-    for order in completed_orders:
+    tiers = DEFAULT_CASHBACK_TIERS
+    if cb_settings and cb_settings.tiers:
         try:
-            items = json.loads(order.cart_data or "[]")
-            for item in items:
-                if isinstance(item, dict):
-                    name = item.get("product", {}).get("name") or item.get("product", {}).get("title")
-                    if name and not name.startswith("🎁") and not name.startswith("🏷️"):
-                        product_counts[name] = product_counts.get(name, 0) + 1
+            parsed_tiers = json.loads(cb_settings.tiers)
+            if isinstance(parsed_tiers, list) and parsed_tiers:
+                tiers = parsed_tiers
         except Exception:
             pass
 
+    ref_by_order = {}
+    for rr in ref_rewards:
+        if rr.order_id:
+            ref_by_order[rr.order_id] = ref_by_order.get(rr.order_id, 0.0) + float(rr.amount or 0)
+
+    classified_all = [_classify_order(o, ref_by_order, cb_settings, tiers) for o in all_orders]
+    completed_all = [c for c in classified_all if c["order"].status == "completed"]
+    sales_completed_all = [c for c in completed_all if not c["is_topup"]]
+    topups_completed_all = [c for c in completed_all if c["is_topup"]]
+
+    def _in_range(c, start_dt, end_dt=None):
+        dt = c["order"].created_at
+        if not dt:
+            return start_dt is None
+        if start_dt is not None and dt < start_dt:
+            return False
+        if end_dt is not None and dt >= end_dt:
+            return False
+        return True
+
+    def _aggregate_pnl(rows_completed):
+        sales = [c for c in rows_completed if not c["is_topup"]]
+        topups = [c for c in rows_completed if c["is_topup"]]
+        gross_sales = round(sum(c["total"] for c in sales), 2)
+        topup_inflow = round(sum(c["total"] for c in topups), 2)
+        gross_profit = round(sum(c["gross_profit"] for c in sales), 2)
+        cashback_cost = round(sum(c["cashback_cost"] for c in sales), 2)
+        referral_cost = round(sum(c["referral_cost"] for c in sales), 2)
+        net_profit = round(gross_profit - cashback_cost - referral_cost, 2)
+        margin_pct = round((net_profit / gross_sales) * 100.0, 1) if gross_sales > 0 else 0.0
+        aov = round(gross_sales / len(sales), 2) if sales else 0.0
+        return {
+            "gross_sales": gross_sales,
+            "topup_inflow": topup_inflow,
+            "gross_profit": gross_profit,
+            "cashback_cost": cashback_cost,
+            "referral_cost": referral_cost,
+            "net_profit": net_profit,
+            "margin_pct": margin_pct,
+            "avg_order_value": aov,
+            "sales_orders": len(sales),
+            "topup_orders": len(topups),
+        }
+
+    period_completed = [c for c in completed_all if _in_range(c, period_start)]
+    pnl_period = _aggregate_pnl(period_completed)
+    pnl_all = _aggregate_pnl(completed_all)
+    today_completed = [c for c in completed_all if _in_range(c, today_start)]
+    pnl_today = _aggregate_pnl(today_completed)
+
+    deltas = None
+    if prev_start is not None:
+        prev_completed = [c for c in completed_all if _in_range(c, prev_start, prev_end)]
+        pnl_prev = _aggregate_pnl(prev_completed)
+        deltas = {
+            "sales_pct": _pct_delta(pnl_period["gross_sales"], pnl_prev["gross_sales"]),
+            "net_profit_pct": _pct_delta(pnl_period["net_profit"], pnl_prev["net_profit"]),
+            "orders_pct": _pct_delta(pnl_period["sales_orders"], pnl_prev["sales_orders"]),
+            "topup_pct": _pct_delta(pnl_period["topup_inflow"], pnl_prev["topup_inflow"]),
+        }
+
+    # --- Денний графік для обраного періоду ---
+    daily_chart = []
+    for i in range(chart_days - 1, -1, -1):
+        d_start = today_start - timedelta(days=i)
+        d_end = d_start + timedelta(days=1)
+        day_rows = [c for c in completed_all if _in_range(c, d_start, d_end)]
+        day_pnl = _aggregate_pnl(day_rows)
+        daily_chart.append({
+            "date": d_start.strftime("%d.%m"),
+            "iso_date": d_start.strftime("%Y-%m-%d"),
+            "day": d_start.strftime("%a"),
+            "revenue": day_pnl["gross_sales"],
+            "profit": day_pnl["net_profit"],
+            "gross_profit": day_pnl["gross_profit"],
+            "topups": day_pnl["topup_inflow"],
+            "cashback": day_pnl["cashback_cost"],
+            "referrals": day_pnl["referral_cost"],
+            "orders": day_pnl["sales_orders"],
+        })
+
+    # --- Розбивка по категоріях (за обраний період, без topup) ---
+    cat_labels = {
+        "resources": "Ресурси (RSS)",
+        "gems": "Сапфіри (Gems)",
+        "account": "Акаунти",
+        "other": "Інші послуги",
+    }
+    by_category_map = {k: {"key": k, "label": lbl, "revenue": 0.0, "net_profit": 0.0, "orders": 0} for k, lbl in cat_labels.items()}
+    by_channel = {
+        "website": {"label": "Сайт / WebApp", "revenue": 0.0, "net_profit": 0.0, "orders": 0},
+        "telegram": {"label": "Telegram Бот", "revenue": 0.0, "net_profit": 0.0, "orders": 0},
+    }
+    product_counts = {}
+
+    for c in period_completed:
+        if c["is_topup"]:
+            continue
+        cat_k = c["category"] if c["category"] in by_category_map else "other"
+        by_category_map[cat_k]["revenue"] = round(by_category_map[cat_k]["revenue"] + c["total"], 2)
+        by_category_map[cat_k]["net_profit"] = round(by_category_map[cat_k]["net_profit"] + c["net_profit"], 2)
+        by_category_map[cat_k]["orders"] += 1
+
+        ch_k = c["channel"]
+        by_channel[ch_k]["revenue"] = round(by_channel[ch_k]["revenue"] + c["total"], 2)
+        by_channel[ch_k]["net_profit"] = round(by_channel[ch_k]["net_profit"] + c["net_profit"], 2)
+        by_channel[ch_k]["orders"] += 1
+
+        for pname, qty in c["products"]:
+            product_counts[pname] = product_counts.get(pname, 0) + qty
+
+    by_category = sorted(by_category_map.values(), key=lambda x: x["revenue"], reverse=True)
     top_products = sorted(product_counts.items(), key=lambda x: x[1], reverse=True)[:5]
 
-    # --- Промокоди ---
+    # --- Операційні показники ---
+    active_statuses = {"new", "awaiting_payment", "paid_processing", "processing", "delivered"}
+    active_orders_count = sum(1 for o in all_orders if o.status in active_statuses)
+    new_orders_count = sum(1 for o in all_orders if o.status in {"new", "awaiting_payment"})
+    processing_orders_count = sum(1 for o in all_orders if o.status in {"paid_processing", "processing", "delivered"})
+    today_all_orders = sum(1 for o in all_orders if o.created_at and o.created_at >= today_start)
+
+    client_balance_liability = round(sum(float(u.balance or 0) for u in all_users), 2)
+
     promo_list = db.query(models.PromoCodeDB).all()
     total_promo_uses = sum(p.current_uses or 0 for p in promo_list)
     active_promos = sum(1 for p in promo_list if p.is_active)
 
+    recent_classified = sorted(classified_all, key=lambda c: c["order"].id, reverse=True)[:8]
+
     return {
+        "period": period_key,
+        "pnl": pnl_period,
+        "deltas": deltas,
+        "all_time_pnl": pnl_all,
+        "client_balance_liability": client_balance_liability,
+        "by_category": by_category,
+        "by_channel": by_channel,
         "overview": {
-            "total_revenue": round(total_revenue, 2),
-            "total_profit": round(total_profit, 2),
+            "total_revenue": pnl_all["gross_sales"],
+            "total_profit": pnl_all["net_profit"],
+            "gross_profit": pnl_all["gross_profit"],
+            "topup_inflow": pnl_all["topup_inflow"],
             "total_orders": len(all_orders),
-            "completed_orders": len(completed_orders),
-            "new_orders": len(new_orders),
-            "processing_orders": len(processing_orders),
-            "total_users": total_users,
+            "completed_orders": len(sales_completed_all),
+            "completed_topups": len(topups_completed_all),
+            "active_orders": active_orders_count,
+            "new_orders": new_orders_count,
+            "processing_orders": processing_orders_count,
+            "total_users": len(all_users),
             "total_promo_uses": total_promo_uses,
             "active_promos": active_promos,
         },
         "today": {
-            "revenue": round(today_revenue, 2),
-            "profit": round(today_profit, 2),
-            "orders": len(today_all_orders),
-            "completed": len(today_orders),
+            "revenue": pnl_today["gross_sales"],
+            "profit": pnl_today["net_profit"],
+            "topups": pnl_today["topup_inflow"],
+            "orders": today_all_orders,
+            "completed": pnl_today["sales_orders"],
         },
-        "daily_chart": daily_revenue,
+        "daily_chart": daily_chart,
         "top_products": [{"name": name, "count": count} for name, count in top_products],
         "recent_orders": [
             {
-                "id": o.id,
-                "total": o.total,
-                "profit": o.profit,
-                "status": o.status,
-                "payment_method": o.payment_method,
-                "created_at": o.created_at.strftime("%d.%m %H:%M") if o.created_at else "—",
+                "id": c["order"].id,
+                "total": c["order"].total,
+                "profit": f"{c['net_profit']:.2f}" if not c["is_topup"] else "0.00",
+                "status": c["order"].status,
+                "payment_method": c["order"].payment_method,
+                "is_topup": c["is_topup"],
+                "channel": c["channel"],
+                "created_at": c["order"].created_at.strftime("%d.%m %H:%M") if c["order"].created_at else "—",
             }
-            for o in sorted(all_orders, key=lambda x: x.id, reverse=True)[:8]
+            for c in recent_classified
         ],
     }

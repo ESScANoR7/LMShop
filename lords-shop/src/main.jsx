@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import './i18n'
+import { i18nReady } from './i18n'
 import App from './App.jsx'
 
 // 🔥 Захист React від падіння при автоперекладі сторінки (Google Translate, Yandex, Apple Translate)
@@ -45,8 +45,10 @@ if (typeof window !== 'undefined' && window.fetch) {
   };
 }
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+i18nReady.finally(() => {
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+});

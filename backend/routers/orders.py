@@ -445,6 +445,11 @@ def _process_order_status_change(db: Session, order_id: int, new_status: str, co
                         db.query(models.UserDB).filter(models.UserDB.id == buyer.id).update(
                             {"balance": new_cb_bal}, synchronize_session=False
                         )
+                        try:
+                            cart_items.append({"_meta_cashback": True, "amount": round(float(cb), 4)})
+                            db_order.cart_data = json.dumps(cart_items)
+                        except Exception:
+                            pass
 
                 db_order.is_reward_credited = True
             except Exception as e:
