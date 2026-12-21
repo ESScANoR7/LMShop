@@ -72,7 +72,8 @@ const Profile = ({ defaultRegister = false }) => {
 
   // Синхронізація активної вкладки при зміні ?tab=... у посиланні
   useEffect(() => {
-    const tab = searchParams.get('tab') || (location.state?.justOrdered ? 'orders' : null);
+    const orderIdParam = searchParams.get('order_id');
+    const tab = searchParams.get('tab') || (orderIdParam || location.state?.justOrdered ? 'orders' : null);
     if (tab && tab !== activeTab) {
       setActiveTab(tab);
     }
@@ -156,6 +157,16 @@ const Profile = ({ defaultRegister = false }) => {
 
   const [myOrders, setMyOrders] = useState(initialOrdersList);
   const [expandedOrderId, setExpandedOrderId] = useState(initialExpId);
+
+  useEffect(() => {
+    const orderIdParam = searchParams.get('order_id');
+    if (orderIdParam) {
+      const parsedId = parseInt(orderIdParam, 10);
+      if (Number.isFinite(parsedId)) {
+        setExpandedOrderId(parsedId);
+      }
+    }
+  }, [searchParams]);
   const [hasLoadedOrdersOnce, setHasLoadedOrdersOnce] = useState(initialOrdersList.length > 0);
   const [isLoadingOrders, setIsLoadingOrders] = useState(() => {
     const isOrders = (searchParams.get('tab') === 'orders') || Boolean(location.state?.justOrdered);

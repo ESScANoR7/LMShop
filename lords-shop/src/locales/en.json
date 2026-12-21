@@ -24,6 +24,15 @@
     "balance": "Balance",
     "language": "Language"
   },
+  "ticketAlert": {
+    "newMessageTitle": "You have a new message in order #{{id}}",
+    "newMessageSub": "Administrator replied in your ticket — open chat in Profile",
+    "openTicketTitle": "You have an open ticket for order #{{id}}",
+    "openTicketSub": "Go to Profile to check the status or write in chat",
+    "moreTickets": "(+{{count}} more)",
+    "openChatBtn": "Open chat",
+    "openTicketBtn": "Open ticket"
+  },
   "themes": {
     "title": "Site Theme",
     "variants": "4 themes",

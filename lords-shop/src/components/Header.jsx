@@ -1,13 +1,14 @@
 import { getImageUrl } from '../config/api';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Search, User, ShoppingCart, Globe, Menu, X, Coins, Scale, LogOut, ChevronDown, Check } from 'lucide-react';
+import { Search, User, ShoppingCart, Globe, Menu, X, Coins, Scale, LogOut, ChevronDown, Check, MessageCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useCompare } from '../context/CompareContext';
 import { useTheme, THEMES } from '../context/ThemeContext';
 import { useCurrency } from '../context/CurrencyContext';
+import { useActiveTicket } from '../context/ActiveTicketContext';
 
 const Header = () => {
   const { t, i18n } = useTranslation();
@@ -27,6 +28,7 @@ const Header = () => {
 
   const { cart = [] } = useCart() || {};
   const { isLoggedIn, user, logout } = useAuth();
+  const { activeCount: activeTicketCount, focusOrder: activeFocusOrder, hasUnreadAdminMsg } = useActiveTicket();
   const { compareList = [] } = useCompare() || {};
   const { theme, setTheme, themes } = useTheme();
 
@@ -438,14 +440,59 @@ const Header = () => {
              {/* ПРОФІЛЬ */}
              {isLoggedIn && user ? (
                 <div className="flex items-center gap-2">
+                  {/* 📱 Мобільна швидка кнопка тікета/профілю в шапці (коли є активний тікет) */}
+                  {activeTicketCount > 0 && activeFocusOrder && (
+                    <Link
+                      to={`/profile?tab=orders&order_id=${activeFocusOrder.id}`}
+                      className="sm:hidden relative flex items-center justify-center w-9 h-9 rounded-xl border transition-all"
+                      style={
+                        hasUnreadAdminMsg
+                          ? { background: 'rgba(245,158,11,0.2)', borderColor: 'rgba(245,158,11,0.6)', color: '#fbbf24' }
+                          : { background: 'rgba(59,130,246,0.18)', borderColor: 'rgba(59,130,246,0.5)', color: '#60a5fa' }
+                      }
+                      title={
+                        hasUnreadAdminMsg
+                          ? t('ticketAlert.newMessageTitle', { id: activeFocusOrder.id })
+                          : t('ticketAlert.openTicketTitle', { id: activeFocusOrder.id })
+                      }
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span
+                        className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black text-white flex items-center justify-center shadow ${
+                          hasUnreadAdminMsg ? 'bg-rose-500 animate-pulse' : 'bg-amber-500 text-slate-950'
+                        }`}
+                      >
+                        {activeTicketCount}
+                      </span>
+                    </Link>
+                  )}
+
                   <Link
-                    to="/profile"
-                    className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all group"
+                    to={hasUnreadAdminMsg && activeFocusOrder ? `/profile?tab=orders&order_id=${activeFocusOrder.id}` : "/profile"}
+                    className="hidden sm:flex relative items-center gap-2 px-3 py-1.5 rounded-xl transition-all group"
                     style={{
                       background: 'var(--gold-muted)',
                       border: '1px solid rgba(245,158,11,0.3)',
                     }}
                   >
+                    {activeTicketCount > 0 && (
+                      <span
+                        className={`absolute -top-2 -right-2 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-black flex items-center justify-center shadow-lg border border-slate-950 ${
+                          hasUnreadAdminMsg
+                            ? 'bg-rose-500 text-white animate-pulse'
+                            : 'bg-amber-500 text-slate-950'
+                        }`}
+                        title={
+                          activeFocusOrder
+                            ? (hasUnreadAdminMsg
+                                ? t('ticketAlert.newMessageTitle', { id: activeFocusOrder.id })
+                                : t('ticketAlert.openTicketTitle', { id: activeFocusOrder.id }))
+                            : ''
+                        }
+                      >
+                        {activeTicketCount}
+                      </span>
+                    )}
                     <div className="flex flex-col items-end pr-2" style={{ borderRight: '1px solid rgba(245,158,11,0.2)' }}>
                       <span className="text-[10px] font-bold uppercase" style={{ color: 'var(--gold)' }}>{user.username}</span>
                       <div className="text-sm font-black flex items-center gap-1" style={{ color: 'var(--gold)' }}>
@@ -563,16 +610,35 @@ const Header = () => {
                  border: '1px solid rgba(245,158,11,0.3)',
                }}
              >
-               <Link to="/profile" onClick={closeMobileMenu} className="flex items-center gap-3 flex-1">
+               <Link
+                 to={activeTicketCount > 0 && activeFocusOrder ? `/profile?tab=orders&order_id=${activeFocusOrder.id}` : "/profile"}
+                 onClick={closeMobileMenu}
+                 className="flex items-center gap-3 flex-1"
+               >
                  <div
-                   className="w-10 h-10 rounded-full flex items-center justify-center"
+                   className="relative w-10 h-10 rounded-full flex items-center justify-center"
                    style={{ background: 'rgba(245,158,11,0.2)', border: '1px solid rgba(245,158,11,0.3)' }}
                  >
                    <Coins className="w-5 h-5" style={{ color: 'var(--gold)' }} />
+                   {activeTicketCount > 0 && (
+                     <span
+                       className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center ${
+                         hasUnreadAdminMsg ? 'bg-rose-500 text-white animate-pulse' : 'bg-amber-400 text-slate-950'
+                       }`}
+                     >
+                       {activeTicketCount}
+                     </span>
+                   )}
                  </div>
                  <div>
                    <div className="text-xs font-bold uppercase" style={{ color: 'var(--gold)' }}>{user.username}</div>
-                   <div className="text-[10px] font-bold" style={{ color: 'var(--text-secondary)' }}>Мій Кабінет</div>
+                   <div className="text-[10px] font-bold" style={{ color: hasUnreadAdminMsg ? '#fbbf24' : 'var(--text-secondary)' }}>
+                     {activeTicketCount > 0 && activeFocusOrder
+                       ? (hasUnreadAdminMsg
+                           ? `💬 #${activeFocusOrder.id}`
+                           : `🎫 #${activeFocusOrder.id}`)
+                       : t('header.profile', 'Профіль')}
+                   </div>
                  </div>
                </Link>
                <div className="flex items-center gap-3">

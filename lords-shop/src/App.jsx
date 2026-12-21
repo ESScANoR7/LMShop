@@ -9,9 +9,11 @@ import { WishlistProvider } from './context/WishlistContext';
 import { CompareProvider } from './context/CompareContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { CurrencyProvider } from './context/CurrencyContext';
+import { ActiveTicketProvider } from './context/ActiveTicketContext';
 
 // 🧩 ГЛОБАЛЬНІ КОМПОНЕНТИ (UI елементи)
 import Header from './components/Header';
+import ActiveTicketBanner from './components/ActiveTicketBanner';
 import Footer from './components/Footer';
 import AdminRoute from './components/AdminRoute';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -64,8 +66,10 @@ function App() {
               <WishlistProvider>
                 <CompareProvider>
                 <BrowserRouter>
+                  <ActiveTicketProvider>
                   <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
                     <Header />
+                    <ActiveTicketBanner />
                   
                     <Toaster 
                       position="bottom-right"
@@ -124,6 +128,7 @@ function App() {
                     <Footer />
                     <CookieConsent />
                   </div>
+                  </ActiveTicketProvider>
                 </BrowserRouter>
               </CompareProvider>
             </WishlistProvider>

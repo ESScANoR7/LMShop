@@ -24,6 +24,15 @@
     "balance": "Баланс",
     "language": "Мова"
   },
+  "ticketAlert": {
+    "newMessageTitle": "У вас є нове повідомлення в замовленні #{{id}}",
+    "newMessageSub": "Адміністратор відповів у тікеті — відкрийте чат у профілі",
+    "openTicketTitle": "У вас є відкритий тікет по замовленню #{{id}}",
+    "openTicketSub": "Перейдіть у профіль, щоб переглянути статус або написати в чат",
+    "moreTickets": "(+ ще {{count}})",
+    "openChatBtn": "Відкрити чат",
+    "openTicketBtn": "Відкрити тікет"
+  },
   "themes": {
     "title": "Тема сайту",
     "variants": "4 варіанти",

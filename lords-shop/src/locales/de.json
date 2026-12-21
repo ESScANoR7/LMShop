@@ -24,6 +24,15 @@
     "balance": "Guthaben",
     "language": "Sprache"
   },
+  "ticketAlert": {
+    "newMessageTitle": "Sie haben eine neue Nachricht in Bestellung #{{id}}",
+    "newMessageSub": "Der Administrator hat im Ticket geantwortet — öffnen Sie den Chat im Profil",
+    "openTicketTitle": "Sie haben ein offenes Ticket für Bestellung #{{id}}",
+    "openTicketSub": "Gehen Sie zum Profil, um den Status zu prüfen oder im Chat zu schreiben",
+    "moreTickets": "(+{{count}} weitere)",
+    "openChatBtn": "Chat öffnen",
+    "openTicketBtn": "Ticket öffnen"
+  },
   "themes": {
     "title": "Website-Design",
     "variants": "4 Designs",

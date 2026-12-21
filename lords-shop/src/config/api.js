@@ -39,6 +39,7 @@ export const API_ENDPOINTS = {
   // Замовлення
   CHECKOUT: '/api/checkout',
   ORDERS: '/api/orders',
+  ORDERS_ACTIVE_SUMMARY: '/api/orders/active-summary',
   ORDER_STATUS: (id) => `/api/orders/${id}/status`,
 
   // Промокоди

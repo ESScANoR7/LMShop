@@ -531,6 +531,56 @@ def confirm_order_delivery(order_id: int,
     return {"status": "success"}
 
 
+@router.get("/api/orders/active-summary")
+def get_active_orders_summary(db: Session = Depends(get_db), current_user: models.UserDB = Depends(get_current_user)):
+    """Легкий ендпоінт для глобального банера/бейджа відкритих тікетів і нових повідомлень клієнта."""
+    active_statuses = ["new", "awaiting_payment", "paid_processing", "processing", "delivered"]
+    active_orders = (
+        db.query(models.OrderDB)
+        .filter(
+            models.OrderDB.user_id == current_user.id,
+            models.OrderDB.status.in_(active_statuses),
+        )
+        .order_by(models.OrderDB.id.desc())
+        .all()
+    )
+
+    if not active_orders:
+        return {"active_count": 0, "orders": [], "latest_order": None}
+
+    order_ids = [o.id for o in active_orders]
+    admin_msgs = (
+        db.query(models.TicketMessageDB)
+        .filter(
+            models.TicketMessageDB.order_id.in_(order_ids),
+            models.TicketMessageDB.sender == "admin",
+        )
+        .order_by(models.TicketMessageDB.id.desc())
+        .all()
+    )
+
+    latest_admin_by_order = {}
+    for m in admin_msgs:
+        if m.order_id not in latest_admin_by_order:
+            latest_admin_by_order[m.order_id] = m
+
+    items = []
+    for o in active_orders:
+        am = latest_admin_by_order.get(o.id)
+        items.append({
+            "id": o.id,
+            "status": o.status,
+            "last_admin_msg_id": am.id if am else 0,
+            "last_admin_msg_at": am.created_at.isoformat() if (am and am.created_at) else None,
+        })
+
+    return {
+        "active_count": len(items),
+        "latest_order": items[0],
+        "orders": items,
+    }
+
+
 @router.get("/api/orders")
 def get_orders(db: Session = Depends(get_db), current_user: models.UserDB = Depends(get_current_user)):
     is_admin = check_is_admin(current_user.username)

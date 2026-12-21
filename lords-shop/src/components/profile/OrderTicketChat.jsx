@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { API_URL } from '../../config/api';
 import { useOrderChatSocket } from '../../hooks/useOrderChatSocket';
+import { markTicketAdminMsgSeen } from '../../context/ActiveTicketContext';
 
 /**
  * Відокремлений компонент чату замовлення для клієнта (Profile -> Мої замовлення).
@@ -56,7 +57,15 @@ const OrderTicketChat = ({
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages.length, scrollToBottom]);
+    // Позначаємо адмінські повідомлення цього тікета як прочитані, щойно клієнт відкрив чат
+    const maxAdminId = messages.reduce(
+      (max, m) => (m?.sender === 'admin' && Number(m.id || 0) > max ? Number(m.id) : max),
+      0
+    );
+    if (maxAdminId > 0) {
+      markTicketAdminMsgSeen(order.id, maxAdminId);
+    }
+  }, [messages, order.id, scrollToBottom]);
 
   const appendUniqueMessage = useCallback((incoming) => {
     if (!incoming) return;
