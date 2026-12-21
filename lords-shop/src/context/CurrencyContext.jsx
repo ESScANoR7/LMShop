@@ -104,49 +104,53 @@ export const PriceDisplay = ({
   const numOrig = originalPrice !== null ? parseFloat(originalPrice || 0) : null;
   const hasDiscount = numOrig !== null && numOrig > numPrice;
 
-  // Визначення розмірів шрифтів
-  let mainTextClass = "text-xl font-black";
-  let origTextClass = "text-xs line-through opacity-70 font-bold";
-  let coinBadgeClass = "text-[11px] font-bold";
+  // Визначення розмірів шрифтів (табулярні моноширинні цифри)
+  let mainTextClass = "text-lg font-mono font-semibold tabular-nums tracking-tight";
+  let origTextClass = "text-xs font-mono tabular-nums line-through opacity-60 font-medium";
+  let coinBadgeClass = "text-[11px] font-mono tabular-nums font-medium";
 
   if (size === 'sm') {
-    mainTextClass = "text-sm font-black";
-    origTextClass = "text-[10px] line-through opacity-70 font-bold";
-    coinBadgeClass = "text-[9px] font-bold";
+    mainTextClass = "text-sm font-mono font-semibold tabular-nums tracking-tight";
+    origTextClass = "text-[10px] font-mono tabular-nums line-through opacity-60 font-medium";
+    coinBadgeClass = "text-[10px] font-mono tabular-nums font-medium";
+  } else if (size === 'md') {
+    mainTextClass = "text-lg font-mono font-semibold tabular-nums tracking-tight";
+    origTextClass = "text-xs font-mono tabular-nums line-through opacity-60 font-medium";
+    coinBadgeClass = "text-[11px] font-mono tabular-nums font-medium";
   } else if (size === 'lg') {
-    mainTextClass = "text-2xl font-black";
-    origTextClass = "text-xs line-through opacity-70 font-bold";
-    coinBadgeClass = "text-xs font-bold";
+    mainTextClass = "text-2xl font-mono font-semibold tabular-nums tracking-tight";
+    origTextClass = "text-xs font-mono tabular-nums line-through opacity-60 font-medium";
+    coinBadgeClass = "text-xs font-mono tabular-nums font-medium";
   } else if (size === 'xl') {
-    mainTextClass = "text-3xl font-black";
-    origTextClass = "text-sm line-through opacity-70 font-bold";
-    coinBadgeClass = "text-xs font-bold";
+    mainTextClass = "text-3xl font-mono font-semibold tabular-nums tracking-tight";
+    origTextClass = "text-sm font-mono tabular-nums line-through opacity-60 font-medium";
+    coinBadgeClass = "text-xs font-mono tabular-nums font-medium";
   }
 
   return (
     <div className={`inline-flex flex-col items-start ${className}`}>
       {hasDiscount && (
-        <span className={`${origTextClass} text-slate-400`}>
+        <span className={origTextClass} style={{ color: 'var(--text-secondary)' }}>
           {formatAmount(numOrig)}
         </span>
       )}
       <div className="inline-flex items-center flex-wrap gap-1.5">
-        <span className={mainTextClass}>
+        <span className={mainTextClass} style={{ color: 'var(--text-primary)' }}>
           {formatAmount(numPrice)}
         </span>
 
-        {/* Біля ціни у гривні показуємо еквівалент у монетах сайту з іконкою монет */}
+        {/* Біля ціни у гривні показуємо еквівалент у монетах сайту */}
         {isUah && (
-          <span 
-            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg border shadow-sm backdrop-blur-md ${coinBadgeClass} ${coinsClassName}`}
+          <span
+            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border ${coinBadgeClass} ${coinsClassName}`}
             style={{
-              background: 'rgba(245, 158, 11, 0.12)',
-              borderColor: 'rgba(245, 158, 11, 0.3)',
-              color: 'var(--gold, #f59e0b)'
+              background: 'var(--gold-muted)',
+              borderColor: 'rgba(245, 158, 11, 0.28)',
+              color: 'var(--gold)'
             }}
             title="1 монета сайту = $1 USD"
           >
-            <Coins className="w-3 h-3 text-amber-400" />
+            <Coins className="w-3 h-3" strokeWidth={1.75} />
             <span>{numPrice.toFixed(numPrice % 1 === 0 ? 0 : 2)} монет</span>
           </span>
         )}

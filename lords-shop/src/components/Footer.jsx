@@ -9,38 +9,30 @@ const Footer = () => {
 
   return (
     <footer
-      className="pt-12 pb-8 mt-auto"
+      className="pt-12 pb-8 mt-auto border-t"
       style={{
         background: 'var(--bg-base)',
-        borderTop: '1px solid var(--border-default)',
+        borderColor: 'var(--border-default)',
       }}
     >
-      <div className="container mx-auto px-4 max-w-[1400px]">
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-          
-          {/* Блок 1: Про нас */}
-          <div className="space-y-4">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
+          {/* Brand */}
+          <div className="space-y-3.5">
             <div className="flex items-center gap-2.5">
-              <img src="/logo.png" alt="LordTreasury" className="w-9 h-9 object-contain" style={{ filter: 'drop-shadow(0 0 5px rgba(245,158,11,0.4))' }} />
-              <h3
-                className="text-xl font-black tracking-wider"
-                style={{ color: 'var(--text-accent)' }}
-              >
-                Lord<span style={{ color: 'var(--text-primary)' }}>Treasury</span>
+              <img src="/logo.png" alt="LordTreasury" className="w-8 h-8 object-contain select-none" />
+              <h3 className="text-lg font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+                Lord<span style={{ color: 'var(--gold)' }}>Treasury</span>
               </h3>
             </div>
-            <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+            <p className="text-sm leading-relaxed max-w-xs" style={{ color: 'var(--text-secondary)' }}>
               {t('footer.aboutDesc')}
             </p>
           </div>
 
-          {/* Блок 2: Навігація */}
+          {/* Navigation */}
           <div>
-            <h4
-              className="font-bold mb-4 uppercase text-sm tracking-wider"
-              style={{ color: 'var(--text-primary)' }}
-            >
+            <h4 className="text-sm font-semibold mb-3.5" style={{ color: 'var(--text-primary)' }}>
               {t('footer.navTitle')}
             </h4>
             <ul className="space-y-2">
@@ -53,10 +45,10 @@ const Footer = () => {
                 <li key={to}>
                   <Link
                     to={to}
-                    className="text-sm transition-colors"
+                    className="text-sm transition-colors duration-150"
                     style={{ color: 'var(--text-secondary)' }}
-                    onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'}
-                    onMouseLeave={e => e.currentTarget.style.color = 'var(--text-secondary)'}
+                    onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
                   >
                     {label}
                   </Link>
@@ -65,33 +57,31 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Блок 3: Клієнтам */}
+          {/* Clients */}
           <div>
-            <h4
-              className="font-bold mb-4 uppercase text-sm tracking-wider"
-              style={{ color: 'var(--text-primary)' }}
-            >
+            <h4 className="text-sm font-semibold mb-3.5" style={{ color: 'var(--text-primary)' }}>
               {t('footer.clientTitle')}
             </h4>
             <ul className="space-y-2">
               <li>
                 <Link
                   to="/guarantees"
-                  className="text-sm transition-colors flex items-center gap-2"
+                  className="text-sm transition-colors duration-150 inline-flex items-center gap-1.5"
                   style={{ color: 'var(--text-secondary)' }}
-                  onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'}
-                  onMouseLeave={e => e.currentTarget.style.color = 'var(--text-secondary)'}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
                 >
-                  <ShieldCheck className="w-4 h-4" /> {t('footer.clientGuarantees')}
+                  <ShieldCheck className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                  <span>{t('footer.clientGuarantees')}</span>
                 </Link>
               </li>
               <li>
                 <Link
                   to="/terms"
-                  className="text-sm transition-colors"
+                  className="text-sm transition-colors duration-150"
                   style={{ color: 'var(--text-secondary)' }}
-                  onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'}
-                  onMouseLeave={e => e.currentTarget.style.color = 'var(--text-secondary)'}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
                 >
                   {t('footer.clientTerms')}
                 </Link>
@@ -99,10 +89,10 @@ const Footer = () => {
               <li>
                 <Link
                   to="/privacy"
-                  className="text-sm transition-colors"
+                  className="text-sm transition-colors duration-150"
                   style={{ color: 'var(--text-secondary)' }}
-                  onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'}
-                  onMouseLeave={e => e.currentTarget.style.color = 'var(--text-secondary)'}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
                 >
                   {t('footer.clientPrivacy')}
                 </Link>
@@ -110,88 +100,84 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Блок 4: Контакти */}
+          {/* Support */}
           <div>
-            <h4
-              className="font-bold mb-4 uppercase text-sm tracking-wider"
-              style={{ color: 'var(--text-primary)' }}
-            >
+            <h4 className="text-sm font-semibold mb-3.5" style={{ color: 'var(--text-primary)' }}>
               {t('footer.supportTitle')}
             </h4>
-            <ul className="space-y-3">
+            <ul className="space-y-2.5">
               <li>
                 <a
                   href="https://t.me/ALTLM1"
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-3 text-sm transition-all p-2 rounded-lg border group"
+                  className="flex items-center gap-2.5 text-sm px-3 py-2.5 rounded-xl border transition-colors duration-150"
                   style={{
                     color: 'var(--text-secondary)',
                     background: 'var(--bg-card)',
                     borderColor: 'var(--border-default)',
                   }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.color = 'var(--gold)';
-                    e.currentTarget.style.borderColor = 'var(--border-accent)';
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = 'var(--text-primary)';
+                    e.currentTarget.style.borderColor = 'var(--border-strong)';
                   }}
-                  onMouseLeave={e => {
+                  onMouseLeave={(e) => {
                     e.currentTarget.style.color = 'var(--text-secondary)';
                     e.currentTarget.style.borderColor = 'var(--border-default)';
                   }}
                 >
-                  <MessageCircle className="w-5 h-5 group-hover:scale-110 transition-transform" style={{ color: 'var(--text-accent)' }} />
-                  <span>{t('footer.tgSupport')}</span>
+                  <MessageCircle className="w-4 h-4 flex-shrink-0" strokeWidth={1.75} style={{ color: 'var(--text-accent)' }} />
+                  <span className="truncate">{t('footer.tgSupport')}</span>
                 </a>
               </li>
               <li>
                 <a
                   href="mailto:lordtreasury@gmail.com"
-                  className="flex items-center gap-3 text-sm transition-all p-2 rounded-lg border group"
+                  className="flex items-center gap-2.5 text-sm px-3 py-2.5 rounded-xl border transition-colors duration-150"
                   style={{
                     color: 'var(--text-secondary)',
                     background: 'var(--bg-card)',
                     borderColor: 'var(--border-default)',
                   }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.color = 'var(--gold)';
-                    e.currentTarget.style.borderColor = 'var(--border-accent)';
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = 'var(--text-primary)';
+                    e.currentTarget.style.borderColor = 'var(--border-strong)';
                   }}
-                  onMouseLeave={e => {
+                  onMouseLeave={(e) => {
                     e.currentTarget.style.color = 'var(--text-secondary)';
                     e.currentTarget.style.borderColor = 'var(--border-default)';
                   }}
                 >
-                  <Mail className="w-5 h-5 group-hover:scale-110 transition-transform" style={{ color: 'var(--gold)' }} />
-                  <span>lordtreasury@gmail.com</span>
+                  <Mail className="w-4 h-4 flex-shrink-0" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                  <span className="truncate">lordtreasury@gmail.com</span>
                 </a>
               </li>
             </ul>
           </div>
-
         </div>
 
-        {/* Копірайт */}
+        {/* Bottom bar */}
         <div
-          className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 border-t"
-          style={{ borderColor: 'var(--border-default)' }}
+          className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t"
+          style={{ borderColor: 'var(--border-subtle)' }}
         >
-          <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
             {t('footer.copyright', { year: currentYear })}
           </p>
           <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent('open_cookie_settings'))}
-              className="text-xs transition-colors hover:underline cursor-pointer"
+              className="text-xs transition-colors duration-150 hover:underline cursor-pointer"
               style={{ color: 'var(--text-secondary)' }}
             >
               {t('cookie.footerLink', 'Налаштування cookie')}
             </button>
-            <div className="flex gap-2">
-              {['USDT', 'VISA'].map(label => (
-                <div
+            <div className="flex gap-1.5">
+              {['USDT', 'VISA'].map((label) => (
+                <span
                   key={label}
-                  className="w-8 h-5 rounded flex items-center justify-center text-[8px] font-bold border"
+                  className="px-2 py-0.5 rounded-md font-mono text-[10px] font-medium border"
                   style={{
                     background: 'var(--bg-card)',
                     borderColor: 'var(--border-default)',
@@ -199,12 +185,11 @@ const Footer = () => {
                   }}
                 >
                   {label}
-                </div>
+                </span>
               ))}
             </div>
           </div>
         </div>
-        
       </div>
     </footer>
   );

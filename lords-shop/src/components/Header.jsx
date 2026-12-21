@@ -1,7 +1,21 @@
 import { getImageUrl } from '../config/api';
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Search, User, ShoppingCart, Globe, Menu, X, Coins, Scale, LogOut, ChevronDown, Check, MessageCircle } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import {
+  Search,
+  User,
+  ShoppingCart,
+  Globe,
+  Menu,
+  X,
+  Coins,
+  Scale,
+  LogOut,
+  ChevronDown,
+  Check,
+  MessageCircle,
+  Ticket,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -12,20 +26,22 @@ import { useActiveTicket } from '../context/ActiveTicketContext';
 
 const Header = () => {
   const { t, i18n } = useTranslation();
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
   const [isCurrMenuOpen, setIsCurrMenuOpen] = useState(false);
-  const currMenuRef = useRef(null);
-  const { currency, setCurrency } = useCurrency();
   const [searchQuery, setSearchQuery] = useState('');
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  const currMenuRef = useRef(null);
   const searchRef = useRef(null);
   const searchInputRef = useRef(null);
   const themeMenuRef = useRef(null);
   const langMenuRef = useRef(null);
-  const navigate = useNavigate();
 
+  const { currency, setCurrency } = useCurrency();
   const { cart = [] } = useCart() || {};
   const { isLoggedIn, user, logout } = useAuth();
   const { activeCount: activeTicketCount, focusOrder: activeFocusOrder, hasUnreadAdminMsg } = useActiveTicket();
@@ -33,7 +49,7 @@ const Header = () => {
   const { theme, setTheme, themes } = useTheme();
 
   const availableThemes = themes || THEMES;
-  const currentThemeObj = availableThemes.find(t => t.id === theme) || availableThemes[0];
+  const currentThemeObj = availableThemes.find((item) => item.id === theme) || availableThemes[0];
   const getThemeLabel = (tObj) => ({
     name: t(`themes.${tObj.id}.name`, tObj.name),
     desc: t(`themes.${tObj.id}.desc`, tObj.desc),
@@ -45,12 +61,30 @@ const Header = () => {
     { code: 'en', label: 'EN', name: 'English' },
     { code: 'de', label: 'DE', name: 'Deutsch' },
   ];
-  const currentLang = (i18n.language || 'ua').toLowerCase().startsWith('en')
-    ? 'en'
-    : (i18n.language || 'ua').toLowerCase().startsWith('de')
-    ? 'de'
-    : 'ua';
-  const currentLangObj = languages.find(l => l.code === currentLang) || languages[0];
+  const rawLang = (i18n.language || 'ua').toLowerCase();
+  const currentLang = rawLang.startsWith('en') ? 'en' : rawLang.startsWith('de') ? 'de' : 'ua';
+  const currentLangObj = languages.find((l) => l.code === currentLang) || languages[0];
+
+  const currencies = [
+    { code: 'USD', symbol: '$', name: 'US Dollar' },
+    { code: 'UAH', symbol: '₴', name: 'Hryvnia' },
+  ];
+
+  const navLinks = [
+    { to: '/', label: t('nav.home'), exact: true },
+    { to: '/resources', label: t('nav.resources') },
+    { to: '/other-items', label: t('nav.otherItems') },
+    { to: '/accounts', label: t('nav.accounts') },
+  ];
+
+  const isRouteActive = (to, exact = false) => {
+    if (exact) return location.pathname === to;
+    return location.pathname === to || location.pathname.startsWith(`${to}/`);
+  };
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -63,81 +97,41 @@ const Header = () => {
       if (currMenuRef.current && !currMenuRef.current.contains(e.target)) {
         setIsCurrMenuOpen(false);
       }
-      if (searchRef.current && !searchRef.current.contains(e.target)) {
-        setIsSearchOpen(false);
-      }
     };
-    if (isThemeMenuOpen || isSearchOpen || isLangMenuOpen || isCurrMenuOpen) {
+    if (isThemeMenuOpen || isLangMenuOpen || isCurrMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [isThemeMenuOpen, isSearchOpen, isLangMenuOpen, isCurrMenuOpen]);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isThemeMenuOpen, isLangMenuOpen, isCurrMenuOpen]);
 
-  // ==========================================
-  // 🔍 ЛОГІКА ПОШУКУ
-  // ==========================================
   const handleSearch = (e) => {
     e.preventDefault();
     const q = searchQuery.trim();
     if (!q) return;
 
-    // Ключові слова → сторінки
     const qLower = q.toLowerCase();
     const accountKeywords = ['акаунт', 'account', 'acc', 'аккаунт', 'акк', 'перс'];
     const resourceKeywords = ['ресурс', 'resource', 'rss', 'res', 'дерево', 'їжа', 'камінь', 'залізо', 'food', 'wood', 'stone'];
     const gemsKeywords = ['самоцвіт', 'gem', 'gems', 'jewel', 'кристал'];
     const otherKeywords = ['інше', 'other', 'oth', 'предмет', 'item', 'пакет', 'bundle'];
 
-    let targetPage = '/accounts'; // default — акаунти
-    if (resourceKeywords.some(kw => qLower.includes(kw))) targetPage = '/resources';
-    else if (gemsKeywords.some(kw => qLower.includes(kw))) targetPage = '/accounts'; // gems поки в accounts
-    else if (otherKeywords.some(kw => qLower.includes(kw))) targetPage = '/other-items';
-    else if (accountKeywords.some(kw => qLower.includes(kw))) targetPage = '/accounts';
+    let targetPage = '/accounts';
+    if (resourceKeywords.some((kw) => qLower.includes(kw))) targetPage = '/resources';
+    else if (gemsKeywords.some((kw) => qLower.includes(kw))) targetPage = '/accounts';
+    else if (otherKeywords.some((kw) => qLower.includes(kw))) targetPage = '/other-items';
+    else if (accountKeywords.some((kw) => qLower.includes(kw))) targetPage = '/accounts';
 
     navigate(`${targetPage}?search=${encodeURIComponent(q)}`);
     setSearchQuery('');
-    setIsSearchOpen(false);
     setIsMobileMenuOpen(false);
   };
 
   const handleSearchKeyDown = (e) => {
     if (e.key === 'Enter') handleSearch(e);
-    if (e.key === 'Escape') { setIsSearchOpen(false); setSearchQuery(''); }
-  };
-  // ==========================================
-
-  // ==========================================
-  // 🕵️‍♂️ ЛОГІКА ПАСХАЛКИ (7 СЕКРЕТНИХ КЛІКІВ НА "Lord")
-  // ==========================================
-  const [clicks, setClicks] = useState(0);
-
-  const handleSecretClick = () => {
-    const newClicks = clicks + 1;
-    setClicks(newClicks);
-
-    if (newClicks >= 7) {
-      setClicks(0);
-      navigate('/easter-egg');
-    }
-
-    clearTimeout(window.secretTimeout);
-    window.secretTimeout = setTimeout(() => {
-      setClicks(0);
-    }, 1500);
-  };
-  // ==========================================
-
-  const changeLanguage = (e) => {
-    const newLang = e.target.value;
-    i18n.changeLanguage(newLang);
-    localStorage.setItem('i18nextLng', newLang);
+    if (e.key === 'Escape') setSearchQuery('');
   };
 
-  const closeMobileMenu = () => {
-    setIsMobileMenuOpen(false);
-  };
+  const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
   const handleLogout = () => {
     logout();
@@ -145,51 +139,75 @@ const Header = () => {
     navigate('/profile');
   };
 
+  const profileTarget =
+    hasUnreadAdminMsg && activeFocusOrder
+      ? `/profile?tab=orders&order_id=${activeFocusOrder.id}`
+      : '/profile';
+
+  const popoverStyle = {
+    background: 'var(--bg-elevated)',
+    borderColor: 'var(--border-default)',
+    boxShadow: '0 16px 40px rgba(0, 0, 0, 0.45)',
+  };
+
   return (
-    <header className="lords-header sticky top-0 z-50 w-full shadow-sm">
-      <div className="container mx-auto px-4 h-20 flex items-center justify-between">
-        
-        {/* Логотип — тільки зображення */}
-        <Link to="/" className="flex-shrink-0 z-50 hover:opacity-90 transition-opacity hover:scale-105 duration-150">
+    <header className="lords-header sticky top-0 z-50 w-full">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        {/* Brand */}
+        <Link
+          to="/"
+          className="flex items-center gap-2.5 flex-shrink-0 transition-opacity duration-150 hover:opacity-85"
+        >
           <img
             src="/logo.png"
             alt="LordTreasury"
-            className="h-12 w-12 md:h-14 md:w-14 object-contain select-none"
-            style={{ filter: 'drop-shadow(0 0 8px rgba(245,158,11,0.4))' }}
+            className="h-9 w-9 md:h-10 md:w-10 object-contain select-none"
           />
+          <span className="lords-logo hidden sm:inline text-base md:text-[17px]">
+            Lord<span style={{ color: 'var(--gold)' }}>Treasury</span>
+          </span>
         </Link>
-        
-        {/* Навігація (ДЛЯ ПК) */}
-        <nav className="hidden md:flex gap-6 text-sm font-bold" style={{ color: 'var(--text-secondary)' }}>
-          <Link to="/" className="lords-nav-link">{t('nav.home')}</Link>
-          <Link to="/resources" className="lords-nav-link">{t('nav.resources')}</Link>
-          <Link to="/other-items" className="lords-nav-link">{t('nav.otherItems')}</Link>
-          <Link to="/accounts" className="lords-nav-link">{t('nav.accounts')}</Link>
-          
-          {/* 🔥 КАЛЬКУЛЯТОР (ТИМЧАСОВО ПРИХОВАНО) 🔥 */}
+
+        {/* Desktop navigation */}
+        <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
+          {navLinks.map((item) => {
+            const active = isRouteActive(item.to, item.exact);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`lords-nav-link ${active ? 'lords-nav-link-active' : ''}`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+
           {false && (
             <Link to="/calculator" className="lords-nav-link">
               {t('nav.calculator')}
             </Link>
           )}
         </nav>
-        
-        {/* Права частина */}
-        <div className="flex items-center gap-1 sm:gap-2.5 md:gap-4 z-50">
-          
-          {/* Пошук (Тільки ПК) */}
+
+        {/* Right toolbar */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Desktop Search */}
           <div className="relative hidden lg:block" ref={searchRef}>
             <form onSubmit={handleSearch}>
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 z-10 cursor-pointer" style={{ color: 'var(--text-secondary)' }} onClick={() => { setIsSearchOpen(true); searchInputRef.current?.focus(); }} />
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
+                strokeWidth={1.75}
+                style={{ color: 'var(--text-muted)' }}
+              />
               <input
                 ref={searchInputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
-                onFocus={() => setIsSearchOpen(true)}
                 placeholder={t('header.search')}
-                className="lords-input text-sm pl-10 pr-4 py-2 w-48 xl:w-64 transition-all"
+                className="lords-input h-9 text-sm pl-9 pr-3 w-44 xl:w-56"
               />
             </form>
           </div>
@@ -197,68 +215,83 @@ const Header = () => {
           {/* Theme Switcher */}
           <div className="relative" ref={themeMenuRef}>
             <button
+              type="button"
               onClick={() => {
-                setIsThemeMenuOpen(prev => !prev);
+                setIsThemeMenuOpen((prev) => !prev);
+                setIsLangMenuOpen(false);
+                setIsCurrMenuOpen(false);
                 setIsMobileMenuOpen(false);
               }}
-              className="theme-toggle-btn group relative"
-              title={t('themes.buttonTitle', { name: currentThemeLabel.name, defaultValue: `Тема: ${currentThemeLabel.name}. Натисніть для вибору` })}
+              className="theme-toggle-btn"
+              title={t('themes.buttonTitle', {
+                name: currentThemeLabel.name,
+                defaultValue: `Тема: ${currentThemeLabel.name}`,
+              })}
+              aria-label={t('themes.title', 'Тема')}
             >
-              <span className="group-hover:scale-110 transition-transform">{currentThemeObj.icon}</span>
+              <span
+                className="w-3.5 h-3.5 rounded-full ring-2 ring-white/20"
+                style={{ backgroundColor: currentThemeObj.accentColor }}
+              />
             </button>
 
             {isThemeMenuOpen && (
               <div
-                className="absolute left-1/2 -translate-x-1/2 top-11 w-44 rounded-2xl p-1.5 shadow-2xl backdrop-blur-xl border z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-150"
-                style={{
-                  background: 'var(--bg-card)',
-                  borderColor: 'var(--border-default)',
-                  boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
-                }}
+                className="absolute right-0 sm:left-1/2 sm:-translate-x-1/2 sm:right-auto top-11 w-48 rounded-xl p-1.5 border z-50 flex flex-col gap-0.5"
+                style={popoverStyle}
               >
-                <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider flex items-center justify-between" style={{ color: 'var(--text-secondary)' }}>
+                <div
+                  className="px-2.5 py-1.5 text-xs font-medium flex items-center justify-between"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   <span>{t('themes.title', 'Тема')}</span>
-                  <span className="text-[9px] opacity-70">4</span>
+                  <span className="font-mono text-[11px]">{availableThemes.length}</span>
                 </div>
-                {availableThemes.map(tObj => {
+                {availableThemes.map((tObj) => {
                   const isActive = (theme || 'blue') === tObj.id;
                   const label = getThemeLabel(tObj);
                   return (
                     <button
                       key={tObj.id}
+                      type="button"
                       onClick={() => {
                         setTheme(tObj.id);
                         setIsThemeMenuOpen(false);
                       }}
-                      className="flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all text-left group"
-                      style={isActive ? {
-                        background: 'var(--accent-muted)',
-                        color: 'var(--text-accent)',
-                        border: '1px solid var(--border-accent)'
-                      } : {
-                        color: 'var(--text-primary)',
-                        border: '1px solid transparent'
+                      className="flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-colors duration-150 text-left cursor-pointer"
+                      style={
+                        isActive
+                          ? {
+                              background: 'var(--accent-muted)',
+                              color: 'var(--text-primary)',
+                              border: '1px solid var(--border-accent)',
+                            }
+                          : {
+                              color: 'var(--text-primary)',
+                              border: '1px solid transparent',
+                            }
+                      }
+                      onMouseEnter={(e) => {
+                        if (!isActive) e.currentTarget.style.background = 'var(--bg-card-hover)';
                       }}
-                      onMouseEnter={e => {
-                        if (!isActive) {
-                          e.currentTarget.style.background = 'var(--bg-card-hover)';
-                        }
-                      }}
-                      onMouseLeave={e => {
-                        if (!isActive) {
-                          e.currentTarget.style.background = 'transparent';
-                        }
+                      onMouseLeave={(e) => {
+                        if (!isActive) e.currentTarget.style.background = 'transparent';
                       }}
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-sm group-hover:scale-110 transition-transform flex-shrink-0">{tObj.icon}</span>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="w-3 h-3 rounded-full ring-1 ring-white/25 flex-shrink-0"
+                          style={{ backgroundColor: tObj.accentColor }}
+                        />
                         <div className="min-w-0">
-                          <div className="font-bold text-xs truncate leading-tight">{label.name}</div>
-                          <div className="text-[9px] opacity-60 font-medium truncate leading-tight">{label.desc}</div>
+                          <div className="font-medium text-xs truncate leading-tight">{label.name}</div>
+                          <div className="text-[11px] truncate leading-tight" style={{ color: 'var(--text-muted)' }}>
+                            {label.desc}
+                          </div>
                         </div>
                       </div>
                       {isActive && (
-                        <span className="w-1.5 h-1.5 rounded-full shadow-sm flex-shrink-0 ml-1.5" style={{ background: 'var(--text-accent)' }} />
+                        <Check className="w-3.5 h-3.5 flex-shrink-0 ml-2" strokeWidth={2} style={{ color: 'var(--text-accent)' }} />
                       )}
                     </button>
                   );
@@ -267,44 +300,44 @@ const Header = () => {
             )}
           </div>
 
-          {/* Перемикач мови (Кастомне стильне меню без системних артефактів) */}
+          {/* Language Switcher */}
           <div className="relative" ref={langMenuRef}>
             <button
               type="button"
               onClick={() => {
-                setIsLangMenuOpen(prev => !prev);
+                setIsLangMenuOpen((prev) => !prev);
                 setIsThemeMenuOpen(false);
+                setIsCurrMenuOpen(false);
+                setIsMobileMenuOpen(false);
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all border shadow-sm group"
+              className="h-9 px-2.5 rounded-[10px] flex items-center gap-1.5 text-xs font-medium border transition-colors duration-150 cursor-pointer"
               style={{
                 background: 'var(--bg-card)',
-                borderColor: isLangMenuOpen ? 'var(--border-accent, rgba(245,158,11,0.5))' : 'var(--border-default)',
+                borderColor: isLangMenuOpen ? 'var(--border-strong)' : 'var(--border-default)',
                 color: 'var(--text-primary)',
               }}
               title={t('header.language', 'Мова')}
             >
-              <Globe className="w-3.5 h-3.5 opacity-70 group-hover:opacity-100 transition-opacity" style={{ color: 'var(--text-secondary)' }} />
-              <span className="font-black text-xs tracking-wider" style={{ color: 'var(--text-primary)' }}>
-                {currentLangObj.label}
-              </span>
+              <Globe className="w-3.5 h-3.5" strokeWidth={1.75} style={{ color: 'var(--text-secondary)' }} />
+              <span className="font-mono text-xs font-medium">{currentLangObj.label}</span>
               <ChevronDown
-                className={`w-3 h-3 transition-transform duration-200 opacity-60 group-hover:opacity-100 ${isLangMenuOpen ? 'rotate-180' : ''}`}
-                style={{ color: 'var(--text-secondary)' }}
+                className={`w-3 h-3 transition-transform duration-150 ${isLangMenuOpen ? 'rotate-180' : ''}`}
+                strokeWidth={1.75}
+                style={{ color: 'var(--text-muted)' }}
               />
             </button>
 
             {isLangMenuOpen && (
               <div
-                className="absolute right-0 top-11 w-44 rounded-2xl p-1.5 shadow-2xl backdrop-blur-xl border z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-150"
-                style={{
-                  background: 'var(--bg-card, #09090b)',
-                  borderColor: 'var(--border-default, #27272a)',
-                  boxShadow: '0 15px 35px rgba(0,0,0,0.6)',
-                }}
+                className="absolute right-0 top-11 w-44 rounded-xl p-1.5 border z-50 flex flex-col gap-0.5"
+                style={popoverStyle}
               >
-                <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider flex items-center justify-between" style={{ color: 'var(--text-secondary)' }}>
+                <div
+                  className="px-2.5 py-1.5 text-xs font-medium flex items-center justify-between"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   <span>{t('header.language', 'Мова')}</span>
-                  <Globe className="w-3 h-3 opacity-60" />
+                  <Globe className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </div>
                 {languages.map((l) => {
                   const isActive = currentLang === l.code;
@@ -317,31 +350,33 @@ const Header = () => {
                         localStorage.setItem('i18nextLng', l.code);
                         setIsLangMenuOpen(false);
                       }}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all text-left group"
-                      style={isActive ? {
-                        background: 'var(--accent-muted, rgba(220,38,38,0.15))',
-                        color: 'var(--text-accent, #ef4444)',
-                        border: '1px solid var(--border-accent, rgba(220,38,38,0.3))'
-                      } : {
-                        color: 'var(--text-primary, #e4e4e7)',
-                        border: '1px solid transparent'
+                      className="flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-colors duration-150 text-left cursor-pointer"
+                      style={
+                        isActive
+                          ? {
+                              background: 'var(--accent-muted)',
+                              color: 'var(--text-primary)',
+                              border: '1px solid var(--border-accent)',
+                            }
+                          : {
+                              color: 'var(--text-primary)',
+                              border: '1px solid transparent',
+                            }
+                      }
+                      onMouseEnter={(e) => {
+                        if (!isActive) e.currentTarget.style.background = 'var(--bg-card-hover)';
                       }}
-                      onMouseEnter={e => {
-                        if (!isActive) {
-                          e.currentTarget.style.background = 'var(--bg-card-hover, rgba(255,255,255,0.06))';
-                        }
-                      }}
-                      onMouseLeave={e => {
-                        if (!isActive) {
-                          e.currentTarget.style.background = 'transparent';
-                        }
+                      onMouseLeave={(e) => {
+                        if (!isActive) e.currentTarget.style.background = 'transparent';
                       }}
                     >
-                      <span className="font-bold text-xs">{l.name}</span>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-black opacity-50 tracking-wider">{l.label}</span>
+                      <span className="font-medium">{l.name}</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          {l.label}
+                        </span>
                         {isActive && (
-                          <Check className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--text-accent, #ef4444)' }} />
+                          <Check className="w-3.5 h-3.5" strokeWidth={2} style={{ color: 'var(--text-accent)' }} />
                         )}
                       </div>
                     </button>
@@ -351,43 +386,40 @@ const Header = () => {
             )}
           </div>
 
-          {/* Перемикач валюти ($ / ₴ без зайвих написів) */}
+          {/* Currency Switcher */}
           <div className="relative" ref={currMenuRef}>
             <button
               type="button"
               onClick={() => {
-                setIsCurrMenuOpen(prev => !prev);
+                setIsCurrMenuOpen((prev) => !prev);
                 setIsLangMenuOpen(false);
                 setIsThemeMenuOpen(false);
+                setIsMobileMenuOpen(false);
               }}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-sm font-black font-mono transition-all border shadow-sm group hover:scale-105 active:scale-95"
+              className="h-9 w-9 rounded-[10px] flex items-center justify-center text-sm font-mono font-semibold border transition-colors duration-150 cursor-pointer"
               style={{
                 background: 'var(--bg-card)',
-                borderColor: isCurrMenuOpen ? 'var(--border-accent, rgba(245,158,11,0.5))' : 'var(--border-default)',
-                color: currency === 'UAH' ? 'var(--gold, #f59e0b)' : 'var(--text-accent, #ef4444)',
+                borderColor: isCurrMenuOpen ? 'var(--border-strong)' : 'var(--border-default)',
+                color: currency === 'UAH' ? 'var(--gold)' : 'var(--text-primary)',
               }}
-              title="Валюта сайту / Currency"
+              title={t('nav.currency', 'Валюта')}
             >
               {currency === 'UAH' ? '₴' : '$'}
             </button>
 
             {isCurrMenuOpen && (
               <div
-                className="absolute right-0 top-11 w-44 rounded-2xl p-1.5 shadow-2xl backdrop-blur-xl border z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-150"
-                style={{
-                  background: 'var(--bg-card, #09090b)',
-                  borderColor: 'var(--border-default, #27272a)',
-                  boxShadow: '0 15px 35px rgba(0,0,0,0.6)',
-                }}
+                className="absolute right-0 top-11 w-44 rounded-xl p-1.5 border z-50 flex flex-col gap-0.5"
+                style={popoverStyle}
               >
-                <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider flex items-center justify-between" style={{ color: 'var(--text-secondary)' }}>
+                <div
+                  className="px-2.5 py-1.5 text-xs font-medium flex items-center justify-between"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   <span>{t('nav.currency', 'Валюта')}</span>
-                  <Coins className="w-3 h-3 text-amber-400 opacity-80" />
+                  <Coins className="w-3.5 h-3.5" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
                 </div>
-                {[
-                  { code: 'USD', symbol: '$', label: 'Дол', full: 'Долар (USD)' },
-                  { code: 'UAH', symbol: '₴', label: 'Грн', full: 'Гривня (UAH)' }
-                ].map((c) => {
+                {currencies.map((c) => {
                   const isActive = currency === c.code;
                   return (
                     <button
@@ -397,34 +429,38 @@ const Header = () => {
                         setCurrency(c.code);
                         setIsCurrMenuOpen(false);
                       }}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all text-left group"
-                      style={isActive ? {
-                        background: 'var(--accent-muted, rgba(220,38,38,0.15))',
-                        color: 'var(--text-accent, #ef4444)',
-                        border: '1px solid var(--border-accent, rgba(220,38,38,0.3))'
-                      } : {
-                        color: 'var(--text-primary, #e4e4e7)',
-                        border: '1px solid transparent'
+                      className="flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-colors duration-150 text-left cursor-pointer"
+                      style={
+                        isActive
+                          ? {
+                              background: 'var(--accent-muted)',
+                              color: 'var(--text-primary)',
+                              border: '1px solid var(--border-accent)',
+                            }
+                          : {
+                              color: 'var(--text-primary)',
+                              border: '1px solid transparent',
+                            }
+                      }
+                      onMouseEnter={(e) => {
+                        if (!isActive) e.currentTarget.style.background = 'var(--bg-card-hover)';
                       }}
-                      onMouseEnter={e => {
-                        if (!isActive) {
-                          e.currentTarget.style.background = 'var(--bg-card-hover, rgba(255,255,255,0.06))';
-                        }
-                      }}
-                      onMouseLeave={e => {
-                        if (!isActive) {
-                          e.currentTarget.style.background = 'transparent';
-                        }
+                      onMouseLeave={(e) => {
+                        if (!isActive) e.currentTarget.style.background = 'transparent';
                       }}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-black text-sm text-amber-400">{c.symbol}</span>
-                        <span className="font-bold text-xs">{c.full}</span>
+                        <span className="font-mono font-semibold text-sm w-4 text-center" style={{ color: 'var(--gold)' }}>
+                          {c.symbol}
+                        </span>
+                        <span className="font-medium">{c.name}</span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-black opacity-50 tracking-wider">{c.label}</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          {c.code}
+                        </span>
                         {isActive && (
-                          <Check className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--text-accent, #ef4444)' }} />
+                          <Check className="w-3.5 h-3.5" strokeWidth={2} style={{ color: 'var(--text-accent)' }} />
                         )}
                       </div>
                     </button>
@@ -433,398 +469,465 @@ const Header = () => {
               </div>
             )}
           </div>
-          
-          {/* Профіль, Порівняння та Кошик */}
-          <div className="flex items-center gap-3 md:gap-4" style={{ color: 'var(--text-secondary)' }}>
 
-             {/* ПРОФІЛЬ */}
-             {isLoggedIn && user ? (
-                <div className="flex items-center gap-2">
-                  {/* 📱 Мобільна швидка кнопка тікета/профілю в шапці (коли є активний тікет) */}
-                  {activeTicketCount > 0 && activeFocusOrder && (
-                    <Link
-                      to={`/profile?tab=orders&order_id=${activeFocusOrder.id}`}
-                      className="sm:hidden relative flex items-center justify-center w-9 h-9 rounded-xl border transition-all"
-                      style={
-                        hasUnreadAdminMsg
-                          ? { background: 'rgba(245,158,11,0.2)', borderColor: 'rgba(245,158,11,0.6)', color: '#fbbf24' }
-                          : { background: 'rgba(59,130,246,0.18)', borderColor: 'rgba(59,130,246,0.5)', color: '#60a5fa' }
-                      }
+          <span className="hidden sm:block h-5 w-px mx-0.5" style={{ background: 'var(--border-default)' }} />
+
+          {/* User Actions: Profile, Compare, Cart */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {isLoggedIn && user ? (
+              <>
+                {/* Mobile active-ticket quick link */}
+                {activeTicketCount > 0 && activeFocusOrder && (
+                  <Link
+                    to={`/profile?tab=orders&order_id=${activeFocusOrder.id}`}
+                    className="sm:hidden relative flex items-center justify-center w-9 h-9 rounded-[10px] border transition-colors duration-150"
+                    style={
+                      hasUnreadAdminMsg
+                        ? {
+                            background: 'rgba(245, 158, 11, 0.14)',
+                            borderColor: 'rgba(245, 158, 11, 0.45)',
+                            color: 'var(--gold)',
+                          }
+                        : {
+                            background: 'var(--accent-muted)',
+                            borderColor: 'var(--border-accent)',
+                            color: 'var(--text-accent)',
+                          }
+                    }
+                    title={
+                      hasUnreadAdminMsg
+                        ? t('ticketAlert.newMessageTitle', { id: activeFocusOrder.id })
+                        : t('ticketAlert.openTicketTitle', { id: activeFocusOrder.id })
+                    }
+                  >
+                    <MessageCircle className="w-4 h-4" strokeWidth={1.75} />
+                    <span
+                      className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[10px] font-semibold flex items-center justify-center ${
+                        hasUnreadAdminMsg ? 'bg-rose-500 text-white' : 'bg-amber-500 text-zinc-950'
+                      }`}
+                    >
+                      {activeTicketCount}
+                    </span>
+                  </Link>
+                )}
+
+                {/* Desktop Profile & Balance Pill */}
+                <Link
+                  to={profileTarget}
+                  className="hidden sm:flex relative h-9 items-center gap-2.5 px-2.5 rounded-[10px] border transition-colors duration-150"
+                  style={{
+                    background: 'var(--gold-muted)',
+                    borderColor: 'rgba(245, 158, 11, 0.28)',
+                  }}
+                >
+                  {activeTicketCount > 0 && (
+                    <span
+                      className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[10px] font-semibold flex items-center justify-center border ${
+                        hasUnreadAdminMsg ? 'bg-rose-500 text-white' : 'bg-amber-500 text-zinc-950'
+                      }`}
+                      style={{ borderColor: 'var(--bg-base)' }}
                       title={
-                        hasUnreadAdminMsg
-                          ? t('ticketAlert.newMessageTitle', { id: activeFocusOrder.id })
-                          : t('ticketAlert.openTicketTitle', { id: activeFocusOrder.id })
+                        activeFocusOrder
+                          ? hasUnreadAdminMsg
+                            ? t('ticketAlert.newMessageTitle', { id: activeFocusOrder.id })
+                            : t('ticketAlert.openTicketTitle', { id: activeFocusOrder.id })
+                          : ''
                       }
                     >
-                      <MessageCircle className="w-4 h-4" />
-                      <span
-                        className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black text-white flex items-center justify-center shadow ${
-                          hasUnreadAdminMsg ? 'bg-rose-500 animate-pulse' : 'bg-amber-500 text-slate-950'
-                        }`}
-                      >
-                        {activeTicketCount}
-                      </span>
-                    </Link>
+                      {activeTicketCount}
+                    </span>
                   )}
 
-                  <Link
-                    to={hasUnreadAdminMsg && activeFocusOrder ? `/profile?tab=orders&order_id=${activeFocusOrder.id}` : "/profile"}
-                    className="hidden sm:flex relative items-center gap-2 px-3 py-1.5 rounded-xl transition-all group"
-                    style={{
-                      background: 'var(--gold-muted)',
-                      border: '1px solid rgba(245,158,11,0.3)',
-                    }}
-                  >
-                    {activeTicketCount > 0 && (
-                      <span
-                        className={`absolute -top-2 -right-2 min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-black flex items-center justify-center shadow-lg border border-slate-950 ${
-                          hasUnreadAdminMsg
-                            ? 'bg-rose-500 text-white animate-pulse'
-                            : 'bg-amber-500 text-slate-950'
-                        }`}
-                        title={
-                          activeFocusOrder
-                            ? (hasUnreadAdminMsg
-                                ? t('ticketAlert.newMessageTitle', { id: activeFocusOrder.id })
-                                : t('ticketAlert.openTicketTitle', { id: activeFocusOrder.id }))
-                            : ''
-                        }
-                      >
-                        {activeTicketCount}
-                      </span>
-                    )}
-                    <div className="flex flex-col items-end pr-2" style={{ borderRight: '1px solid rgba(245,158,11,0.2)' }}>
-                      <span className="text-[10px] font-bold uppercase" style={{ color: 'var(--gold)' }}>{user.username}</span>
-                      <div className="text-sm font-black flex items-center gap-1" style={{ color: 'var(--gold)' }}>
-                        {user.balance?.toFixed(2) || "0.00"} <span className="text-[9px] opacity-70">USDT</span>
-                      </div>
-                    </div>
-                    {user?.avatar ? (
-                      <img src={getImageUrl(user.avatar)} alt="" className="w-6 h-6 rounded-lg object-cover border border-amber-500/40" />
-                    ) : (
-                      <Coins className="w-5 h-5 group-hover:scale-110 transition-transform" style={{ color: 'var(--gold)' }} />
-                    )}
-                  </Link>
-                  <button
-                    onClick={handleLogout}
-                    className="hidden sm:flex items-center justify-center w-10 h-10 rounded-xl transition-all group"
-                    style={{
-                      background: 'var(--danger-muted)',
-                      border: '1px solid rgba(239,68,68,0.3)',
-                    }}
-                    title="Вийти"
-                  >
-                    <LogOut className="w-5 h-5 group-hover:scale-110 transition-transform drop-shadow-md" style={{ color: 'var(--danger)' }} />
-                  </button>
-                </div>
-             ) : (
-                <Link
-                  to="/profile"
-                  className="transition-colors flex flex-col items-center gap-1"
-                  style={{ color: 'var(--text-secondary)' }}
-                  onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'}
-                  onMouseLeave={e => e.currentTarget.style.color = 'var(--text-secondary)'}
-                >
-                    <User className="w-5 h-5 md:w-5 md:h-5" />
-                    <span className="text-[10px] hidden sm:block font-bold">{t('header.profile')}</span>
-                </Link>
-             )}
+                  <div className="flex flex-col items-end leading-none">
+                    <span
+                      className="text-[11px] font-medium max-w-[96px] truncate"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      {user.username}
+                    </span>
+                    <span
+                      className="text-xs font-mono font-semibold tabular-nums mt-0.5"
+                      style={{ color: 'var(--gold)' }}
+                    >
+                      {user.balance?.toFixed(2) || '0.00'} USDT
+                    </span>
+                  </div>
 
-              {/* 🔥 ІКОНКА ПОРІВНЯННЯ 🔥 */}
+                  {user?.avatar ? (
+                    <img
+                      src={getImageUrl(user.avatar)}
+                      alt={user.username}
+                      className="w-6 h-6 rounded-md object-cover border"
+                      style={{ borderColor: 'rgba(245, 158, 11, 0.35)' }}
+                    />
+                  ) : (
+                    <Coins className="w-4 h-4 flex-shrink-0" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                  )}
+                </Link>
+
+                {/* Desktop Logout */}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="hidden sm:flex items-center justify-center w-9 h-9 rounded-[10px] border transition-colors duration-150 cursor-pointer"
+                  style={{
+                    background: 'var(--danger-muted)',
+                    borderColor: 'rgba(239, 68, 68, 0.25)',
+                    color: 'var(--danger)',
+                  }}
+                  title={t('header.logout', 'Вийти')}
+                  aria-label={t('header.logout', 'Вийти')}
+                >
+                  <LogOut className="w-4 h-4" strokeWidth={1.75} />
+                </button>
+              </>
+            ) : (
               <Link
-                to="/compare"
-                className="transition-colors flex flex-col items-center gap-1 relative ml-1 sm:ml-0"
-                title="Порівняння акаунтів"
-                style={{ color: 'var(--gold)' }}
+                to="/profile"
+                className="h-9 px-2.5 rounded-[10px] border flex items-center justify-center gap-1.5 text-xs font-medium transition-colors duration-150"
+                style={{
+                  background: 'var(--bg-card)',
+                  borderColor: 'var(--border-default)',
+                  color: 'var(--text-primary)',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = 'var(--border-strong)';
+                  e.currentTarget.style.background = 'var(--bg-card-hover)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = 'var(--border-default)';
+                  e.currentTarget.style.background = 'var(--bg-card)';
+                }}
+                title={t('header.profile')}
               >
-                <Scale className="w-5 h-5 md:w-5 md:h-5" />
-                <span className="text-[10px] hidden sm:block font-bold">Порівняти</span>
-                {compareList?.length > 0 && (
-                  <span
-                    className="absolute -top-2 -right-2 text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center"
-                    style={{
-                      background: 'var(--gold)',
-                      color: '#0d1117',
-                      boxShadow: '0 0 10px var(--accent-glow)',
-                    }}
-                  >
-                      {compareList?.length}
-                  </span>
-                )}
+                <User className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--text-secondary)' }} />
+                <span className="hidden xl:inline">{t('header.profile')}</span>
               </Link>
-             
-             {/* КОШИК */}
+            )}
+
+            {/* Compare */}
+            <Link
+              to="/compare"
+              className="relative h-9 px-2.5 rounded-[10px] border flex items-center justify-center gap-1.5 text-xs font-medium transition-colors duration-150"
+              title={t('nav.compare', 'Порівняння акаунтів')}
+              style={{
+                background: 'var(--bg-card)',
+                borderColor: compareList?.length > 0 ? 'rgba(245, 158, 11, 0.35)' : 'var(--border-default)',
+                color: compareList?.length > 0 ? 'var(--gold)' : 'var(--text-secondary)',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = 'var(--border-strong)';
+                e.currentTarget.style.color = 'var(--gold)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor =
+                  compareList?.length > 0 ? 'rgba(245, 158, 11, 0.35)' : 'var(--border-default)';
+                e.currentTarget.style.color = compareList?.length > 0 ? 'var(--gold)' : 'var(--text-secondary)';
+              }}
+            >
+              <Scale className="w-4 h-4" strokeWidth={1.75} />
+              <span className="hidden xl:inline">{t('header.compare', 'Порівняти')}</span>
+              {compareList?.length > 0 && (
+                <span
+                  className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[10px] font-semibold flex items-center justify-center"
+                  style={{ background: 'var(--gold)', color: '#090d14' }}
+                >
+                  {compareList.length}
+                </span>
+              )}
+            </Link>
+
+            {/* Cart */}
             <Link
               to="/cart"
-              className="transition-colors flex flex-col items-center gap-1 relative ml-1 sm:ml-0"
-              style={{ color: 'var(--text-secondary)' }}
-              onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'}
-              onMouseLeave={e => e.currentTarget.style.color = 'var(--text-secondary)'}
+              className="relative h-9 px-2.5 rounded-[10px] border flex items-center justify-center gap-1.5 text-xs font-medium transition-colors duration-150"
+              title={t('header.cart')}
+              style={{
+                background: 'var(--bg-card)',
+                borderColor: cart?.length > 0 ? 'var(--border-accent)' : 'var(--border-default)',
+                color: 'var(--text-primary)',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = 'var(--border-strong)';
+                e.currentTarget.style.background = 'var(--bg-card-hover)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor =
+                  cart?.length > 0 ? 'var(--border-accent)' : 'var(--border-default)';
+                e.currentTarget.style.background = 'var(--bg-card)';
+              }}
             >
-               <ShoppingCart className="w-5 h-5 md:w-5 md:h-5" />
-                 <span className="text-[10px] hidden sm:block font-bold">{t('header.cart')}</span>
-                 {cart?.length > 0 && (
-                 <span
-                   className="absolute -top-2 -right-2 text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center text-white"
-                   style={{
-                     background: 'var(--accent)',
-                     boxShadow: '0 0 10px var(--accent-glow)',
-                   }}
-                 >
-                     {cart?.length}
-                  </span>
+              <ShoppingCart className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--text-secondary)' }} />
+              <span className="hidden xl:inline">{t('header.cart')}</span>
+              {cart?.length > 0 && (
+                <span
+                  className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[10px] font-semibold text-white flex items-center justify-center"
+                  style={{ background: 'var(--accent)' }}
+                >
+                  {cart.length}
+                </span>
               )}
             </Link>
           </div>
 
-          {/* Кнопка БУРГЕР (ТІЛЬКИ ДЛЯ МОБІЛОК) */}
+          {/* Mobile Burger */}
           <button
-            className="md:hidden ml-1 transition-colors"
-            style={{ color: 'var(--text-secondary)' }}
-            onClick={() => {
-              setIsMobileMenuOpen(!isMobileMenuOpen);
-              setIsThemeMenuOpen(false);
+            type="button"
+            className="md:hidden h-9 w-9 rounded-[10px] border flex items-center justify-center transition-colors duration-150 cursor-pointer"
+            style={{
+              background: 'var(--bg-card)',
+              borderColor: 'var(--border-default)',
+              color: 'var(--text-primary)',
             }}
+            onClick={() => {
+              setIsMobileMenuOpen((prev) => !prev);
+              setIsThemeMenuOpen(false);
+              setIsLangMenuOpen(false);
+              setIsCurrMenuOpen(false);
+            }}
+            aria-label="Toggle menu"
           >
-            {isMobileMenuOpen ? <X className="w-7 h-7" /> : <Menu className="w-7 h-7" />}
+            {isMobileMenuOpen ? <X className="w-5 h-5" strokeWidth={1.75} /> : <Menu className="w-5 h-5" strokeWidth={1.75} />}
           </button>
         </div>
       </div>
 
-      {/* ВИПАДАЮЧЕ МЕНЮ (ДЛЯ МОБІЛОК) */}
+      {/* Mobile Dropdown Menu */}
       {isMobileMenuOpen && (
         <div
-          className="md:hidden absolute top-20 left-0 w-full p-4 flex flex-col gap-4 shadow-xl z-40"
+          className="md:hidden absolute top-16 left-0 w-full px-4 py-4 flex flex-col gap-3 border-b z-40"
           style={{
             background: 'var(--bg-base)',
-            borderBottom: '1px solid var(--border-default)',
+            borderColor: 'var(--border-default)',
+            boxShadow: '0 20px 45px rgba(0, 0, 0, 0.55)',
           }}
         >
-          
-          {/* МОБІЛЬНИЙ БЛОК БАЛАНСУ (ЯКЩО ЗАЛОГІНЕНИЙ) */}
-          {isLoggedIn && user && (
-             <div
-               className="flex items-center justify-between p-4 rounded-2xl shadow-inner"
-               style={{
-                 background: 'var(--gold-muted)',
-                 border: '1px solid rgba(245,158,11,0.3)',
-               }}
-             >
-               <Link
-                 to={activeTicketCount > 0 && activeFocusOrder ? `/profile?tab=orders&order_id=${activeFocusOrder.id}` : "/profile"}
-                 onClick={closeMobileMenu}
-                 className="flex items-center gap-3 flex-1"
-               >
-                 <div
-                   className="relative w-10 h-10 rounded-full flex items-center justify-center"
-                   style={{ background: 'rgba(245,158,11,0.2)', border: '1px solid rgba(245,158,11,0.3)' }}
-                 >
-                   <Coins className="w-5 h-5" style={{ color: 'var(--gold)' }} />
-                   {activeTicketCount > 0 && (
-                     <span
-                       className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center ${
-                         hasUnreadAdminMsg ? 'bg-rose-500 text-white animate-pulse' : 'bg-amber-400 text-slate-950'
-                       }`}
-                     >
-                       {activeTicketCount}
-                     </span>
-                   )}
-                 </div>
-                 <div>
-                   <div className="text-xs font-bold uppercase" style={{ color: 'var(--gold)' }}>{user.username}</div>
-                   <div className="text-[10px] font-bold" style={{ color: hasUnreadAdminMsg ? '#fbbf24' : 'var(--text-secondary)' }}>
-                     {activeTicketCount > 0 && activeFocusOrder
-                       ? (hasUnreadAdminMsg
-                           ? `💬 #${activeFocusOrder.id}`
-                           : `🎫 #${activeFocusOrder.id}`)
-                       : t('header.profile', 'Профіль')}
-                   </div>
-                 </div>
-               </Link>
-               <div className="flex items-center gap-3">
-                 <div className="text-right">
-                   <div className="text-lg font-black" style={{ color: 'var(--gold)' }}>${user.balance?.toFixed(2) || "0.00"}</div>
-                 </div>
-                 <button
-                   onClick={handleLogout}
-                   className="flex items-center justify-center w-8 h-8 rounded-lg transition-all"
-                   style={{
-                     background: 'var(--danger-muted)',
-                     border: '1px solid rgba(239,68,68,0.3)',
-                   }}
-                   title="Вийти"
-                 >
-                   <LogOut className="w-4 h-4" style={{ color: 'var(--danger)' }} />
-                 </button>
-               </div>
-             </div>
-          )}
-          {/* ЯКЩО ГІСТЬ */}
-          {!isLoggedIn && (
-             <Link
-               to="/profile"
-               onClick={closeMobileMenu}
-               className="flex items-center gap-3 p-3 rounded-xl font-bold transition-all"
-               style={{
-                 color: 'var(--text-primary)',
-                 border: '1px solid var(--border-default)',
-                 background: 'var(--bg-card)',
-               }}
-             >
-               <User className="w-5 h-5" style={{ color: 'var(--accent)' }} />
-               <span>{t('nav.login', 'Увійти в кабінет')}</span>
-             </Link>
+          {/* Mobile Account Card */}
+          {isLoggedIn && user ? (
+            <div
+              className="flex items-center justify-between p-3.5 rounded-xl border"
+              style={{
+                background: 'var(--gold-muted)',
+                borderColor: 'rgba(245, 158, 11, 0.28)',
+              }}
+            >
+              <Link
+                to={activeTicketCount > 0 && activeFocusOrder ? `/profile?tab=orders&order_id=${activeFocusOrder.id}` : '/profile'}
+                onClick={closeMobileMenu}
+                className="flex items-center gap-3 flex-1 min-w-0"
+              >
+                <div
+                  className="relative w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 border"
+                  style={{ background: 'rgba(245, 158, 11, 0.14)', borderColor: 'rgba(245, 158, 11, 0.28)' }}
+                >
+                  <Coins className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                  {activeTicketCount > 0 && (
+                    <span
+                      className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[10px] font-semibold flex items-center justify-center ${
+                        hasUnreadAdminMsg ? 'bg-rose-500 text-white' : 'bg-amber-500 text-zinc-950'
+                      }`}
+                    >
+                      {activeTicketCount}
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                    {user.username}
+                  </div>
+                  <div
+                    className="text-xs font-medium flex items-center gap-1 mt-0.5"
+                    style={{ color: hasUnreadAdminMsg ? 'var(--gold)' : 'var(--text-secondary)' }}
+                  >
+                    {activeTicketCount > 0 && activeFocusOrder ? (
+                      <>
+                        {hasUnreadAdminMsg ? (
+                          <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        ) : (
+                          <Ticket className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        )}
+                        <span className="font-mono">#{activeFocusOrder.id}</span>
+                      </>
+                    ) : (
+                      <span>{t('header.profile', 'Профіль')}</span>
+                    )}
+                  </div>
+                </div>
+              </Link>
+              <div className="flex items-center gap-2.5 flex-shrink-0">
+                <div className="text-base font-mono font-semibold tabular-nums" style={{ color: 'var(--gold)' }}>
+                  ${user.balance?.toFixed(2) || '0.00'}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex items-center justify-center w-9 h-9 rounded-lg border transition-colors duration-150"
+                  style={{
+                    background: 'var(--danger-muted)',
+                    borderColor: 'rgba(239, 68, 68, 0.28)',
+                    color: 'var(--danger)',
+                  }}
+                  title={t('header.logout', 'Вийти')}
+                >
+                  <LogOut className="w-4 h-4" strokeWidth={1.75} />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <Link
+              to="/profile"
+              onClick={closeMobileMenu}
+              className="flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium border transition-colors duration-150"
+              style={{
+                color: 'var(--text-primary)',
+                borderColor: 'var(--border-default)',
+                background: 'var(--bg-card)',
+              }}
+            >
+              <User className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--text-accent)' }} />
+              <span>{t('nav.login', 'Увійти в кабінет')}</span>
+            </Link>
           )}
 
-          {/* 🔥 МОБІЛЬНА КНОПКА ПОРІВНЯННЯ 🔥 */}
+          {/* Mobile Nav Links */}
+          <nav className="flex flex-col divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+            {navLinks.map((item) => {
+              const active = isRouteActive(item.to, item.exact);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={closeMobileMenu}
+                  className="py-2.5 px-1 text-base flex items-center justify-between transition-colors duration-150"
+                  style={{
+                    color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    fontWeight: active ? 600 : 500,
+                    borderColor: 'var(--border-subtle)',
+                  }}
+                >
+                  <span>{item.label}</span>
+                  {active && <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--gold)' }} />}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Mobile Compare Button */}
           <Link
             to="/compare"
             onClick={closeMobileMenu}
-            className="flex items-center justify-between p-3 rounded-xl font-bold transition-all"
+            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors duration-150"
             style={{
-              background: 'var(--gold-muted)',
-              border: '1px solid rgba(245,158,11,0.35)',
+              background: 'var(--bg-card)',
+              borderColor: 'var(--border-default)',
               color: 'var(--gold)',
             }}
           >
-            <div className="flex items-center gap-3">
-              <Scale className="w-5 h-5" style={{ color: 'var(--gold)' }} />
+            <div className="flex items-center gap-2.5">
+              <Scale className="w-4 h-4" strokeWidth={1.75} />
               <span>{t('nav.compare', 'Порівняння акаунтів')}</span>
             </div>
             {compareList?.length > 0 && (
               <span
-                className="text-[10px] font-black px-2 py-0.5 rounded-full"
-                style={{ background: 'var(--gold)', color: '#0d1117' }}
+                className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md"
+                style={{ background: 'var(--gold)', color: '#090d14' }}
               >
                 {compareList.length}
               </span>
             )}
           </Link>
 
-          <Link
-            to="/"
-            onClick={closeMobileMenu}
-            className="text-lg font-bold p-2 transition-colors"
-            style={{ color: 'var(--text-primary)', borderBottom: '1px solid var(--border-default)' }}
-          >
-            {t('nav.home')}
-          </Link>
-          <Link
-            to="/resources"
-            onClick={closeMobileMenu}
-            className="text-lg font-bold p-2 transition-colors"
-            style={{ color: 'var(--text-primary)', borderBottom: '1px solid var(--border-default)' }}
-          >
-            {t('nav.resources')}
-          </Link>
-          <Link
-            to="/other-items"
-            onClick={closeMobileMenu}
-            className="text-lg font-bold p-2 transition-colors"
-            style={{ color: 'var(--text-primary)', borderBottom: '1px solid var(--border-default)' }}
-          >
-            {t('nav.otherItems')}
-          </Link>
-          <Link
-            to="/accounts"
-            onClick={closeMobileMenu}
-            className="text-lg font-bold p-2 transition-colors"
-            style={{ color: 'var(--text-primary)', borderBottom: '1px solid var(--border-default)' }}
-          >
-            {t('nav.accounts')}
-          </Link>
+          {/* Mobile Language & Currency */}
+          <div className="grid grid-cols-1 gap-2.5 pt-1 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-secondary)' }}>
+              <span className="font-medium flex items-center gap-2">
+                <Globe className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>{t('header.language', 'Мова')}</span>
+              </span>
+              <div className="flex gap-1.5">
+                {languages.map((l) => {
+                  const isActive = currentLang === l.code;
+                  return (
+                    <button
+                      key={l.code}
+                      type="button"
+                      onClick={() => {
+                        i18n.changeLanguage(l.code);
+                        localStorage.setItem('i18nextLng', l.code);
+                      }}
+                      className="h-8 px-2.5 rounded-lg font-mono text-xs font-medium border transition-colors duration-150"
+                      style={
+                        isActive
+                          ? {
+                              background: 'var(--accent-muted)',
+                              color: 'var(--text-primary)',
+                              borderColor: 'var(--border-accent)',
+                            }
+                          : {
+                              background: 'var(--bg-card)',
+                              color: 'var(--text-secondary)',
+                              borderColor: 'var(--border-default)',
+                            }
+                      }
+                    >
+                      {l.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-
-          {/* Мобільний вибір мови */}
-          <div
-            className="flex items-center justify-between p-2 text-sm"
-            style={{ borderBottom: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}
-          >
-            <span className="font-bold flex items-center gap-2">
-              <Globe className="w-4 h-4" style={{ color: 'var(--gold)' }} />
-              <span>{t('header.language', 'Мова')}</span>
-            </span>
-            <div className="flex gap-1.5">
-              {languages.map((l) => {
-                const isActive = currentLang === l.code;
-                return (
-                  <button
-                    key={l.code}
-                    onClick={() => {
-                      i18n.changeLanguage(l.code);
-                      localStorage.setItem('i18nextLng', l.code);
-                    }}
-                    className="px-3 py-1 rounded-lg text-xs font-bold transition-all border"
-                    style={isActive
-                      ? {
-                          background: 'var(--accent-muted, rgba(220,38,38,0.2))',
-                          color: 'var(--text-accent, #ef4444)',
-                          borderColor: 'var(--border-accent, rgba(220,38,38,0.4))'
-                        }
-                      : {
-                          background: 'var(--bg-card)',
-                          color: 'var(--text-secondary)',
-                          borderColor: 'var(--border-default)'
-                        }
-                    }
-                  >
-                    <span>{l.label}</span>
-                  </button>
-                );
-              })}
+            <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-secondary)' }}>
+              <span className="font-medium flex items-center gap-2">
+                <Coins className="w-3.5 h-3.5" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                <span>{t('nav.currency', 'Валюта')}</span>
+              </span>
+              <div className="flex gap-1.5">
+                {currencies.map((c) => {
+                  const isActive = currency === c.code;
+                  return (
+                    <button
+                      key={c.code}
+                      type="button"
+                      onClick={() => setCurrency(c.code)}
+                      className="h-8 px-2.5 rounded-lg font-mono text-xs font-medium border transition-colors duration-150 flex items-center gap-1"
+                      style={
+                        isActive
+                          ? {
+                              background: 'var(--accent-muted)',
+                              color: 'var(--text-primary)',
+                              borderColor: 'var(--border-accent)',
+                            }
+                          : {
+                              background: 'var(--bg-card)',
+                              color: 'var(--text-secondary)',
+                              borderColor: 'var(--border-default)',
+                            }
+                      }
+                    >
+                      <span style={{ color: 'var(--gold)' }}>{c.symbol}</span>
+                      <span>{c.code}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          {/* Мобільний вибір валюти ($ Дол / ₴ Грн) */}
-          <div
-            className="flex items-center justify-between p-2 text-sm"
-            style={{ borderBottom: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}
-          >
-            <span className="font-bold flex items-center gap-2">
-              <Coins className="w-4 h-4" style={{ color: 'var(--gold)' }} />
-              <span>{t('nav.currency', 'Валюта')}</span>
-            </span>
-            <div className="flex gap-1.5">
-              {[
-                { code: 'USD', symbol: '$', label: 'Дол' },
-                { code: 'UAH', symbol: '₴', label: 'Грн' }
-              ].map((c) => {
-                const isActive = currency === c.code;
-                return (
-                  <button
-                    key={c.code}
-                    onClick={() => setCurrency(c.code)}
-                    className="px-3 py-1 rounded-lg text-xs font-bold transition-all border flex items-center gap-1"
-                    style={isActive
-                      ? {
-                          background: 'var(--accent-muted, rgba(220,38,38,0.2))',
-                          color: 'var(--text-accent, #ef4444)',
-                          borderColor: 'var(--border-accent, rgba(220,38,38,0.4))'
-                        }
-                      : {
-                          background: 'var(--bg-card)',
-                          color: 'var(--text-secondary)',
-                          borderColor: 'var(--border-default)'
-                        }
-                    }
-                  >
-                    <span className="font-mono font-black text-amber-400">{c.symbol}</span>
-                    <span>{c.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <form className="relative w-full mt-2" onSubmit={handleSearch}>
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--text-secondary)' }} />
+          {/* Mobile Search */}
+          <form className="relative w-full" onSubmit={handleSearch}>
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
+              strokeWidth={1.75}
+              style={{ color: 'var(--text-muted)' }}
+            />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={handleSearchKeyDown}
               placeholder={t('header.search')}
-              className="lords-input w-full pl-10 pr-4 py-3 text-sm rounded-xl"
+              className="lords-input w-full h-10 pl-9 pr-3 text-sm"
             />
           </form>
         </div>

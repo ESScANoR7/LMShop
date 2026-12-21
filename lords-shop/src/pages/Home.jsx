@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Zap, ShieldCheck, Clock, Crown, PackageOpen, ArrowRight } from 'lucide-react';
+import { Zap, ShieldCheck, Clock, Crown, PackageOpen, ArrowRight, ArrowUpRight, Flame } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { apiGet } from '../config/apiClient';
 import { PriceDisplay } from '../context/CurrencyContext';
@@ -9,12 +9,10 @@ import { API_ENDPOINTS, getFullUrl, getImageUrl } from '../config/api';
 const Home = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [featuredAccounts, setFeaturedAccounts] = useState([]);
+  const [activeAccounts, setActiveAccounts] = useState([]);
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
 
-  // ==========================================
-  // 🕵️ ПАСХАЛКА — 7 КЛІКІВ НА "Lord"
-  // ==========================================
+  // Easter egg — 7 clicks on "Lord"
   const [eggClicks, setEggClicks] = useState(0);
   const handleLordClick = () => {
     const next = eggClicks + 1;
@@ -26,19 +24,18 @@ const Home = () => {
     clearTimeout(window._lordEggTimer);
     window._lordEggTimer = setTimeout(() => setEggClicks(0), 1500);
   };
-  // ==========================================
 
   useEffect(() => {
     const loadAccounts = async () => {
       try {
         const data = await apiGet(getFullUrl(API_ENDPOINTS.ACCOUNTS));
         if (Array.isArray(data)) {
-          const active = data.filter(acc => acc.status === 'active');
+          const active = data.filter((acc) => acc.status === 'active');
           const sorted = [...active].sort((a, b) => Number(b.id) - Number(a.id));
-          setFeaturedAccounts(sorted.slice(0, 3));
+          setActiveAccounts(sorted.slice(0, 4));
         }
       } catch (err) {
-        console.error("Помилка завантаження акаунтів на головній:", err);
+        console.error('Помилка завантаження акаунтів на головній:', err);
       } finally {
         setIsLoadingAccounts(false);
       }
@@ -46,223 +43,449 @@ const Home = () => {
     loadAccounts();
   }, []);
 
-  return (
-    <div
-      className="relative min-h-screen overflow-hidden rounded-3xl -mx-4 px-4 sm:mx-0 sm:px-0"
-      style={{ background: 'var(--bg-base)' }}
-    >
-      {/* Декоративна сітка на фоні */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]" />
+  const spotlightAccount = activeAccounts[0] || null;
+  const gridAccounts = activeAccounts.length >= 4 ? activeAccounts.slice(1, 4) : activeAccounts.slice(0, 3);
+  const spotlightImg =
+    spotlightAccount?.images && spotlightAccount.images.length > 0
+      ? getImageUrl(spotlightAccount.images[0])
+      : null;
 
-      {/* Світіння зверху — колір залежить від теми */}
+  const trustItems = [
+    {
+      icon: Zap,
+      title: t('home.trust.title1'),
+      desc: t('home.trust.desc1'),
+    },
+    {
+      icon: ShieldCheck,
+      title: t('home.trust.title2'),
+      desc: t('home.trust.desc2'),
+    },
+    {
+      icon: Clock,
+      title: t('home.trust.title3'),
+      desc: t('home.trust.desc3'),
+    },
+  ];
+
+  return (
+    <div className="relative pb-16">
+      {/* Restrained warm flame ambient wash anchored cleanly at top */}
       <div
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-3xl h-[400px] blur-[120px] rounded-full pointer-events-none"
-        style={{ background: 'var(--accent-glow)' }}
+        aria-hidden="true"
+        className="hero-flame-wash pointer-events-none fixed inset-x-0 top-16 h-[460px] z-0"
       />
 
-      <div className="relative z-10 flex flex-col gap-16 pb-20 pt-12">
-
+      <div className="relative z-10 flex flex-col gap-16 sm:gap-20">
         {/* ========================================== */}
-        {/* 1. ГОЛОВНИЙ БАНЕР (HERO) */}
+        {/* 1. ASYMMETRIC HERO + LIVE SPOTLIGHT        */}
         {/* ========================================== */}
-        <section className="flex flex-col items-center text-center px-4 animate-in fade-in slide-in-from-bottom-8 duration-700">
+        <section className="pt-4 sm:pt-8 lg:pt-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            {/* Left: Brand Headline & Primary Actions */}
+            <div className="lg:col-span-7 flex flex-col items-start">
+              <div
+                className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium mb-5"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                <Flame className="w-3.5 h-3.5" strokeWidth={1.85} style={{ color: 'var(--gold)' }} />
+                <span>{t('home.hero.eyebrow', 'Lords Mobile • Telegram-підтримка 24/7')}</span>
+              </div>
 
-          <h1
-            className="text-4xl sm:text-6xl md:text-7xl font-black mb-6 tracking-tighter leading-tight drop-shadow-2xl"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            {/* "Lord" — пасхалка 7 кліків */}
-            <span
-              onClick={handleLordClick}
-              className="cursor-pointer select-none transition-opacity hover:opacity-80"
-              style={{ color: 'var(--text-accent)' }}
-              title={eggClicks > 0 ? `🔓 ${eggClicks}/7` : undefined}
-            >
-              Lord
-            </span>
-            {/* "Treasury" — просто текст */}
-            <span style={{ color: 'var(--text-primary)' }}>
-              Treasury
-            </span>
-          </h1>
+              <h1
+                className="text-4xl sm:text-5xl lg:text-[56px] font-bold tracking-[-0.03em] leading-[1.06] mb-5"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                <span
+                  onClick={handleLordClick}
+                  className="cursor-pointer select-none transition-opacity duration-150 hover:opacity-85"
+                  style={{ color: 'var(--gold)' }}
+                  title={eggClicks > 0 ? `${eggClicks}/7` : undefined}
+                >
+                  Lord
+                </span>
+                <span>Treasury</span>
+              </h1>
 
-          <p
-            className="text-base sm:text-lg md:text-xl max-w-2xl mb-8 font-medium"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            {t('home.hero.subtitle', 'Купуй ресурси, сапфіри та топові акаунти за найкращими цінами. Швидка доставка та гарантія безпеки 24/7.')}
-          </p>
+              <p
+                className="text-base sm:text-lg leading-relaxed max-w-xl mb-8"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                {t(
+                  'home.hero.subtitle',
+                  'Ресурси, сапфіри та перевірені акаунти за чесними цінами. Швидка видача та пряма підтримка в Telegram.'
+                )}
+              </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 w-full sm:w-auto">
-            {/* Головна кнопка — акцент */}
-            <Link
-              to="/accounts"
-              className="w-full sm:w-auto px-8 py-4 text-white font-black text-base sm:text-lg rounded-2xl transition-all hover:-translate-y-1 flex items-center justify-center gap-2 border"
-              style={{
-                background: 'var(--accent)',
-                borderColor: 'var(--border-accent)',
-                boxShadow: '0 0 30px var(--accent-glow)',
-              }}
-              onMouseEnter={e => e.currentTarget.style.background = 'var(--accent-hover)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'var(--accent)'}
-            >
-              <Crown className="w-5 h-5" style={{ color: 'var(--gold)' }} />
-              {t('home.hero.btnAccounts')}
-            </Link>
-            {/* Вторинна кнопка */}
-            <Link
-              to="/resources"
-              className="w-full sm:w-auto px-8 py-4 backdrop-blur-md font-black text-base sm:text-lg rounded-2xl transition-all hover:-translate-y-1 border flex items-center justify-center shadow-lg"
-              style={{
-                background: 'var(--bg-card)',
-                color: 'var(--gold)',
-                borderColor: 'var(--border-default)',
-              }}
-              onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--border-accent)'}
-              onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-default)'}
-            >
-              <PackageOpen className="w-5 h-5 mr-2" />
-              {t('home.hero.btnResources')}
-            </Link>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+                <Link
+                  to="/accounts"
+                  className="h-12 px-6 rounded-xl text-[15px] font-semibold text-white inline-flex items-center justify-center gap-2 border transition-colors duration-150"
+                  style={{
+                    background: 'var(--accent)',
+                    borderColor: 'var(--border-accent)',
+                    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 12px 28px -12px var(--flame-shadow)',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-hover)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--accent)')}
+                >
+                  <Crown className="w-[18px] h-[18px]" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                  <span>{t('home.hero.btnAccounts')}</span>
+                </Link>
+
+                <Link
+                  to="/resources"
+                  className="h-12 px-6 rounded-xl text-[15px] font-semibold inline-flex items-center justify-center gap-2 border transition-colors duration-150"
+                  style={{
+                    background: 'var(--bg-card)',
+                    color: 'var(--text-primary)',
+                    borderColor: 'var(--border-default)',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = 'var(--border-strong)';
+                    e.currentTarget.style.background = 'var(--bg-card-hover)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = 'var(--border-default)';
+                    e.currentTarget.style.background = 'var(--bg-card)';
+                  }}
+                >
+                  <PackageOpen className="w-[18px] h-[18px]" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                  <span>{t('home.hero.btnResources')}</span>
+                </Link>
+              </div>
+
+              {/* Quiet secondary navigation links */}
+              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                <Link
+                  to="/other-items"
+                  className="inline-flex items-center gap-1 transition-colors duration-150"
+                  style={{ color: 'var(--text-secondary)' }}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
+                >
+                  <span>{t('home.hero.quickOther', 'Інші товари та буст')}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                </Link>
+                <Link
+                  to="/guarantees"
+                  className="inline-flex items-center gap-1 transition-colors duration-150"
+                  style={{ color: 'var(--text-secondary)' }}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
+                >
+                  <span>{t('home.hero.quickGuarantees', 'Гарантії безпеки')}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                </Link>
+              </div>
+            </div>
+
+            {/* Right: Live Treasury Spotlight Card */}
+            <div className="lg:col-span-5">
+              {isLoadingAccounts ? (
+                <div
+                  className="rounded-2xl border overflow-hidden"
+                  style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+                >
+                  <div className="aspect-[16/10]" style={{ background: 'var(--bg-card-hover)' }} />
+                  <div className="p-5 space-y-3">
+                    <div className="h-5 w-2/3 rounded-md" style={{ background: 'var(--bg-card-hover)' }} />
+                    <div className="h-4 w-full rounded-md" style={{ background: 'var(--bg-card-hover)' }} />
+                    <div className="pt-3 flex items-center justify-between border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <div className="h-6 w-24 rounded-md" style={{ background: 'var(--bg-card-hover)' }} />
+                      <div className="h-9 w-28 rounded-lg" style={{ background: 'var(--bg-card-hover)' }} />
+                    </div>
+                  </div>
+                </div>
+              ) : spotlightAccount ? (
+                <article
+                  className="group relative rounded-2xl border overflow-hidden transition-colors duration-150"
+                  style={{
+                    background: 'var(--bg-card)',
+                    borderColor: 'var(--border-default)',
+                    boxShadow: '0 20px 50px -24px rgba(0, 0, 0, 0.7)',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--border-strong)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--border-default)')}
+                >
+                  {/* Delicate warm flame top edge */}
+                  <div aria-hidden="true" className="flame-top-edge absolute top-0 inset-x-0 h-[1px] z-20" />
+
+                  <Link
+                    to={`/accounts/${spotlightAccount.id}`}
+                    className="block relative aspect-[16/10] overflow-hidden"
+                    style={{ background: 'var(--bg-input)' }}
+                  >
+                    {spotlightImg ? (
+                      <img
+                        src={spotlightImg}
+                        alt={spotlightAccount.title}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Crown className="w-10 h-10" strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
+                      </div>
+                    )}
+
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                      <span
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium backdrop-blur-md border"
+                        style={{
+                          background: 'rgba(9, 13, 20, 0.78)',
+                          borderColor: 'rgba(245, 158, 11, 0.35)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                        <span>{t('home.latestAccount.badge', 'Нове надходження')}</span>
+                      </span>
+
+                      <span
+                        className="px-2.5 py-1 rounded-lg font-mono text-xs font-medium backdrop-blur-md border"
+                        style={{
+                          background: 'rgba(9, 13, 20, 0.78)',
+                          borderColor: 'rgba(255, 255, 255, 0.14)',
+                          color: 'var(--gold)',
+                        }}
+                      >
+                        #{spotlightAccount.id}
+                      </span>
+                    </div>
+                  </Link>
+
+                  <div className="p-5">
+                    <Link to={`/accounts/${spotlightAccount.id}`}>
+                      <h2
+                        className="text-base font-semibold line-clamp-1 mb-1.5 transition-colors duration-150"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {spotlightAccount.title}
+                      </h2>
+                    </Link>
+
+                    <p className="text-sm line-clamp-2 mb-4 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      {spotlightAccount.shortDesc || spotlightAccount.description}
+                    </p>
+
+                    {spotlightAccount.tags && spotlightAccount.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 mb-4">
+                        {spotlightAccount.tags.slice(0, 3).map(
+                          (tag) =>
+                            tag &&
+                            tag.trim() && (
+                              <span
+                                key={tag}
+                                className="text-xs font-medium px-2 py-0.5 rounded-md border"
+                                style={{
+                                  background: 'var(--bg-base)',
+                                  borderColor: 'var(--border-default)',
+                                  color: 'var(--text-secondary)',
+                                }}
+                              >
+                                {tag.trim()}
+                              </span>
+                            )
+                        )}
+                      </div>
+                    )}
+
+                    <div
+                      className="flex items-center justify-between pt-4 border-t gap-3"
+                      style={{ borderColor: 'var(--border-subtle)' }}
+                    >
+                      <PriceDisplay price={spotlightAccount.price} size="md" />
+                      <Link
+                        to={`/accounts/${spotlightAccount.id}`}
+                        className="h-9 px-3.5 rounded-lg text-sm font-medium text-white inline-flex items-center gap-1.5 transition-colors duration-150"
+                        style={{ background: 'var(--accent)' }}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-hover)')}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--accent)')}
+                      >
+                        <span>{t('home.latestAccount.viewBtn', 'Переглянути акаунт')}</span>
+                        <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              ) : (
+                <div
+                  className="relative rounded-2xl border p-6 overflow-hidden"
+                  style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+                >
+                  <div aria-hidden="true" className="flame-top-edge absolute top-0 inset-x-0 h-[1px]" />
+                  <h2 className="text-base font-semibold mb-1.5" style={{ color: 'var(--text-primary)' }}>
+                    {t('home.latestAccount.emptyTitle', 'Каталог акаунтів оновлюється')}
+                  </h2>
+                  <p className="text-sm leading-relaxed mb-5" style={{ color: 'var(--text-secondary)' }}>
+                    {t('home.latestAccount.emptyDesc', 'Нові пропозиції перевіряються гарантом та додаються щоденно.')}
+                  </p>
+                  <Link
+                    to="/resources"
+                    className="h-9 px-4 rounded-lg text-sm font-medium text-white inline-flex items-center gap-1.5 transition-colors duration-150"
+                    style={{ background: 'var(--accent)' }}
+                  >
+                    <span>{t('home.hero.btnResources')}</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         </section>
 
         {/* ========================================== */}
-        {/* 2. ВІТРИНА АКАУНТІВ (ГАРЯЧІ АКАУНТИ) */}
+        {/* 2. FEATURED ACCOUNTS CATALOG               */}
         {/* ========================================== */}
-        <section className="container mx-auto px-4 max-w-6xl">
+        <section>
           <div
-            className="flex items-center justify-between mb-8 pb-4 border-b"
-            style={{ borderColor: 'var(--border-default)' }}
+            className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6 pb-4 border-b"
+            style={{ borderColor: 'var(--border-subtle)' }}
           >
-            <div className="flex items-center gap-3">
-              <div
-                className="p-2 rounded-xl"
-                style={{
-                  background: 'var(--accent-muted)',
-                  border: '1px solid var(--border-accent)',
-                  color: 'var(--gold)',
-                }}
+            <div>
+              <h2
+                className="text-2xl sm:text-[28px] font-semibold tracking-[-0.02em]"
+                style={{ color: 'var(--text-primary)' }}
               >
-                <Crown className="w-6 h-6" />
-              </div>
-              <div>
-                <h2 className="text-2xl sm:text-3xl font-black" style={{ color: 'var(--text-primary)' }}>
-                  {t('home.hotAccounts.title', 'Гарячі Акаунти')}
-                </h2>
-                <p className="text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  {t('home.hotAccounts.subtitle', 'Топ пропозиції, готові до передачі прямо зараз')}
-                </p>
-              </div>
+                {t('home.hotAccounts.title', 'Актуальні акаунти')}
+              </h2>
+              <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
+                {t('home.hotAccounts.subtitle', 'Свіжі пропозиції, готові до передачі прямо зараз')}
+              </p>
             </div>
             <Link
               to="/accounts"
-              className="flex items-center gap-1.5 font-bold text-xs sm:text-sm transition-colors hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-medium transition-colors duration-150 self-start sm:self-auto"
               style={{ color: 'var(--gold)' }}
+              onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.82')}
+              onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
             >
-              {t('home.hotAccounts.allBtn', 'Всі акаунти')} <ArrowRight className="w-4 h-4" />
+              <span>{t('home.hotAccounts.allBtn', 'Всі акаунти')}</span>
+              <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
             </Link>
           </div>
 
           {isLoadingAccounts ? (
-            <div className="text-center py-16 animate-pulse font-bold" style={{ color: 'var(--text-secondary)' }}>
-              {t('home.hotAccounts.loading', 'Завантаження товарів...')}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[0, 1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  className="rounded-2xl border overflow-hidden"
+                  style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+                >
+                  <div className="aspect-video" style={{ background: 'var(--bg-card-hover)' }} />
+                  <div className="p-5 space-y-3">
+                    <div className="h-5 w-3/4 rounded-md" style={{ background: 'var(--bg-card-hover)' }} />
+                    <div className="h-4 w-full rounded-md" style={{ background: 'var(--bg-card-hover)' }} />
+                  </div>
+                </div>
+              ))}
             </div>
-          ) : featuredAccounts.length === 0 ? (
+          ) : gridAccounts.length === 0 ? (
             <div
-              className="text-center py-12 rounded-3xl p-6 border shadow-lg"
+              className="text-center py-12 px-6 rounded-2xl border"
               style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
             >
-              <p className="font-bold mb-4" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-sm font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>
                 {t('home.hotAccounts.empty', 'Наразі всі акаунти розпродані або оновлюються.')}
               </p>
               <Link
                 to="/resources"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm text-white shadow-md transition-transform hover:-translate-y-0.5"
+                className="h-10 inline-flex items-center gap-2 px-4 rounded-xl text-sm font-medium text-white transition-colors duration-150"
                 style={{ background: 'var(--accent)' }}
               >
-                {t('home.hero.btnResources', 'Купити ресурси')} <ArrowRight className="w-4 h-4" />
+                <span>{t('home.hero.btnResources', 'Купити ресурси')}</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
               </Link>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {featuredAccounts.map(acc => {
+              {gridAccounts.map((acc) => {
                 const firstImg = acc.images && acc.images.length > 0 ? getImageUrl(acc.images[0]) : null;
 
                 return (
-                  <div
+                  <article
                     key={acc.id}
-                    className="group relative backdrop-blur-md rounded-3xl overflow-hidden transition-all flex flex-col shadow-xl hover:-translate-y-1 border"
+                    className="group rounded-2xl overflow-hidden flex flex-col border transition-colors duration-150"
                     style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
-                    onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(245,158,11,0.4)'}
-                    onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-default)'}
+                    onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--border-strong)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--border-default)')}
                   >
-                    {/* Фото */}
-                    <div
+                    <Link
+                      to={`/accounts/${acc.id}`}
                       className="relative aspect-video overflow-hidden flex items-center justify-center"
-                      style={{ background: 'var(--bg-base)' }}
+                      style={{ background: 'var(--bg-input)' }}
                     >
                       {firstImg ? (
-                        <img src={firstImg} alt={acc.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                        <img
+                          src={firstImg}
+                          alt={acc.title}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
                       ) : (
-                        <Crown className="w-12 h-12" style={{ color: 'var(--border-default)' }} />
+                        <Crown className="w-10 h-10" strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
                       )}
-                      <div className="absolute top-3 left-3">
-                        <span
-                          className="px-3 py-1 text-xs font-black rounded-full shadow-lg backdrop-blur-md border"
-                          style={{
-                            background: 'rgba(0,0,0,0.75)',
-                            borderColor: 'var(--border-default)',
-                            color: 'var(--gold)',
-                          }}
-                        >
-                          ID: #{acc.id}
-                        </span>
-                      </div>
-                    </div>
+                      <span
+                        className="absolute top-3 left-3 px-2.5 py-0.5 rounded-lg font-mono text-xs font-medium backdrop-blur-md border"
+                        style={{
+                          background: 'rgba(9, 13, 20, 0.78)',
+                          borderColor: 'rgba(255, 255, 255, 0.14)',
+                          color: 'var(--gold)',
+                        }}
+                      >
+                        #{acc.id}
+                      </span>
+                    </Link>
 
-                    {/* Опис */}
                     <div className="p-5 flex flex-col flex-1">
-                      <h3 className="text-lg font-black mb-2 line-clamp-1" style={{ color: 'var(--text-primary)' }}>{acc.title}</h3>
-                      <p className="text-xs mb-4 line-clamp-2" style={{ color: 'var(--text-secondary)' }}>{acc.shortDesc || acc.description}</p>
+                      <Link to={`/accounts/${acc.id}`}>
+                        <h3 className="text-base font-semibold mb-1.5 line-clamp-1" style={{ color: 'var(--text-primary)' }}>
+                          {acc.title}
+                        </h3>
+                      </Link>
+                      <p className="text-sm mb-4 line-clamp-2 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                        {acc.shortDesc || acc.description}
+                      </p>
 
                       {acc.tags && acc.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 mb-5 mt-auto">
-                          {acc.tags.slice(0, 3).map(tag => tag && tag.trim() && (
-                            <span
-                              key={tag}
-                              className="text-[10px] font-bold px-2 py-1 rounded-md border"
-                              style={{
-                                background: 'var(--bg-base)',
-                                borderColor: 'var(--border-default)',
-                                color: 'var(--gold)',
-                              }}
-                            >
-                              #{tag.trim()}
-                            </span>
-                          ))}
+                        <div className="flex flex-wrap gap-1.5 mb-4 mt-auto">
+                          {acc.tags.slice(0, 3).map(
+                            (tag) =>
+                              tag &&
+                              tag.trim() && (
+                                <span
+                                  key={tag}
+                                  className="text-xs font-medium px-2 py-0.5 rounded-md border"
+                                  style={{
+                                    background: 'var(--bg-base)',
+                                    borderColor: 'var(--border-default)',
+                                    color: 'var(--text-secondary)',
+                                  }}
+                                >
+                                  {tag.trim()}
+                                </span>
+                              )
+                          )}
                         </div>
                       )}
 
                       <div
-                        className="flex items-center justify-between pt-4 border-t gap-2"
-                        style={{ borderColor: 'var(--border-default)' }}
+                        className="flex items-center justify-between pt-4 mt-auto border-t gap-3"
+                        style={{ borderColor: 'var(--border-subtle)' }}
                       >
-                        <div>
-                          <PriceDisplay price={acc.price} size="md" />
-                        </div>
+                        <PriceDisplay price={acc.price} size="md" />
                         <Link
                           to={`/accounts/${acc.id}`}
-                          className="px-4 py-2 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-lg transition-all hover:scale-105"
+                          className="h-9 px-3.5 rounded-lg text-sm font-medium text-white inline-flex items-center transition-colors duration-150"
                           style={{ background: 'var(--accent)' }}
-                          onMouseEnter={e => e.currentTarget.style.background = 'var(--accent-hover)'}
-                          onMouseLeave={e => e.currentTarget.style.background = 'var(--accent)'}
+                          onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-hover)')}
+                          onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--accent)')}
                         >
                           {t('home.hotAccounts.details', 'Детальніше')}
                         </Link>
                       </div>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -270,77 +493,44 @@ const Home = () => {
         </section>
 
         {/* ========================================== */}
-        {/* 3. БЛОК ДОВІРИ */}
+        {/* 3. TRUST & GUARANTEES STRIP                */}
         {/* ========================================== */}
-        <section className="container mx-auto px-4 max-w-6xl">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-            {/* Картка 1: Миттєва видача */}
-            <div
-              className="p-8 backdrop-blur-md rounded-3xl flex flex-col items-center text-center shadow-xl relative overflow-hidden border"
-              style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
-            >
-              <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full blur-[50px] pointer-events-none" style={{ background: 'var(--accent-glow)' }} />
-              <div className="absolute -bottom-10 -left-10 w-40 h-40 rounded-full blur-[50px] pointer-events-none" style={{ background: 'rgba(245,158,11,0.15)' }} />
-              <div
-                className="w-16 h-16 rounded-2xl flex items-center justify-center mb-6 relative z-10 border"
-                style={{
-                  background: 'var(--accent-muted)',
-                  borderColor: 'var(--border-accent)',
-                  color: 'var(--gold)',
-                }}
-              >
-                <Zap className="w-8 h-8 drop-shadow-md" />
-              </div>
-              <h3 className="text-2xl font-bold mb-3 relative z-10" style={{ color: 'var(--text-primary)' }}>{t('home.trust.title1')}</h3>
-              <p className="text-sm leading-relaxed relative z-10" style={{ color: 'var(--text-secondary)' }}>{t('home.trust.desc1')}</p>
-            </div>
-
-            {/* Картка 2: 100% Безпека */}
-            <div
-              className="p-8 backdrop-blur-md rounded-3xl flex flex-col items-center text-center shadow-xl relative overflow-hidden border"
-              style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
-            >
-              <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full blur-[50px] pointer-events-none" style={{ background: 'rgba(245,158,11,0.15)' }} />
-              <div className="absolute -bottom-10 -left-10 w-40 h-40 rounded-full blur-[50px] pointer-events-none" style={{ background: 'var(--accent-glow)' }} />
-              <div
-                className="w-16 h-16 rounded-2xl flex items-center justify-center mb-6 relative z-10 border"
-                style={{
-                  background: 'rgba(245,158,11,0.1)',
-                  borderColor: 'rgba(245,158,11,0.3)',
-                  color: 'var(--gold)',
-                }}
-              >
-                <ShieldCheck className="w-8 h-8 drop-shadow-md" />
-              </div>
-              <h3 className="text-2xl font-bold mb-3 relative z-10" style={{ color: 'var(--text-primary)' }}>{t('home.trust.title2')}</h3>
-              <p className="text-sm leading-relaxed relative z-10" style={{ color: 'var(--text-secondary)' }}>{t('home.trust.desc2')}</p>
-            </div>
-
-            {/* Картка 3: Підтримка */}
-            <div
-              className="p-8 backdrop-blur-md rounded-3xl flex flex-col items-center text-center shadow-xl relative overflow-hidden border"
-              style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
-            >
-              <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full blur-[50px] pointer-events-none" style={{ background: 'var(--accent-glow)' }} />
-              <div className="absolute -bottom-10 -left-10 w-40 h-40 rounded-full blur-[50px] pointer-events-none" style={{ background: 'rgba(245,158,11,0.15)' }} />
-              <div
-                className="w-16 h-16 rounded-2xl flex items-center justify-center mb-6 relative z-10 border"
-                style={{
-                  background: 'var(--accent-muted)',
-                  borderColor: 'var(--border-accent)',
-                  color: 'var(--gold)',
-                }}
-              >
-                <Clock className="w-8 h-8 drop-shadow-md" />
-              </div>
-              <h3 className="text-2xl font-bold mb-3 relative z-10" style={{ color: 'var(--text-primary)' }}>{t('home.trust.title3')}</h3>
-              <p className="text-sm leading-relaxed relative z-10" style={{ color: 'var(--text-secondary)' }}>{t('home.trust.desc3')}</p>
-            </div>
-
+        <section>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {trustItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="relative rounded-2xl p-6 border transition-colors duration-150 overflow-hidden"
+                  style={{
+                    background: 'var(--bg-card)',
+                    borderColor: 'var(--border-default)',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--border-strong)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--border-default)')}
+                >
+                  <div
+                    className="w-10 h-10 rounded-[10px] flex items-center justify-center mb-4 border"
+                    style={{
+                      background: 'var(--gold-muted)',
+                      borderColor: 'rgba(245, 158, 11, 0.25)',
+                      color: 'var(--gold)',
+                    }}
+                  >
+                    <Icon className="w-[18px] h-[18px]" strokeWidth={1.75} />
+                  </div>
+                  <h3 className="text-base font-semibold mb-1.5" style={{ color: 'var(--text-primary)' }}>
+                    {item.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    {item.desc}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </section>
-
       </div>
     </div>
   );

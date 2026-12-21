@@ -75,17 +75,19 @@ function App() {
                       position="bottom-right"
                       toastOptions={{
                         style: {
-                          background: '#1e293b',
-                          color: '#fff',
-                          border: '1px solid #334155',
+                          background: 'var(--bg-elevated)',
+                          color: 'var(--text-primary)',
+                          border: '1px solid var(--border-default)',
+                          borderRadius: '12px',
+                          fontSize: '0.875rem',
                         },
                         success: {
-                          iconTheme: { primary: '#10b981', secondary: '#fff' },
+                          iconTheme: { primary: '#10b981', secondary: '#090d14' },
                         },
                       }}
                     />
                     
-                    <main className="container mx-auto px-4 pt-6 flex-1">
+                    <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-6 flex-1">
                       <Suspense fallback={<PageFallback />}>
                         <Routes>
                           {/* Відкриті маршрути */}
