@@ -59,7 +59,7 @@ export const CurrencyProvider = ({ children }) => {
         minimumFractionDigits: uah % 1 === 0 ? 0 : 2,
         maximumFractionDigits: 2
       });
-      return `${formatted} ₴`;
+      return `${formatted}\u00A0₴`;
     } else {
       return `$${num.toFixed(2)}`;
     }
@@ -135,14 +135,14 @@ export const PriceDisplay = ({
         </span>
       )}
       <div className="inline-flex items-center flex-wrap gap-1.5">
-        <span className={mainTextClass} style={{ color: 'var(--text-primary)' }}>
+        <span className={`${mainTextClass} whitespace-nowrap`} style={{ color: 'var(--text-primary)' }}>
           {formatAmount(numPrice)}
         </span>
 
         {/* Біля ціни у гривні показуємо еквівалент у монетах сайту */}
         {isUah && (
           <span
-            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border ${coinBadgeClass} ${coinsClassName}`}
+            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border whitespace-nowrap ${coinBadgeClass} ${coinsClassName}`}
             style={{
               background: 'var(--gold-muted)',
               borderColor: 'rgba(245, 158, 11, 0.28)',

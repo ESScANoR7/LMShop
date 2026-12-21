@@ -169,7 +169,7 @@ const Header = () => {
         </Link>
 
         {/* Desktop navigation */}
-        <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
+        <nav className="hidden md:flex items-center gap-5 lg:gap-6 flex-shrink-0" aria-label="Main navigation">
           {navLinks.map((item) => {
             const active = isRouteActive(item.to, item.exact);
             return (
@@ -193,7 +193,7 @@ const Header = () => {
         {/* Right toolbar */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Desktop Search */}
-          <div className="relative hidden lg:block" ref={searchRef}>
+          <div className="relative hidden xl:block" ref={searchRef}>
             <form onSubmit={handleSearch}>
               <Search
                 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
@@ -207,7 +207,7 @@ const Header = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
                 placeholder={t('header.search')}
-                className="lords-input h-9 text-sm pl-9 pr-3 w-44 xl:w-56"
+                className="lords-input h-9 text-sm pl-9 pr-3 w-40 2xl:w-52"
               />
             </form>
           </div>
@@ -514,7 +514,7 @@ const Header = () => {
                 {/* Desktop Profile & Balance Pill */}
                 <Link
                   to={profileTarget}
-                  className="hidden sm:flex relative h-9 items-center gap-2.5 px-2.5 rounded-[10px] border transition-colors duration-150"
+                  className="hidden sm:flex relative h-10 items-center gap-2.5 px-3 rounded-[10px] border transition-colors duration-150 flex-shrink-0"
                   style={{
                     background: 'var(--gold-muted)',
                     borderColor: 'rgba(245, 158, 11, 0.28)',
@@ -538,15 +538,15 @@ const Header = () => {
                     </span>
                   )}
 
-                  <div className="flex flex-col items-end leading-none">
+                  <div className="flex flex-col items-end justify-center leading-tight">
                     <span
-                      className="text-[11px] font-medium max-w-[96px] truncate"
-                      style={{ color: 'var(--text-secondary)' }}
+                      className="text-[11px] font-medium max-w-[136px] truncate whitespace-nowrap"
+                      style={{ color: 'var(--text-primary)' }}
                     >
                       {user.username}
                     </span>
                     <span
-                      className="text-xs font-mono font-semibold tabular-nums mt-0.5"
+                      className="text-[11px] font-mono font-semibold tabular-nums whitespace-nowrap"
                       style={{ color: 'var(--gold)' }}
                     >
                       {user.balance?.toFixed(2) || '0.00'} USDT
@@ -557,7 +557,7 @@ const Header = () => {
                     <img
                       src={getImageUrl(user.avatar)}
                       alt={user.username}
-                      className="w-6 h-6 rounded-md object-cover border"
+                      className="w-7 h-7 rounded-lg object-cover border flex-shrink-0"
                       style={{ borderColor: 'rgba(245, 158, 11, 0.35)' }}
                     />
                   ) : (
@@ -569,7 +569,7 @@ const Header = () => {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="hidden sm:flex items-center justify-center w-9 h-9 rounded-[10px] border transition-colors duration-150 cursor-pointer"
+                  className="hidden sm:flex items-center justify-center w-10 h-10 rounded-[10px] border transition-colors duration-150 cursor-pointer flex-shrink-0"
                   style={{
                     background: 'var(--danger-muted)',
                     borderColor: 'rgba(239, 68, 68, 0.25)',
@@ -608,7 +608,7 @@ const Header = () => {
             {/* Compare */}
             <Link
               to="/compare"
-              className="relative h-9 px-2.5 rounded-[10px] border flex items-center justify-center gap-1.5 text-xs font-medium transition-colors duration-150"
+              className="relative h-9 w-9 2xl:w-auto 2xl:px-2.5 rounded-[10px] border flex items-center justify-center gap-1.5 text-xs font-medium transition-colors duration-150 flex-shrink-0"
               title={t('nav.compare', 'Порівняння акаунтів')}
               style={{
                 background: 'var(--bg-card)',
@@ -626,7 +626,7 @@ const Header = () => {
               }}
             >
               <Scale className="w-4 h-4" strokeWidth={1.75} />
-              <span className="hidden xl:inline">{t('header.compare', 'Порівняти')}</span>
+              <span className="hidden 2xl:inline whitespace-nowrap">{t('header.compare', 'Порівняти')}</span>
               {compareList?.length > 0 && (
                 <span
                   className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[10px] font-semibold flex items-center justify-center"
@@ -640,7 +640,7 @@ const Header = () => {
             {/* Cart */}
             <Link
               to="/cart"
-              className="relative h-9 px-2.5 rounded-[10px] border flex items-center justify-center gap-1.5 text-xs font-medium transition-colors duration-150"
+              className="relative h-9 w-9 2xl:w-auto 2xl:px-2.5 rounded-[10px] border flex items-center justify-center gap-1.5 text-xs font-medium transition-colors duration-150 flex-shrink-0"
               title={t('header.cart')}
               style={{
                 background: 'var(--bg-card)',
@@ -658,7 +658,7 @@ const Header = () => {
               }}
             >
               <ShoppingCart className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--text-secondary)' }} />
-              <span className="hidden xl:inline">{t('header.cart')}</span>
+              <span className="hidden 2xl:inline whitespace-nowrap">{t('header.cart')}</span>
               {cart?.length > 0 && (
                 <span
                   className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[10px] font-semibold text-white flex items-center justify-center"

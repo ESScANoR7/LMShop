@@ -70,20 +70,20 @@ const Home = () => {
 
   return (
     <div className="relative pb-16">
-      {/* Restrained warm flame ambient wash anchored cleanly at top */}
+      {/* Restrained warm flame ambient wash anchored to top of Home (scrolls naturally) */}
       <div
         aria-hidden="true"
-        className="hero-flame-wash pointer-events-none fixed inset-x-0 top-16 h-[460px] z-0"
+        className="hero-flame-wash pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-screen h-[440px] z-0"
       />
 
-      <div className="relative z-10 flex flex-col gap-16 sm:gap-20">
+      <div className="relative z-10 flex flex-col gap-14 sm:gap-16">
         {/* ========================================== */}
         {/* 1. ASYMMETRIC HERO + LIVE SPOTLIGHT        */}
         {/* ========================================== */}
-        <section className="pt-4 sm:pt-8 lg:pt-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <section className="pt-3 sm:pt-6 lg:pt-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start lg:items-center">
             {/* Left: Brand Headline & Primary Actions */}
-            <div className="lg:col-span-7 flex flex-col items-start">
+            <div className="lg:col-span-6 flex flex-col items-start">
               <div
                 className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium mb-5"
                 style={{ color: 'var(--text-secondary)' }}
@@ -181,13 +181,13 @@ const Home = () => {
             </div>
 
             {/* Right: Live Treasury Spotlight Card */}
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-6">
               {isLoadingAccounts ? (
                 <div
                   className="rounded-2xl border overflow-hidden"
                   style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
                 >
-                  <div className="aspect-[16/10]" style={{ background: 'var(--bg-card-hover)' }} />
+                  <div className="aspect-[16/9]" style={{ background: 'var(--bg-card-hover)' }} />
                   <div className="p-5 space-y-3">
                     <div className="h-5 w-2/3 rounded-md" style={{ background: 'var(--bg-card-hover)' }} />
                     <div className="h-4 w-full rounded-md" style={{ background: 'var(--bg-card-hover)' }} />
@@ -211,9 +211,26 @@ const Home = () => {
                   {/* Delicate warm flame top edge */}
                   <div aria-hidden="true" className="flame-top-edge absolute top-0 inset-x-0 h-[1px] z-20" />
 
+                  {/* Clean card header above screenshot so badges never cover account stats */}
+                  <div
+                    className="flex items-center justify-between gap-2 px-4 py-2.5 border-b"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
+                    <span
+                      className="inline-flex items-center gap-1.5 text-xs font-medium"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                      <span>{t('home.latestAccount.badge', 'Нове надходження')}</span>
+                    </span>
+                    <span className="font-mono text-xs font-medium" style={{ color: 'var(--gold)' }}>
+                      #{spotlightAccount.id}
+                    </span>
+                  </div>
+
                   <Link
                     to={`/accounts/${spotlightAccount.id}`}
-                    className="block relative aspect-[16/10] overflow-hidden"
+                    className="block relative aspect-[16/9] overflow-hidden"
                     style={{ background: 'var(--bg-input)' }}
                   >
                     {spotlightImg ? (
@@ -227,34 +244,9 @@ const Home = () => {
                         <Crown className="w-10 h-10" strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
                       </div>
                     )}
-
-                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                      <span
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium backdrop-blur-md border"
-                        style={{
-                          background: 'rgba(9, 13, 20, 0.78)',
-                          borderColor: 'rgba(245, 158, 11, 0.35)',
-                          color: 'var(--text-primary)',
-                        }}
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                        <span>{t('home.latestAccount.badge', 'Нове надходження')}</span>
-                      </span>
-
-                      <span
-                        className="px-2.5 py-1 rounded-lg font-mono text-xs font-medium backdrop-blur-md border"
-                        style={{
-                          background: 'rgba(9, 13, 20, 0.78)',
-                          borderColor: 'rgba(255, 255, 255, 0.14)',
-                          color: 'var(--gold)',
-                        }}
-                      >
-                        #{spotlightAccount.id}
-                      </span>
-                    </div>
                   </Link>
 
-                  <div className="p-5">
+                  <div className="p-4 sm:p-5">
                     <Link to={`/accounts/${spotlightAccount.id}`}>
                       <h2
                         className="text-base font-semibold line-clamp-1 mb-1.5 transition-colors duration-150"
