@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShoppingCart, Gem, PackageOpen, Info, Ticket, Heart } from 'lucide-react';
+import { ShoppingCart, Gem, PackageOpen, Info, Ticket, Heart, Tag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import OrderModal from '../components/OrderModal';
 import { useCart } from '../context/CartContext';
@@ -19,15 +19,6 @@ const isPromoApplicable = (promo, type, id) => {
   if (promo.target === 'accounts' && type === 'account') return true;
   if (promo.target === 'other' && type !== 'account') return true;
   return false;
-};
-
-// Стилі картки залежно від промо
-const getCardStyle = (hasActiveDiscount, appliedPromo) => {
-  if (!hasActiveDiscount) return {};
-  if (appliedPromo?.target === 'guild') {
-    return { borderColor: 'rgba(245,158,11,0.5)', boxShadow: '0 0 15px rgba(245,158,11,0.15)' };
-  }
-  return { borderColor: 'var(--border-accent)', boxShadow: '0 0 15px var(--accent-glow)' };
 };
 
 const Resources = () => {
@@ -51,12 +42,12 @@ const Resources = () => {
       try {
         const [rssData, gemsData] = await Promise.all([
           apiGet(getFullUrl(API_ENDPOINTS.RESOURCES)),
-          apiGet(getFullUrl(API_ENDPOINTS.GEMS))
+          apiGet(getFullUrl(API_ENDPOINTS.GEMS)),
         ]);
         if (Array.isArray(rssData)) setRssList(rssData);
         if (Array.isArray(gemsData)) setGemsList(gemsData);
       } catch (error) {
-        console.error("Помилка завантаження даних:", error);
+        console.error('Помилка завантаження даних:', error);
       } finally {
         setIsLoading(false);
       }
@@ -84,18 +75,9 @@ const Resources = () => {
     });
   };
 
-  if (isLoading) {
-    return (
-      <div className="text-center py-32 text-xl font-bold animate-pulse" style={{ color: 'var(--text-secondary)' }}>
-        {t('resources_page.loading')}
-      </div>
-    );
-  }
-
-  // Єдиний рендер картки (RSS або Gems)
   const renderCard = (item, type) => {
     const isGem = type === 'gems';
-    const hasActiveDiscount = isPromoApplicable(appliedPromo, type, item.id) && appliedPromo;
+    const hasActiveDiscount = Boolean(isPromoApplicable(appliedPromo, type, item.id) && appliedPromo);
     const isLiked = isInWishlist(item.id, type);
 
     const iPrice = parseFloat(isGem ? item.rate : item.price || 0);
@@ -106,130 +88,191 @@ const Resources = () => {
       if (appliedPromo.target === 'guild') {
         discountedPrice = iBase;
       } else if (appliedPromo.type === 'percent') {
-        discountedPrice = iPrice - (iPrice * parseFloat(appliedPromo.value) / 100);
+        discountedPrice = iPrice - (iPrice * parseFloat(appliedPromo.value)) / 100;
       } else if (appliedPromo.type === 'fixed' && appliedPromo.target_items?.length > 0) {
         discountedPrice = Math.max(0, iPrice - parseFloat(appliedPromo.value));
       }
     }
 
-    const extraStyle = getCardStyle(hasActiveDiscount, appliedPromo);
+    const promoBorder = hasActiveDiscount
+      ? appliedPromo.target === 'guild'
+        ? 'rgba(245, 158, 11, 0.42)'
+        : 'var(--border-accent)'
+      : 'var(--border-default)';
+
+    const bulkMin = parseInt(item.bulk_min_qty || 0, 10);
+    const bulkPrice = parseFloat(item.bulk_price || 0);
+    const hasBulk = !isGem && bulkMin > 0 && bulkPrice > 0;
 
     return (
       <article
         key={item.id}
-        className="relative overflow-hidden backdrop-blur-md rounded-3xl p-6 transition-all flex flex-col justify-between shadow-xl border"
+        className="group relative overflow-hidden rounded-2xl p-5 flex flex-col justify-between border transition-colors duration-150"
         style={{
           background: 'var(--bg-card)',
-          borderColor: 'var(--border-default)',
-          ...extraStyle,
+          borderColor: promoBorder,
         }}
-        onMouseEnter={e => !hasActiveDiscount && (e.currentTarget.style.borderColor = 'var(--border-accent)')}
-        onMouseLeave={e => !hasActiveDiscount && (e.currentTarget.style.borderColor = 'var(--border-default)')}
+        onMouseEnter={(e) => {
+          if (!hasActiveDiscount) e.currentTarget.style.borderColor = 'var(--border-strong)';
+        }}
+        onMouseLeave={(e) => {
+          if (!hasActiveDiscount) e.currentTarget.style.borderColor = 'var(--border-default)';
+        }}
       >
-        {/* Декоративні вогні по кутах */}
-        <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full blur-[50px] pointer-events-none" style={{ background: 'var(--accent-glow)' }} />
-        <div className="absolute -bottom-10 -left-10 w-40 h-40 rounded-full blur-[50px] pointer-events-none" style={{ background: 'rgba(245,158,11,0.12)' }} />
-
-        {/* Маленька стрічка / бейдж знижки ліворуч вгорі */}
-        {hasActiveDiscount && (
-          <div
-            className="absolute top-0 left-0 border-b border-r text-[11px] font-black tracking-wider px-2.5 py-1 rounded-br-2xl flex items-center gap-1 z-20 backdrop-blur-md shadow-sm"
-            style={appliedPromo.target === 'guild'
-              ? { background: 'rgba(245,158,11,0.2)', borderColor: 'rgba(245,158,11,0.5)', color: 'var(--gold)' }
-              : { background: 'rgba(239,68,68,0.2)', borderColor: 'rgba(239,68,68,0.5)', color: '#f87171' }
-            }
-          >
-            <Ticket className="w-3 h-3" />
-            <span>
-              {appliedPromo.target === 'guild' 
-                ? 'Свої' 
-                : appliedPromo.type === 'percent' 
-                  ? `-${appliedPromo.value}%` 
-                  : appliedPromo.type === 'fixed' 
-                    ? `-$${appliedPromo.value}` 
-                    : 'Знижка'
-              }
-            </span>
-          </div>
-        )}
-
-        {/* Кнопка вішліст праворуч вгорі */}
-        <button
-          onClick={() => handleWishlistClick(item, type)}
-          className="absolute top-3 right-3 p-2 rounded-full transition-all duration-300 z-20 hover:scale-110 active:scale-95 border"
-          style={isLiked
-            ? { color: 'var(--text-accent)', background: 'var(--accent-muted)', borderColor: 'var(--border-accent)' }
-            : { color: 'var(--text-secondary)', background: 'rgba(0,0,0,0.3)', borderColor: 'var(--border-default)' }
-          }
-          title={isLiked ? t('resources_page.removeFromWishlist') : t('resources_page.addToWishlist')}
-        >
-          <Heart className={`w-4 h-4 transition-all ${isLiked ? 'fill-current' : ''}`} />
-        </button>
-
-        <div className="mt-5 relative z-10">
-          {/* Іконка товару */}
-          <div className="mb-4">
-            {isGem ? (
-              <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-gradient-to-br from-cyan-500/20 to-blue-600/10 border border-cyan-500/30 text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.25)]">
-                <Gem className="w-6 h-6" />
-              </div>
-            ) : (
-              <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-gradient-to-br from-amber-500/20 to-yellow-600/10 border border-amber-500/30 text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.2)]">
-                <PackageOpen className="w-6 h-6" />
-              </div>
-            )}
-          </div>
-
-          <div className="flex justify-between items-start mb-4 pr-10">
-            {isGem ? (
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-secondary)' }}>
-                  {t('resources_page.mightLabel')}
+        {/* Top row: Icon + Promo badge + Wishlist */}
+        <div>
+          <div className="flex items-start justify-between gap-2 mb-4">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {isGem ? (
+                <div
+                  className="w-10 h-10 rounded-[10px] flex items-center justify-center border flex-shrink-0"
+                  style={{
+                    background: 'rgba(56, 189, 248, 0.1)',
+                    borderColor: 'rgba(56, 189, 248, 0.26)',
+                    color: '#38bdf8',
+                  }}
+                >
+                  <Gem className="w-[18px] h-[18px]" strokeWidth={1.75} />
                 </div>
-                <h3 className="text-2xl font-black drop-shadow-md" style={{ color: 'var(--text-primary)' }}>{item.range}</h3>
-              </div>
-            ) : (
-              <h3 className="text-xl font-bold drop-shadow-md" style={{ color: 'var(--text-primary)' }}>{item.name}</h3>
-            )}
-          </div>
-
-          {!isGem && (
-            <div className="mb-6 space-y-2">
-              <p className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>{item.desc}</p>
-              {parseInt(item.bulk_min_qty || 0, 10) > 0 && parseFloat(item.bulk_price || 0) > 0 && (
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-black bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                  <span>{t('resources_page.bulkBadge', { min: item.bulk_min_qty, price: formatAmount(parseFloat(item.bulk_price)), defaultValue: `🔥 Від ${item.bulk_min_qty} шт.: ${formatAmount(parseFloat(item.bulk_price))} / шт.` })}</span>
+              ) : (
+                <div
+                  className="w-10 h-10 rounded-[10px] flex items-center justify-center border flex-shrink-0"
+                  style={{
+                    background: 'var(--gold-muted)',
+                    borderColor: 'rgba(245, 158, 11, 0.26)',
+                    color: 'var(--gold)',
+                  }}
+                >
+                  <PackageOpen className="w-[18px] h-[18px]" strokeWidth={1.75} />
                 </div>
               )}
+
+              {hasActiveDiscount && (
+                <span
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono text-[11px] font-medium border whitespace-nowrap"
+                  style={
+                    appliedPromo.target === 'guild'
+                      ? { background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.35)', color: 'var(--gold)' }
+                      : { background: 'var(--accent-muted)', borderColor: 'var(--border-accent)', color: 'var(--text-accent)' }
+                  }
+                >
+                  <Ticket className="w-3 h-3" strokeWidth={1.75} />
+                  <span>
+                    {appliedPromo.target === 'guild'
+                      ? 'Свої'
+                      : appliedPromo.type === 'percent'
+                        ? `-${appliedPromo.value}%`
+                        : appliedPromo.type === 'fixed'
+                          ? `-$${appliedPromo.value}`
+                          : 'Знижка'}
+                  </span>
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleWishlistClick(item, type)}
+              className="w-8 h-8 rounded-lg border flex items-center justify-center flex-shrink-0 transition-colors duration-150 cursor-pointer"
+              style={
+                isLiked
+                  ? { color: 'var(--text-accent)', background: 'var(--accent-muted)', borderColor: 'var(--border-accent)' }
+                  : { color: 'var(--text-muted)', background: 'var(--bg-base)', borderColor: 'var(--border-default)' }
+              }
+              title={isLiked ? t('resources_page.removeFromWishlist') : t('resources_page.addToWishlist')}
+            >
+              <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} strokeWidth={1.75} />
+            </button>
+          </div>
+
+          {/* Title & Description */}
+          <div className="mb-4">
+            {isGem ? (
+              <div>
+                <div className="text-xs font-medium mb-1" style={{ color: 'var(--text-muted)' }}>
+                  {t('resources_page.mightLabel')}
+                </div>
+                <h3 className="text-lg font-semibold font-mono tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                  {item.range}
+                </h3>
+              </div>
+            ) : (
+              <>
+                <h3 className="text-base font-semibold leading-snug mb-1" style={{ color: 'var(--text-primary)' }}>
+                  {item.name}
+                </h3>
+                {item.desc && (
+                  <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    {item.desc}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Bulk tier pill */}
+          {hasBulk && (
+            <div className="mb-4">
+              <div
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border"
+                style={{
+                  background: 'rgba(16, 185, 129, 0.1)',
+                  borderColor: 'rgba(16, 185, 129, 0.28)',
+                  color: '#34d399',
+                }}
+              >
+                <Tag className="w-3 h-3 flex-shrink-0" strokeWidth={1.75} />
+                <span className="font-mono tabular-nums">
+                  {t('resources_page.bulkBadge', {
+                    min: bulkMin,
+                    price: formatAmount(bulkPrice),
+                    defaultValue: `Від ${bulkMin} шт.: ${formatAmount(bulkPrice)} / шт.`,
+                  }).replace(/^🔥\s*/, '')}
+                </span>
+              </div>
             </div>
           )}
         </div>
 
+        {/* Footer: Price & Order CTA */}
         <div
-          className="flex items-center justify-between mt-auto relative z-10 border-t pt-4"
-          style={{ borderColor: 'var(--border-default)' }}
+          className="flex items-center justify-between gap-3 mt-auto pt-4 border-t"
+          style={{ borderColor: 'var(--border-subtle)' }}
         >
-          {/* Ціна */}
-          <PriceDisplay 
-            price={hasActiveDiscount && discountedPrice < iPrice ? discountedPrice : iPrice} 
+          <PriceDisplay
+            price={hasActiveDiscount && discountedPrice < iPrice ? discountedPrice : iPrice}
             originalPrice={hasActiveDiscount && discountedPrice < iPrice ? iPrice : null}
-            size="lg"
+            size="md"
           />
 
-          {/* Кнопка замовлення */}
           <button
+            type="button"
             onClick={() => openOrder(item, type)}
-            className="p-3 rounded-2xl transition-all hover:scale-105 outline-none"
-            style={hasActiveDiscount
-              ? (appliedPromo.target === 'guild'
-                ? { background: 'var(--gold)', color: '#0d1117' }
-                : { background: 'var(--accent)', color: 'white', boxShadow: '0 0 15px var(--accent-glow)' })
-              : { background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-primary)' }
+            className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 border transition-colors duration-150 cursor-pointer"
+            style={
+              hasActiveDiscount
+                ? appliedPromo.target === 'guild'
+                  ? { background: 'var(--gold)', borderColor: 'var(--gold)', color: '#090d14' }
+                  : { background: 'var(--accent)', borderColor: 'var(--border-accent)', color: '#ffffff' }
+                : { background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }
             }
-            onMouseEnter={e => !hasActiveDiscount && (e.currentTarget.style.background = 'var(--accent)', e.currentTarget.style.color = 'white')}
-            onMouseLeave={e => !hasActiveDiscount && (e.currentTarget.style.background = 'var(--bg-card)', e.currentTarget.style.color = 'var(--text-primary)')}
+            onMouseEnter={(e) => {
+              if (!hasActiveDiscount) {
+                e.currentTarget.style.background = 'var(--accent)';
+                e.currentTarget.style.borderColor = 'var(--border-accent)';
+                e.currentTarget.style.color = '#ffffff';
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (!hasActiveDiscount) {
+                e.currentTarget.style.background = 'var(--bg-base)';
+                e.currentTarget.style.borderColor = 'var(--border-default)';
+                e.currentTarget.style.color = 'var(--text-primary)';
+              }
+            }}
+            aria-label={t('special_page.buy', 'Купити')}
           >
-            <ShoppingCart className="w-5 h-5" />
+            <ShoppingCart className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
       </article>
@@ -237,84 +280,121 @@ const Resources = () => {
   };
 
   return (
-    <div className="flex flex-col gap-12 pb-20 pt-8 max-w-6xl mx-auto px-4">
+    <div className="relative pb-20 pt-4 sm:pt-6">
+      <div
+        aria-hidden="true"
+        className="hero-flame-wash pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-screen h-[300px] z-0 opacity-75"
+      />
 
-      {/* Заголовок */}
-      <header className="text-center animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <h1 className="text-4xl md:text-5xl font-black mb-4 tracking-tighter leading-tight" style={{ color: 'var(--text-accent)' }}>
-          {t('resources_page.title')}
-        </h1>
-        <p className="max-w-xl mx-auto font-medium" style={{ color: 'var(--text-secondary)' }}>
-          {t('resources_page.subtitle')}
-        </p>
-      </header>
-
-      {/* ======================================================= */}
-      {/* РЕСУРСИ (RSS) */}
-      {/* ======================================================= */}
-      <section className="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-150">
-        <div className="flex items-center gap-3 mb-6 pb-4 border-b" style={{ borderColor: 'var(--border-default)' }}>
-          <div
-            className="p-2 rounded-xl"
-            style={{ background: 'var(--accent-muted)', border: '1px solid var(--border-accent)', color: 'var(--gold)' }}
+      <div className="relative z-10 flex flex-col gap-12">
+        {/* Page Header */}
+        <header className="max-w-2xl">
+          <h1
+            className="text-3xl sm:text-4xl font-bold tracking-[-0.025em] mb-2.5"
+            style={{ color: 'var(--text-primary)' }}
           >
-            <PackageOpen className="w-6 h-6" />
-          </div>
-          <h2 className="text-2xl font-bold tracking-wide" style={{ color: 'var(--text-primary)' }}>
-            {t('resources_page.rssTitle')}
-          </h2>
-        </div>
+            {t('resources_page.title')}
+          </h1>
+          <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+            {t('resources_page.subtitle')}
+          </p>
+        </header>
 
-        {rssList.length === 0 ? (
-          <div className="py-4 font-medium" style={{ color: 'var(--text-secondary)' }}>{t('resources_page.noRss')}</div>
+        {isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {[0, 1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="rounded-2xl p-5 border h-52"
+                style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+              >
+                <div className="w-10 h-10 rounded-[10px] mb-4" style={{ background: 'var(--bg-card-hover)' }} />
+                <div className="h-5 w-2/3 rounded-md mb-2" style={{ background: 'var(--bg-card-hover)' }} />
+                <div className="h-4 w-full rounded-md" style={{ background: 'var(--bg-card-hover)' }} />
+              </div>
+            ))}
+          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
-            {rssList.map(pack => renderCard(pack, 'rss'))}
-          </div>
+          <>
+            {/* RESOURCES (RSS) */}
+            <section>
+              <div
+                className="flex items-center justify-between gap-3 mb-6 pb-3.5 border-b"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                <div className="flex items-center gap-2.5">
+                  <PackageOpen className="w-5 h-5" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                  <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.015em]" style={{ color: 'var(--text-primary)' }}>
+                    {t('resources_page.rssTitle')}
+                  </h2>
+                </div>
+                <span className="font-mono text-xs" style={{ color: 'var(--text-muted)' }}>
+                  {rssList.length}
+                </span>
+              </div>
+
+              {rssList.length === 0 ? (
+                <div
+                  className="py-10 px-6 rounded-2xl border text-center text-sm"
+                  style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
+                >
+                  {t('resources_page.noRss')}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                  {rssList.map((pack) => renderCard(pack, 'rss'))}
+                </div>
+              )}
+            </section>
+
+            {/* GEMS */}
+            <section>
+              <div
+                className="flex items-center justify-between gap-3 mb-6 pb-3.5 border-b"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Gem className="w-5 h-5" strokeWidth={1.75} style={{ color: '#38bdf8' }} />
+                  <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.015em]" style={{ color: 'var(--text-primary)' }}>
+                    {t('resources_page.gemsTitle')}
+                  </h2>
+                </div>
+
+                <div className="group relative flex items-center gap-1.5 cursor-help">
+                  <span className="text-xs font-medium hidden sm:inline" style={{ color: 'var(--text-secondary)' }}>
+                    {t('resources_page.tooltipTitle')}
+                  </span>
+                  <Info className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--text-secondary)' }} />
+                  <div
+                    className="absolute right-0 bottom-8 w-64 p-3.5 rounded-xl text-xs opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none z-20 leading-relaxed border"
+                    style={{
+                      background: 'var(--bg-elevated)',
+                      borderColor: 'var(--border-default)',
+                      color: 'var(--text-secondary)',
+                      boxShadow: '0 14px 36px rgba(0, 0, 0, 0.5)',
+                    }}
+                  >
+                    {t('resources_page.tooltipDesc')}
+                  </div>
+                </div>
+              </div>
+
+              {gemsList.length === 0 ? (
+                <div
+                  className="py-10 px-6 rounded-2xl border text-center text-sm"
+                  style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
+                >
+                  {t('resources_page.noGems')}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                  {gemsList.map((gem) => renderCard(gem, 'gems'))}
+                </div>
+              )}
+            </section>
+          </>
         )}
-      </section>
-
-      {/* ======================================================= */}
-      {/* САМОЦВІТИ (GEMS) */}
-      {/* ======================================================= */}
-      <section className="mt-8 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
-        <div className="flex items-center gap-3 mb-6 pb-4 border-b" style={{ borderColor: 'var(--border-default)' }}>
-          <div
-            className="p-2 rounded-xl"
-            style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)', color: 'var(--gold)' }}
-          >
-            <Gem className="w-6 h-6" />
-          </div>
-          <h2 className="text-2xl font-bold tracking-wide" style={{ color: 'var(--text-primary)' }}>
-            {t('resources_page.gemsTitle')}
-          </h2>
-
-          <div className="ml-auto group relative flex items-center cursor-help">
-            <span className="text-xs mr-2 hidden sm:block font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-              {t('resources_page.tooltipTitle')}
-            </span>
-            <Info className="w-5 h-5 transition-colors" style={{ color: 'var(--text-secondary)' }} />
-            <div
-              className="absolute right-0 bottom-8 w-64 p-4 rounded-xl text-xs opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 shadow-2xl font-medium"
-              style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-default)',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              {t('resources_page.tooltipDesc')}
-            </div>
-          </div>
-        </div>
-
-        {gemsList.length === 0 ? (
-          <div className="py-4 font-medium" style={{ color: 'var(--text-secondary)' }}>{t('resources_page.noGems')}</div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
-            {gemsList.map(gem => renderCard(gem, 'gems'))}
-          </div>
-        )}
-      </section>
+      </div>
 
       <OrderModal
         isOpen={isModalOpen}

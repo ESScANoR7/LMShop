@@ -10,34 +10,34 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
   const { addToCart, addManyToCart } = useCart();
   const { formatAmount } = useCurrency();
 
-  const maxBanks = type === 'rss'
-    ? Math.max(1, Math.min(parseInt(product?.max_quantity, 10) || 10, 50))
-    : 1;
+  const maxBanks =
+    type === 'rss'
+      ? Math.max(1, Math.min(parseInt(product?.max_quantity, 10) || 10, 50))
+      : 1;
 
   const bulkMinQty = type === 'rss' ? Math.max(0, parseInt(product?.bulk_min_qty, 10) || 0) : 0;
-  const bulkPrice = type === 'rss' ? (parseFloat(product?.bulk_price) || 0) : 0;
+  const bulkPrice = type === 'rss' ? parseFloat(product?.bulk_price) || 0 : 0;
   const hasBulkTier = bulkMinQty > 0 && bulkPrice > 0;
 
   const [bankCount, setBankCount] = useState(1);
   const [bankEntries, setBankEntries] = useState(['']);
 
   const [formData, setFormData] = useState({
-    rssData: '', // 🔥 Єдине поле для ресурсів
+    rssData: '',
     nickname: '',
     guild: '',
     might: '',
     amount: 100000,
-    itemToBuy: ''
+    itemToBuy: '',
   });
 
-  // Скидаємо форму і підтягуємо дані при відкритті модалки
   useEffect(() => {
     if (isOpen && product) {
       setBankCount(1);
       setBankEntries([product.prefilledData || '']);
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
-        rssData: product.prefilledData || ''
+        rssData: product.prefilledData || '',
       }));
     }
   }, [isOpen, product]);
@@ -47,7 +47,7 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
   const handleBankCountChange = (nextCount) => {
     const clamped = Math.max(1, Math.min(maxBanks, nextCount));
     setBankCount(clamped);
-    setBankEntries(prev => {
+    setBankEntries((prev) => {
       if (clamped > prev.length) {
         return [...prev, ...Array(clamped - prev.length).fill('')];
       }
@@ -56,7 +56,7 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
   };
 
   const handleBankEntryChange = (idx, value) => {
-    setBankEntries(prev => prev.map((entry, i) => (i === idx ? value : entry)));
+    setBankEntries((prev) => prev.map((entry, i) => (i === idx ? value : entry)));
   };
 
   const unitPrice = parseFloat(product.price || product.rate || product.base_price || 0);
@@ -81,9 +81,10 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
         type: type,
         userData: {
           ...formData,
-          rssData: bankCount > 1
-            ? `${t('orderModal.bankNum', { num: idx + 1, defaultValue: `Банк #${idx + 1}` })}: ${rssVal}`
-            : rssVal,
+          rssData:
+            bankCount > 1
+              ? `${t('orderModal.bankNum', { num: idx + 1, defaultValue: `Банк #${idx + 1}` })}: ${rssVal}`
+              : rssVal,
         },
         price: product.price || product.rate || product.base_price || 0,
       }));
@@ -106,126 +107,170 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
       return;
     }
 
-    // Передаємо єдиний об'єкт у кошик (для gems та інших)
     const cartItem = {
       product: product,
       type: type,
       userData: formData,
-      price: product.price || product.rate || product.base_price || 0
+      price: product.price || product.rate || product.base_price || 0,
     };
 
     addToCart(cartItem);
-    
     toast.success(t('special_page.addedSuccess', 'Додано до кошика!'));
     setFormData({ rssData: '', nickname: '', guild: '', might: '', amount: 100000, itemToBuy: '' });
     onClose();
   };
 
+  const rawTitle = t('orderModal.title', { name: productName, defaultValue: `Оформлення: ${productName}` });
+  const modalTitle = rawTitle.includes('{{name}}') ? rawTitle.replace('{{name}}', productName) : rawTitle;
+
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      {/* Overlay - затемнення фону */}
-      <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm" onClick={onClose}></div>
-      
-      {/* Вміст вікна */}
-      <div translate="no" className="relative w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl p-6 overflow-y-auto max-h-[90vh] animate-in fade-in zoom-in-95 duration-200 notranslate">
-        
-        <button 
-          onClick={onClose} 
-          className="absolute top-4 right-4 text-slate-400 hover:text-white bg-slate-800 hover:bg-rose-500 rounded-full p-1.5 transition-colors"
+      <div
+        className="absolute inset-0 backdrop-blur-sm"
+        style={{ background: 'var(--bg-overlay)' }}
+        onClick={onClose}
+      />
+
+      <div
+        translate="no"
+        className="relative w-full max-w-md rounded-2xl p-6 overflow-y-auto max-h-[90vh] border custom-scrollbar notranslate"
+        style={{
+          background: 'var(--bg-elevated)',
+          borderColor: 'var(--border-default)',
+          boxShadow: '0 24px 64px rgba(0, 0, 0, 0.65)',
+        }}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute top-4 right-4 w-8 h-8 rounded-lg border flex items-center justify-center transition-colors duration-150 cursor-pointer"
+          style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" strokeWidth={1.75} />
         </button>
 
-        <h2 className="text-xl font-bold text-white mb-6 pr-8 border-b border-slate-800 pb-4 flex items-center gap-2 flex-wrap">
-          <span>{t('orderModal.title', { name: '' }).replace(/:\s*$/, '') || 'Оформлення'}:</span>
-          <span className={type === 'rss' ? 'text-amber-400' : 'text-blue-400'}>{productName}</span>
+        <h2
+          className="text-lg font-semibold mb-5 pr-10 pb-3.5 border-b"
+          style={{ color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+        >
+          {modalTitle}
         </h2>
 
-        <form translate="no" onSubmit={handleSubmit} className="space-y-5 notranslate">
-          
-          {/* ============================================== */}
-          {/* ФОРМА ДЛЯ РЕСУРСІВ (RSS) */}
-          {/* ============================================== */}
+        <form translate="no" onSubmit={handleSubmit} className="space-y-4 notranslate">
           {type === 'rss' ? (
             <>
-              {/* 🔥 ПОПЕРЕДЖЕННЯ ПРО FORT ТА ГІЛЬДІЮ 🔥 */}
-              <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded-xl flex items-start gap-3">
-                <AlertTriangle className="w-6 h-6 text-amber-400 flex-shrink-0 mt-0.5" />
-                <p className="text-amber-400 text-sm font-bold leading-snug">
-                  {t('orderModal.rssWarningFull', '⚠️ Гравець має бути подалі від Fort та знаходитись у відкритій гільдії (більше 20 місць без ліміту по міці) у себе в королівстві!')}
+              <div
+                className="p-3.5 rounded-xl flex items-start gap-2.5 border"
+                style={{
+                  background: 'var(--gold-muted)',
+                  borderColor: 'rgba(245, 158, 11, 0.28)',
+                }}
+              >
+                <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                <p className="text-xs font-medium leading-relaxed" style={{ color: 'var(--gold)' }}>
+                  {t(
+                    'orderModal.rssWarningFull',
+                    'Гравець має бути подалі від Fort та знаходитись у відкритій гільдії (більше 20 місць без ліміту по міці) у себе в королівстві!'
+                  ).replace(/^⚠️\s*/, '')}
                 </p>
               </div>
 
-              {/* ВИБІР КІЛЬКОСТІ БАНКІВ */}
               {maxBanks > 1 && (
-                <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div
+                  className="rounded-xl p-3.5 border space-y-3"
+                  style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                >
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-xs font-bold text-slate-300 uppercase tracking-wide">
+                      <div className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
                         {t('orderModal.banksQuantity', 'Кількість банків')}
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">
+                      <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
                         {t('orderModal.maxBanksHint', { max: maxBanks, defaultValue: `Максимум за 1 раз: ${maxBanks} шт.` })}
                       </div>
                     </div>
+
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => handleBankCountChange(bankCount - 1)}
                         disabled={bankCount <= 1}
-                        className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:cursor-not-allowed text-white flex items-center justify-center border border-slate-700 transition-colors"
+                        className="w-8 h-8 rounded-lg border flex items-center justify-center transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                        style={{
+                          background: 'var(--bg-card)',
+                          borderColor: 'var(--border-default)',
+                          color: 'var(--text-primary)',
+                        }}
                       >
-                        <Minus className="w-4 h-4" />
+                        <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
                       </button>
-                      <span className="w-8 text-center font-black text-lg text-amber-400 font-mono">
+                      <span className="w-7 text-center font-mono text-base font-semibold tabular-nums" style={{ color: 'var(--gold)' }}>
                         {bankCount}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleBankCountChange(bankCount + 1)}
                         disabled={bankCount >= maxBanks}
-                        className="w-9 h-9 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-35 disabled:cursor-not-allowed text-white flex items-center justify-center shadow-sm transition-colors"
+                        className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                        style={{ background: 'var(--gold)', color: '#090d14' }}
                       >
-                        <Plus className="w-4 h-4" />
+                        <Plus className="w-3.5 h-3.5" strokeWidth={2} />
                       </button>
                     </div>
                   </div>
 
-                  {hasBulkTier && (
-                    isBulkActive ? (
-                      <div className="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-xs font-bold flex items-center justify-between gap-2">
-                        <span>{t('orderModal.bulkActive', { price: formatAmount(bulkPrice), defaultValue: `🎉 Опт активний: ${formatAmount(bulkPrice)} / шт.` })}</span>
+                  {hasBulkTier &&
+                    (isBulkActive ? (
+                      <div
+                        className="px-3 py-2 rounded-lg border text-xs font-medium flex items-center justify-between gap-2"
+                        style={{
+                          background: 'rgba(16, 185, 129, 0.1)',
+                          borderColor: 'rgba(16, 185, 129, 0.28)',
+                          color: '#34d399',
+                        }}
+                      >
+                        <span>
+                          {t('orderModal.bulkActive', {
+                            price: formatAmount(bulkPrice),
+                            defaultValue: `Опт активний: ${formatAmount(bulkPrice)} / шт.`,
+                          }).replace(/^🎉\s*/, '')}
+                        </span>
                         {bulkSavings > 0 && (
-                          <span className="text-emerald-300 font-black">-{formatAmount(bulkSavings)}</span>
+                          <span className="font-mono font-semibold whitespace-nowrap">-{formatAmount(bulkSavings)}</span>
                         )}
                       </div>
                     ) : (
-                      <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-bold">
+                      <div
+                        className="px-3 py-2 rounded-lg border text-xs font-medium"
+                        style={{
+                          background: 'var(--gold-muted)',
+                          borderColor: 'rgba(245, 158, 11, 0.25)',
+                          color: 'var(--gold)',
+                        }}
+                      >
                         {t('orderModal.bulkHint', {
                           min: bulkMinQty,
                           price: formatAmount(bulkPrice),
                           more: bulkMinQty - bankCount,
-                          defaultValue: `🔥 Від ${bulkMinQty} шт. — ціна ${formatAmount(bulkPrice)} / шт. (додайте ще ${bulkMinQty - bankCount} шт.)`
-                        })}
+                          defaultValue: `Від ${bulkMinQty} шт. — ціна ${formatAmount(bulkPrice)} / шт. (додайте ще ${bulkMinQty - bankCount} шт.)`,
+                        }).replace(/^🔥\s*/, '')}
                       </div>
-                    )
-                  )}
+                    ))}
                 </div>
               )}
 
-              {/* ОКРЕМІ ПОЛЯ ДЛЯ КОЖНОГО БАНКУ */}
               <div className="space-y-3">
                 {bankEntries.slice(0, bankCount).map((entryValue, idx) => (
-                  <div key={idx} className="animate-in fade-in slide-in-from-top-1 duration-200">
-                    <label className="block text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wide">
+                  <div key={idx}>
+                    <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
                       {bankCount > 1
                         ? `${t('orderModal.bankNum', { num: idx + 1, defaultValue: `Банк #${idx + 1}` })} — ${t('orderModal.rssDataLabel', 'Ваші дані (Гільдія, Нікнейм, Координати)')}`
                         : t('orderModal.rssDataLabel', 'Ваші дані (Гільдія, Нікнейм, Координати)')}
                     </label>
-                    <input 
+                    <input
                       required
                       placeholder={t('orderModal.rssPlaceholder', '[xxx]name123 K:1111 X:111 Y:111')}
-                      className="w-full bg-slate-950 border-2 border-slate-800 hover:border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all font-mono text-sm placeholder:text-slate-600"
+                      className="lords-input w-full h-11 px-3.5 font-mono text-sm"
                       onChange={(e) => handleBankEntryChange(idx, e.target.value)}
                       value={entryValue}
                     />
@@ -234,96 +279,98 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
               </div>
             </>
           ) : (
-            /* ============================================== */
-            /* ФОРМА ДЛЯ САМОЦВІТІВ ТА ІНШОГО (GEMS)          */
-            /* ============================================== */
             <>
-              {/* Нікнейм */}
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">
+                <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
                   {t('orderModal.nickname', 'Нікнейм (нік)')}
                 </label>
-                <input 
+                <input
                   required
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
-                  onChange={(e) => setFormData({...formData, nickname: e.target.value})}
+                  className="lords-input w-full h-11 px-3.5 text-sm"
+                  onChange={(e) => setFormData({ ...formData, nickname: e.target.value })}
                   value={formData.nickname}
                 />
               </div>
 
-              {/* Гільдія */}
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">
+                <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
                   {t('orderModal.guild', 'Гільдія')}
                 </label>
-                <input 
+                <input
                   required
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
-                  onChange={(e) => setFormData({...formData, guild: e.target.value})}
+                  className="lords-input w-full h-11 px-3.5 text-sm"
+                  onChange={(e) => setFormData({ ...formData, guild: e.target.value })}
                   value={formData.guild}
                 />
               </div>
 
-              {/* Міць */}
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">
+                <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
                   {t('order.might', 'Міць акаунта')}
                 </label>
-                <input 
+                <input
                   required
                   type="number"
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
-                  onChange={(e) => setFormData({...formData, might: e.target.value})}
+                  className="lords-input w-full h-11 px-3.5 font-mono text-sm"
+                  onChange={(e) => setFormData({ ...formData, might: e.target.value })}
                   value={formData.might}
                 />
               </div>
 
-              {/* Кількість */}
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">
+                <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
                   {t('order.gemsAmount', 'Кількість самоцвітів')}
                 </label>
-                <input 
+                <input
                   required
                   type="number"
                   step="100000"
                   min="100000"
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all font-mono"
-                  onChange={(e) => setFormData({...formData, amount: e.target.value})}
+                  className="lords-input w-full h-11 px-3.5 font-mono text-sm"
+                  onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                   value={formData.amount}
                 />
               </div>
 
-              {/* Товари */}
               <div>
-                <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">
+                <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
                   {t('order.gemsItem', 'Що саме купити (Товари)')}
                 </label>
-                <input 
+                <input
                   required
                   placeholder={t('orderModal.gemsItemPlaceholder', 'Наприклад: 3x Щит 24г, 2x Телепорт')}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
-                  onChange={(e) => setFormData({...formData, itemToBuy: e.target.value})}
+                  className="lords-input w-full h-11 px-3.5 text-sm"
+                  onChange={(e) => setFormData({ ...formData, itemToBuy: e.target.value })}
                   value={formData.itemToBuy}
                 />
               </div>
             </>
           )}
 
-          {/* 🔥 ІНФОРМАЦІЯ ПРО ТІКЕТ 🔥 */}
-          <div className="bg-blue-900/20 border border-blue-800/30 p-3 rounded-lg flex items-start gap-2 mt-4">
-            <Info className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
-            <p className="text-blue-300 text-xs leading-relaxed">
-              {t('orderModal.ticketInfo', 'Після оформлення буде створено тікет у Telegram. Як тільки адміністратор звільниться, він відповість вам та виконає замовлення.')}
+          <div
+            className="p-3 rounded-xl flex items-start gap-2.5 border"
+            style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+          >
+            <Info className="w-4 h-4 flex-shrink-0 mt-0.5" strokeWidth={1.75} style={{ color: 'var(--text-accent)' }} />
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              {t(
+                'orderModal.ticketInfo',
+                'Після оформлення буде створено тікет у Telegram. Як тільки адміністратор звільниться, він відповість вам та виконає замовлення.'
+              )}
             </p>
           </div>
 
-          <button 
+          <button
             type="submit"
-            className={`w-full text-white font-bold py-4 rounded-xl transition-all mt-4 flex items-center justify-center gap-2 shadow-lg ${type === 'rss' ? 'bg-amber-600 hover:bg-amber-500 shadow-amber-900/20' : 'bg-blue-600 hover:bg-blue-500 shadow-blue-900/20'}`}
+            className="w-full h-11 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer"
+            style={
+              type === 'rss'
+                ? { background: 'var(--gold)', color: '#090d14' }
+                : { background: 'var(--accent)', color: '#ffffff' }
+            }
           >
-            <CheckCircle2 className="w-5 h-5" /> 
-            <span>
+            <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
+            <span className="font-mono tabular-nums">
               {type === 'rss' && bankCount > 1
                 ? `${t('orderModal.confirm', 'Додати в кошик')} (${bankCount} ${t('orderModal.pcs', 'шт.')} • ${formatAmount(totalRssPrice)})`
                 : t('orderModal.confirm', 'Додати в кошик')}

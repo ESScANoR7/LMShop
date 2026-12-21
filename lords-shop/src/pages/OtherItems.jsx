@@ -1,9 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingCart, Star, Info, X, CheckCircle2, Ticket, Heart, Crown, Shield, Zap, Sparkles, Gift, Gem, Flame, Swords, Image as ImageIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  ShoppingCart,
+  Info,
+  X,
+  CheckCircle2,
+  Ticket,
+  Heart,
+  Crown,
+  Shield,
+  Zap,
+  Sparkles,
+  Gift,
+  Gem,
+  Flame,
+  Swords,
+  Image as ImageIcon,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
-import { PriceDisplay } from '../context/CurrencyContext';
+import { PriceDisplay, useCurrency } from '../context/CurrencyContext';
 import toast from 'react-hot-toast';
 import { apiGet } from '../config/apiClient';
 import { API_ENDPOINTS, getFullUrl, getImageUrl } from '../config/api';
@@ -20,28 +38,48 @@ const isPromoApplicable = (promo, type, id) => {
   return false;
 };
 
-// Колір іконки на основі colorCode
-const getIconGradient = (colorCode) => {
+const getIconAccentStyle = (colorCode) => {
   switch (colorCode) {
-    case 'orange':  return 'linear-gradient(135deg, #d97706, #92400e)';
-    case 'blue':    return 'linear-gradient(135deg, #2563eb, #1e3a8a)';
-    case 'green':   return 'linear-gradient(135deg, #059669, #064e3b)';
-    case 'purple':  return 'linear-gradient(135deg, #7c3aed, #4c1d95)';
-    case 'red':     return 'linear-gradient(135deg, #dc2626, #7f1d1d)';
-    default:        return 'linear-gradient(135deg, #52525b, #27272a)';
+    case 'orange':
+      return { background: 'rgba(245, 158, 11, 0.12)', borderColor: 'rgba(245, 158, 11, 0.28)', color: '#fbbf24' };
+    case 'blue':
+      return { background: 'rgba(59, 130, 246, 0.12)', borderColor: 'rgba(59, 130, 246, 0.28)', color: '#60a5fa' };
+    case 'green':
+      return { background: 'rgba(16, 185, 129, 0.12)', borderColor: 'rgba(16, 185, 129, 0.28)', color: '#34d399' };
+    case 'purple':
+      return { background: 'rgba(168, 85, 247, 0.12)', borderColor: 'rgba(168, 85, 247, 0.28)', color: '#c084fc' };
+    case 'red':
+      return { background: 'rgba(239, 68, 68, 0.12)', borderColor: 'rgba(239, 68, 68, 0.28)', color: '#f87171' };
+    default:
+      return { background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' };
   }
 };
 
 const getOtherItemIcon = (item) => {
   const text = `${item.name || ''} ${item.tag || ''} ${item.desc || ''}`.toLowerCase();
-  if (text.includes('буст') || text.includes('boost') || text.includes('швидк') || text.includes('speed')) return <Zap className="w-6 h-6 text-white" />;
-  if (text.includes('vip') || text.includes('віп') || text.includes('корон') || text.includes('crown')) return <Crown className="w-6 h-6 text-white" />;
-  if (text.includes('щит') || text.includes('shield') || text.includes('захист')) return <Shield className="w-6 h-6 text-white" />;
-  if (text.includes('пак') || text.includes('набір') || text.includes('pack') || text.includes('gift')) return <Gift className="w-6 h-6 text-white" />;
-  if (text.includes('кристал') || text.includes('сапфір') || text.includes('gem') || text.includes('алмаз')) return <Gem className="w-6 h-6 text-white" />;
-  if (text.includes('меч') || text.includes('sword') || text.includes('атака') || text.includes('war')) return <Swords className="w-6 h-6 text-white" />;
-  if (text.includes('вогонь') || text.includes('fire') || text.includes('hot') || text.includes('топ')) return <Flame className="w-6 h-6 text-white" />;
-  return <Sparkles className="w-6 h-6 text-white" />;
+  const cls = 'w-5 h-5';
+  if (text.includes('буст') || text.includes('boost') || text.includes('швидк') || text.includes('speed')) {
+    return <Zap className={cls} strokeWidth={1.75} />;
+  }
+  if (text.includes('vip') || text.includes('віп') || text.includes('корон') || text.includes('crown')) {
+    return <Crown className={cls} strokeWidth={1.75} />;
+  }
+  if (text.includes('щит') || text.includes('shield') || text.includes('захист')) {
+    return <Shield className={cls} strokeWidth={1.75} />;
+  }
+  if (text.includes('пак') || text.includes('набір') || text.includes('pack') || text.includes('gift')) {
+    return <Gift className={cls} strokeWidth={1.75} />;
+  }
+  if (text.includes('кристал') || text.includes('сапфір') || text.includes('gem') || text.includes('алмаз')) {
+    return <Gem className={cls} strokeWidth={1.75} />;
+  }
+  if (text.includes('меч') || text.includes('sword') || text.includes('атака') || text.includes('war')) {
+    return <Swords className={cls} strokeWidth={1.75} />;
+  }
+  if (text.includes('вогонь') || text.includes('fire') || text.includes('hot') || text.includes('топ')) {
+    return <Flame className={cls} strokeWidth={1.75} />;
+  }
+  return <Sparkles className={cls} strokeWidth={1.75} />;
 };
 
 const OtherItems = () => {
@@ -49,6 +87,7 @@ const OtherItems = () => {
 
   const { addToCart, appliedPromo } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
+  const { formatAmount } = useCurrency();
 
   const [selectedItem, setSelectedItem] = useState(null);
   const [infoItem, setInfoItem] = useState(null);
@@ -64,7 +103,7 @@ const OtherItems = () => {
         const data = await apiGet(getFullUrl(API_ENDPOINTS.OTHER_ITEMS));
         if (Array.isArray(data)) setSpecialItems(data);
       } catch (error) {
-        console.error("Помилка завантаження товарів:", error);
+        console.error('Помилка завантаження товарів:', error);
       } finally {
         setIsLoading(false);
       }
@@ -75,18 +114,22 @@ const OtherItems = () => {
   const handleOpenModal = (item) => {
     setSelectedItem(item);
     const initialForm = {};
-    (item.requiredFields || []).forEach(field => { initialForm[field] = ''; });
+    (item.requiredFields || []).forEach((field) => {
+      initialForm[field] = '';
+    });
     setFormData(initialForm);
   };
 
   const handleInputChange = (fieldName, value) => {
-    setFormData(prev => ({ ...prev, [fieldName]: value }));
+    setFormData((prev) => ({ ...prev, [fieldName]: value }));
   };
 
   const handleSubmitOrder = (e) => {
     e.preventDefault();
-    let extractedNickname = '', extractedGuild = '', extractedCoords = '';
-    let otherDetails = [];
+    let extractedNickname = '';
+    let extractedGuild = '';
+    let extractedCoords = '';
+    const otherDetails = [];
     Object.entries(formData).forEach(([key, value]) => {
       const lk = key.toLowerCase();
       if (lk.includes('нікнейм') || lk.includes('nickname') || lk.includes('нік')) extractedNickname = value;
@@ -110,216 +153,275 @@ const OtherItems = () => {
   };
 
   const handleWishlistClick = (item) => {
-    toggleWishlist({ id: item.id, name: item.name, desc: item.desc, price: item.price, type: 'special', color: item.color });
+    toggleWishlist({
+      id: item.id,
+      name: item.name,
+      desc: item.desc,
+      price: item.price,
+      type: 'special',
+      color: item.color,
+    });
   };
 
-  if (isLoading) {
-    return (
-      <div className="text-center py-32 text-xl font-bold animate-pulse" style={{ color: 'var(--text-secondary)' }}>
-        {t('special_page.loading')}
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-12 pb-20 pt-8 max-w-6xl mx-auto px-4">
+    <div className="relative pb-20 pt-4 sm:pt-6">
+      <div
+        aria-hidden="true"
+        className="hero-flame-wash pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-screen h-[300px] z-0 opacity-75"
+      />
 
-      {/* Заголовок */}
-      <header className="text-center animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <h1 className="text-4xl md:text-5xl font-black mb-4 tracking-tighter leading-tight" style={{ color: 'var(--text-accent)' }}>
-          {t('special_page.title')}
-        </h1>
-        <p className="max-w-xl mx-auto font-medium" style={{ color: 'var(--text-secondary)' }}>
-          {t('special_page.subtitle')}
-        </p>
-      </header>
+      <div className="relative z-10 flex flex-col gap-10">
+        {/* Page Header */}
+        <header className="max-w-2xl">
+          <h1
+            className="text-3xl sm:text-4xl font-bold tracking-[-0.025em] mb-2.5"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            {t('special_page.title')}
+          </h1>
+          <p className="text-sm sm:text-base leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+            {t('special_page.subtitle')}
+          </p>
+        </header>
 
-      {specialItems.length === 0 ? (
-        <div className="text-center py-10 font-medium" style={{ color: 'var(--text-secondary)' }}>
-          {t('special_page.noItems')}
-        </div>
-      ) : (
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-150">
-          {specialItems.map((item) => {
-            const hasActiveDiscount = isPromoApplicable(appliedPromo, 'special', item.id) && appliedPromo;
-            const isLiked = isInWishlist(item.id, 'special');
-            const iPrice = parseFloat(item.price || 0);
-            const iBase = parseFloat(item.base_price || iPrice);
-            let discountedPrice = iPrice;
-
-            if (hasActiveDiscount) {
-              if (appliedPromo.target === 'guild') discountedPrice = iBase;
-              else if (appliedPromo.type === 'percent') discountedPrice = iPrice - (iPrice * parseFloat(appliedPromo.value) / 100);
-              else if (appliedPromo.type === 'fixed' && appliedPromo.target_items?.length > 0) discountedPrice = Math.max(0, iPrice - parseFloat(appliedPromo.value));
-            }
-
-            return (
-              <article
-                key={item.id}
-                className="relative overflow-hidden backdrop-blur-md rounded-3xl p-6 transition-all flex flex-col justify-between shadow-xl group border"
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[0, 1, 2].map((idx) => (
+              <div
+                key={idx}
+                className="rounded-2xl p-5 border h-52"
                 style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
-                onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--border-accent)'}
-                onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-default)'}
               >
-                {/* Декоративні вогні */}
-                <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full blur-[50px] pointer-events-none" style={{ background: 'var(--accent-glow)' }} />
-                <div className="absolute -bottom-10 -left-10 w-40 h-40 rounded-full blur-[50px] pointer-events-none" style={{ background: 'rgba(245,158,11,0.12)' }} />
+                <div className="w-11 h-11 rounded-xl mb-4" style={{ background: 'var(--bg-card-hover)' }} />
+                <div className="h-5 w-2/3 rounded-md mb-2" style={{ background: 'var(--bg-card-hover)' }} />
+                <div className="h-4 w-full rounded-md" style={{ background: 'var(--bg-card-hover)' }} />
+              </div>
+            ))}
+          </div>
+        ) : specialItems.length === 0 ? (
+          <div
+            className="text-center py-12 px-6 rounded-2xl border text-sm"
+            style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
+          >
+            {t('special_page.noItems')}
+          </div>
+        ) : (
+          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {specialItems.map((item) => {
+              const hasActiveDiscount = Boolean(isPromoApplicable(appliedPromo, 'special', item.id) && appliedPromo);
+              const isLiked = isInWishlist(item.id, 'special');
+              const iPrice = parseFloat(item.price || 0);
+              const iBase = parseFloat(item.base_price || iPrice);
+              let discountedPrice = iPrice;
 
-                <div className="relative z-10 flex flex-col flex-1">
-                  {/* Тег товару */}
-                  {item.tag && (
-                    <div
-                      className="absolute top-0 right-0 text-white text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-bl-2xl shadow-lg z-20 backdrop-blur-md"
-                      style={{ background: 'var(--accent)' }}
-                    >
-                      {item.tag}
-                    </div>
-                  )}
+              if (hasActiveDiscount) {
+                if (appliedPromo.target === 'guild') discountedPrice = iBase;
+                else if (appliedPromo.type === 'percent') discountedPrice = iPrice - (iPrice * parseFloat(appliedPromo.value)) / 100;
+                else if (appliedPromo.type === 'fixed' && appliedPromo.target_items?.length > 0) {
+                  discountedPrice = Math.max(0, iPrice - parseFloat(appliedPromo.value));
+                }
+              }
 
-                  {/* Маленька стрічка / бейдж знижки промокоду */}
-                  {hasActiveDiscount && (
-                    <div
-                      className="absolute top-0 left-0 border-b border-r text-[11px] font-black tracking-wider px-2.5 py-1 rounded-br-2xl flex items-center gap-1 z-20 backdrop-blur-md shadow-sm"
-                      style={appliedPromo.target === 'guild'
-                        ? { background: 'rgba(245,158,11,0.2)', borderColor: 'rgba(245,158,11,0.5)', color: 'var(--gold)' }
-                        : { background: 'rgba(239,68,68,0.2)', borderColor: 'rgba(239,68,68,0.5)', color: '#f87171' }
-                      }
-                    >
-                      <Ticket className="w-3 h-3" />
-                      <span>
-                        {appliedPromo.target === 'guild' 
-                          ? 'Свої' 
-                          : appliedPromo.type === 'percent' 
-                            ? `-${appliedPromo.value}%` 
-                            : appliedPromo.type === 'fixed' 
-                              ? `-$${appliedPromo.value}` 
-                              : 'Знижка'
+              const cardBorder = hasActiveDiscount
+                ? appliedPromo.target === 'guild'
+                  ? 'rgba(245, 158, 11, 0.42)'
+                  : 'var(--border-accent)'
+                : 'var(--border-default)';
+
+              return (
+                <article
+                  key={item.id}
+                  className="group rounded-2xl p-5 flex flex-col justify-between border transition-colors duration-150"
+                  style={{ background: 'var(--bg-card)', borderColor: cardBorder }}
+                  onMouseEnter={(e) => {
+                    if (!hasActiveDiscount) e.currentTarget.style.borderColor = 'var(--border-strong)';
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!hasActiveDiscount) e.currentTarget.style.borderColor = 'var(--border-default)';
+                  }}
+                >
+                  <div className="flex flex-col flex-1">
+                    {/* Top row: Icon + Tag/Discount + Wishlist (zero overlaps) */}
+                    <div className="flex items-start justify-between gap-2 mb-4">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+                        <div
+                          className="w-11 h-11 rounded-xl border flex items-center justify-center flex-shrink-0"
+                          style={getIconAccentStyle(item.color)}
+                        >
+                          {getOtherItemIcon(item)}
+                        </div>
+
+                        {item.tag && (
+                          <span
+                            className="px-2 py-0.5 rounded-md text-xs font-medium border"
+                            style={{
+                              background: 'var(--accent-muted)',
+                              borderColor: 'var(--border-accent)',
+                              color: 'var(--text-primary)',
+                            }}
+                          >
+                            {item.tag}
+                          </span>
+                        )}
+
+                        {hasActiveDiscount && (
+                          <span
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono text-[11px] font-medium border whitespace-nowrap"
+                            style={
+                              appliedPromo.target === 'guild'
+                                ? { background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.35)', color: 'var(--gold)' }
+                                : { background: 'var(--accent-muted)', borderColor: 'var(--border-accent)', color: 'var(--text-accent)' }
+                            }
+                          >
+                            <Ticket className="w-3 h-3" strokeWidth={1.75} />
+                            <span>
+                              {appliedPromo.target === 'guild'
+                                ? 'Свої'
+                                : appliedPromo.type === 'percent'
+                                  ? `-${appliedPromo.value}%`
+                                  : appliedPromo.type === 'fixed'
+                                    ? `-$${appliedPromo.value}`
+                                    : 'Знижка'}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleWishlistClick(item)}
+                        className="w-8 h-8 rounded-lg border flex items-center justify-center flex-shrink-0 transition-colors duration-150 cursor-pointer"
+                        style={
+                          isLiked
+                            ? { background: 'var(--accent-muted)', borderColor: 'var(--border-accent)', color: 'var(--text-accent)' }
+                            : { background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-muted)' }
                         }
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Кнопка вішліст праворуч вгорі */}
-                  <button
-                    onClick={() => handleWishlistClick(item)}
-                    className={`absolute ${item.tag ? 'top-8' : 'top-3'} right-3 z-30 p-2.5 rounded-full border transition-all hover:scale-110 active:scale-95`}
-                    style={{
-                      background: 'rgba(0,0,0,0.6)',
-                      borderColor: 'var(--border-default)',
-                      color: isLiked ? 'var(--text-accent)' : 'var(--text-secondary)',
-                    }}
-                    title={isLiked ? t('special_page.removeFromWishlist') : t('special_page.addToWishlist')}
-                  >
-                    <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} />
-                  </button>
-
-                  {/* Іконка + назва */}
-                  <div className="mb-4 mt-8 flex items-start gap-4">
-                    <div
-                      className="w-12 h-12 rounded-2xl border flex items-center justify-center flex-shrink-0 shadow-lg"
-                      style={{
-                        background: getIconGradient(item.color),
-                        borderColor: 'var(--border-default)',
-                      }}
-                    >
-                      {getOtherItemIcon(item)}
-                    </div>
-                    <div>
-                      <h3
-                        className="text-xl font-bold transition-colors"
-                        style={{ color: 'var(--text-primary)' }}
-                        onMouseEnter={e => e.currentTarget.style.color = 'var(--gold)'}
-                        onMouseLeave={e => e.currentTarget.style.color = 'var(--text-primary)'}
+                        title={isLiked ? t('special_page.removeFromWishlist') : t('special_page.addToWishlist')}
                       >
-                        {item.name}
-                      </h3>
-                      <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{item.desc}</p>
-                      {Array.isArray(item.images) && item.images.length > 0 && (
+                        <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} strokeWidth={1.75} />
+                      </button>
+                    </div>
+
+                    {/* Title, Description & Photo Preview Trigger */}
+                    <h3 className="text-base font-semibold mb-1.5 leading-snug" style={{ color: 'var(--text-primary)' }}>
+                      {item.name}
+                    </h3>
+                    <p className="text-sm leading-relaxed mb-4" style={{ color: 'var(--text-secondary)' }}>
+                      {item.desc}
+                    </p>
+
+                    {Array.isArray(item.images) && item.images.length > 0 && (
+                      <div className="mb-4 mt-auto">
                         <button
                           type="button"
-                          onClick={() => { setInfoItem(item); setActivePhotoIdx(0); }}
-                          className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all hover:scale-105"
+                          onClick={() => {
+                            setInfoItem(item);
+                            setActivePhotoIdx(0);
+                          }}
+                          className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium border transition-colors duration-150 cursor-pointer"
                           style={{
                             background: 'var(--bg-base)',
                             borderColor: 'var(--border-default)',
-                            color: 'var(--text-accent)',
+                            color: 'var(--text-primary)',
                           }}
+                          onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--border-strong)')}
+                          onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--border-default)')}
                         >
-                          <ImageIcon className="w-3.5 h-3.5" />
-                          <span>{t('special_page.moreInfoPhoto', 'Детальніше / Фото')} ({item.images.length})</span>
+                          <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                          <span>{t('special_page.moreInfoPhoto', 'Детальніше / Фото')}</span>
+                          <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                            ({item.images.length})
+                          </span>
                         </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Ціна + кнопка */}
-                <div
-                  className="relative z-10 pt-4 border-t flex items-center justify-between mt-auto"
-                  style={{ borderColor: 'var(--border-default)' }}
-                >
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider block mb-0.5" style={{ color: 'var(--text-secondary)' }}>Ціна</span>
-                    <PriceDisplay 
-                      price={discountedPrice} 
-                      originalPrice={hasActiveDiscount && discountedPrice < iPrice ? iPrice : null}
-                      size="lg"
-                    />
+                      </div>
+                    )}
                   </div>
 
-                  <button
-                    onClick={() => handleOpenModal(item)}
-                    className="px-5 py-2.5 text-white font-bold text-sm rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
-                    style={{
-                      background: 'var(--accent)',
-                      boxShadow: '0 0 15px var(--accent-glow)',
-                    }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--accent-hover)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'var(--accent)'}
+                  {/* Footer: Price & Buy */}
+                  <div
+                    className="pt-4 border-t flex items-center justify-between gap-3 mt-auto"
+                    style={{ borderColor: 'var(--border-subtle)' }}
                   >
-                    <ShoppingCart className="w-4 h-4" />
-                    <span>{t('special_page.buy')}</span>
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </section>
-      )}
+                    <PriceDisplay
+                      price={discountedPrice}
+                      originalPrice={hasActiveDiscount && discountedPrice < iPrice ? iPrice : null}
+                      size="md"
+                    />
 
-      {/* Модалка додаткової інформації та фото */}
+                    <button
+                      type="button"
+                      onClick={() => handleOpenModal(item)}
+                      className="h-10 px-4 rounded-xl text-sm font-semibold text-white inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                      style={{
+                        background: 'var(--accent)',
+                        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.14)',
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-hover)')}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--accent)')}
+                    >
+                      <ShoppingCart className="w-4 h-4" strokeWidth={1.75} />
+                      <span>{t('special_page.buy')}</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        )}
+      </div>
+
+      {/* Info & Photo Gallery Modal */}
       {infoItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="absolute inset-0 backdrop-blur-sm"
-            style={{ background: 'rgba(0,0,0,0.82)' }}
+            style={{ background: 'var(--bg-overlay)' }}
             onClick={() => setInfoItem(null)}
           />
           <div
-            className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl p-6 animate-in zoom-in-95 duration-200 border"
-            style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+            className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl p-6 border custom-scrollbar"
+            style={{
+              background: 'var(--bg-elevated)',
+              borderColor: 'var(--border-default)',
+              boxShadow: '0 24px 64px rgba(0, 0, 0, 0.65)',
+            }}
           >
             <button
+              type="button"
               onClick={() => setInfoItem(null)}
-              className="absolute top-4 right-4 p-1.5 rounded-full transition-colors z-10"
-              style={{ background: 'var(--bg-base)', color: 'var(--text-secondary)' }}
+              className="absolute top-4 right-4 w-8 h-8 rounded-lg border flex items-center justify-center transition-colors duration-150 cursor-pointer"
+              style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" strokeWidth={1.75} />
             </button>
 
-            <div className="pr-10 mb-4">
+            <div className="pr-10 mb-5">
               {infoItem.tag && (
-                <span className="inline-block text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full text-white mb-2" style={{ background: 'var(--accent)' }}>
+                <span
+                  className="inline-block text-xs font-medium px-2 py-0.5 rounded-md border mb-2"
+                  style={{
+                    background: 'var(--accent-muted)',
+                    borderColor: 'var(--border-accent)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
                   {infoItem.tag}
                 </span>
               )}
-              <h2 className="text-2xl font-black" style={{ color: 'var(--text-primary)' }}>{infoItem.name}</h2>
-              <p className="text-sm mt-1.5 leading-relaxed whitespace-pre-line" style={{ color: 'var(--text-secondary)' }}>{infoItem.desc}</p>
+              <h2 className="text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>
+                {infoItem.name}
+              </h2>
+              <p className="text-sm mt-1.5 leading-relaxed whitespace-pre-line" style={{ color: 'var(--text-secondary)' }}>
+                {infoItem.desc}
+              </p>
             </div>
 
             {Array.isArray(infoItem.images) && infoItem.images.length > 0 && (
               <div className="mb-5">
-                <div className="relative rounded-2xl overflow-hidden border bg-black/40 flex items-center justify-center" style={{ borderColor: 'var(--border-default)' }}>
+                <div
+                  className="relative rounded-xl overflow-hidden border flex items-center justify-center"
+                  style={{ background: 'var(--bg-input)', borderColor: 'var(--border-default)' }}
+                >
                   <img
                     src={getImageUrl(infoItem.images[activePhotoIdx] || infoItem.images[0])}
                     alt={infoItem.name}
@@ -329,31 +431,33 @@ const OtherItems = () => {
                     <>
                       <button
                         type="button"
-                        onClick={() => setActivePhotoIdx((prev) => (prev - 1 + infoItem.images.length) % infoItem.images.length)}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/70 hover:bg-black text-white transition-colors"
+                        onClick={() =>
+                          setActivePhotoIdx((prev) => (prev - 1 + infoItem.images.length) % infoItem.images.length)
+                        }
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg bg-zinc-950/75 hover:bg-zinc-950 text-white border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
                       >
-                        <ChevronLeft className="w-5 h-5" />
+                        <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
                       </button>
                       <button
                         type="button"
                         onClick={() => setActivePhotoIdx((prev) => (prev + 1) % infoItem.images.length)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/70 hover:bg-black text-white transition-colors"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg bg-zinc-950/75 hover:bg-zinc-950 text-white border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
                       >
-                        <ChevronRight className="w-5 h-5" />
+                        <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
                       </button>
                     </>
                   )}
                 </div>
 
                 {infoItem.images.length > 1 && (
-                  <div className="flex gap-2 mt-3 overflow-x-auto pb-1">
+                  <div className="flex gap-2 mt-3 overflow-x-auto pb-1 custom-scrollbar">
                     {infoItem.images.map((img, i) => (
                       <button
                         key={i}
                         type="button"
                         onClick={() => setActivePhotoIdx(i)}
-                        className={`w-16 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all ${
-                          i === activePhotoIdx ? 'border-amber-400 scale-105' : 'border-transparent opacity-60 hover:opacity-100'
+                        className={`w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 transition-opacity cursor-pointer ${
+                          i === activePhotoIdx ? 'border-amber-400 opacity-100' : 'border-transparent opacity-55 hover:opacity-100'
                         }`}
                       >
                         <img src={getImageUrl(img)} alt="" className="w-full h-full object-cover" />
@@ -364,7 +468,10 @@ const OtherItems = () => {
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-4 border-t" style={{ borderColor: 'var(--border-default)' }}>
+            <div
+              className="flex items-center justify-between gap-3 pt-4 border-t"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
               <PriceDisplay price={parseFloat(infoItem.price || 0)} size="lg" />
               <button
                 type="button"
@@ -373,10 +480,12 @@ const OtherItems = () => {
                   setInfoItem(null);
                   handleOpenModal(target);
                 }}
-                className="px-6 py-3 text-white font-bold text-sm rounded-xl shadow-lg hover:scale-105 transition-all flex items-center gap-2"
-                style={{ background: 'var(--accent)', boxShadow: '0 0 15px var(--accent-glow)' }}
+                className="h-10 px-5 rounded-xl text-sm font-semibold text-white inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+                style={{ background: 'var(--accent)' }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-hover)')}
+                onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--accent)')}
               >
-                <ShoppingCart className="w-4 h-4" />
+                <ShoppingCart className="w-4 h-4" strokeWidth={1.75} />
                 <span>{t('special_page.buy')}</span>
               </button>
             </div>
@@ -384,40 +493,47 @@ const OtherItems = () => {
         </div>
       )}
 
-      {/* Модалка замовлення */}
+      {/* Order Modal */}
       {selectedItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="absolute inset-0 backdrop-blur-sm"
-            style={{ background: 'rgba(0,0,0,0.75)' }}
+            style={{ background: 'var(--bg-overlay)' }}
             onClick={() => setSelectedItem(null)}
           />
 
           <div
-            className="relative w-full max-w-md rounded-3xl shadow-2xl p-6 animate-in zoom-in-95 duration-200 border"
-            style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+            translate="no"
+            className="relative w-full max-w-md rounded-2xl p-6 border notranslate"
+            style={{
+              background: 'var(--bg-elevated)',
+              borderColor: 'var(--border-default)',
+              boxShadow: '0 24px 64px rgba(0, 0, 0, 0.65)',
+            }}
           >
             <button
+              type="button"
               onClick={() => setSelectedItem(null)}
-              className="absolute top-4 right-4 transition-colors"
-              style={{ color: 'var(--text-secondary)' }}
-              onMouseEnter={e => e.currentTarget.style.color = 'var(--text-accent)'}
-              onMouseLeave={e => e.currentTarget.style.color = 'var(--text-secondary)'}
+              className="absolute top-4 right-4 w-8 h-8 rounded-lg border flex items-center justify-center transition-colors duration-150 cursor-pointer"
+              style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
             >
-              <X className="w-6 h-6" />
+              <X className="w-4 h-4" strokeWidth={1.75} />
             </button>
 
-            <h2 className="text-2xl font-black mb-2 pr-8" style={{ color: 'var(--text-primary)' }}>
+            <h2 className="text-lg font-semibold mb-1 pr-10" style={{ color: 'var(--text-primary)' }}>
               {t('special_page.modalTitle')}
             </h2>
-            <p className="text-sm font-bold mb-6" style={{ color: 'var(--gold)' }}>
-              {selectedItem.name} — ${selectedItem.price}
+            <p className="text-sm font-medium mb-5 flex items-center gap-2 flex-wrap" style={{ color: 'var(--text-secondary)' }}>
+              <span>{selectedItem.name}</span>
+              <span className="font-mono font-semibold" style={{ color: 'var(--gold)' }}>
+                {formatAmount(parseFloat(selectedItem.price || 0))}
+              </span>
             </p>
 
             <form onSubmit={handleSubmitOrder} className="space-y-4">
               {selectedItem.requiredFields?.map((field, index) => (
                 <div key={index}>
-                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+                  <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
                     {field}
                   </label>
                   <input
@@ -425,39 +541,33 @@ const OtherItems = () => {
                     value={formData[field] || ''}
                     onChange={(e) => handleInputChange(field, e.target.value)}
                     placeholder={`${t('special_page.enterPrefix')} ${field.toLowerCase()}`}
-                    className="w-full rounded-xl px-4 py-3.5 focus:outline-none transition-colors shadow-inner"
-                    style={{
-                      background: 'var(--bg-base)',
-                      border: '1px solid var(--border-default)',
-                      color: 'var(--text-primary)',
-                    }}
-                    onFocus={e => e.currentTarget.style.borderColor = 'var(--border-accent)'}
-                    onBlur={e => e.currentTarget.style.borderColor = 'var(--border-default)'}
+                    className="lords-input w-full h-11 px-3.5 text-sm"
                   />
                 </div>
               ))}
 
               <div
-                className="p-4 rounded-xl flex gap-3 mt-6 shadow-inner border"
-                style={{ background: 'var(--accent-muted)', borderColor: 'var(--border-accent)' }}
+                className="p-3.5 rounded-xl flex gap-2.5 border"
+                style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
               >
-                <Info className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--text-accent)' }} />
-                <p className="text-xs font-medium leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                <Info className="w-4 h-4 flex-shrink-0 mt-0.5" strokeWidth={1.75} style={{ color: 'var(--text-accent)' }} />
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                   {t('special_page.modalInfo')}
                 </p>
               </div>
 
               <button
                 type="submit"
-                className="w-full text-white font-black py-4 rounded-xl mt-4 flex items-center justify-center gap-2 hover:scale-[1.02] transition-all"
+                className="w-full h-11 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer"
                 style={{
                   background: 'var(--accent)',
-                  boxShadow: '0 0 20px var(--accent-glow)',
+                  boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.14)',
                 }}
-                onMouseEnter={e => e.currentTarget.style.background = 'var(--accent-hover)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'var(--accent)'}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-hover)')}
+                onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--accent)')}
               >
-                <CheckCircle2 className="w-5 h-5" /> {t('special_page.addToCartBtn')}
+                <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
+                <span>{t('special_page.addToCartBtn')}</span>
               </button>
             </form>
           </div>
