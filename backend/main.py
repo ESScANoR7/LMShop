@@ -91,7 +91,8 @@ async def lifespan(app: FastAPI):
         try:
             res = requests.post(
                 f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/setMyCommands",
-                json={"commands": commands}
+                json={"commands": commands},
+                timeout=10
             )
             if res.status_code == 200:
                 print("[OK] Telegram menu commands set successfully!")
@@ -217,6 +218,31 @@ def get_store_status():
 def update_store_status(config: schemas.StoreConfigUpdate, current_admin: models.UserDB = Depends(get_current_admin)):
     save_store_config(config.dict())
     return {"status": "success", "message": "Статус магазину оновлено!"}
+
+
+@app.put("/api/admin/home-showcase")
+def update_home_showcase(payload: schemas.HomeShowcaseUpdate, current_admin: models.UserDB = Depends(get_current_admin)):
+    hero_id = int(payload.home_hero_account_id) if payload.home_hero_account_id else None
+    cleaned_featured = []
+    for raw_id in payload.home_featured_account_ids or []:
+        try:
+            aid = int(raw_id)
+        except (TypeError, ValueError):
+            continue
+        if aid > 0 and aid != hero_id and aid not in cleaned_featured:
+            cleaned_featured.append(aid)
+        if len(cleaned_featured) >= 3:
+            break
+
+    save_store_config({
+        "home_hero_account_id": hero_id,
+        "home_featured_account_ids": cleaned_featured,
+    })
+    return {
+        "status": "success",
+        "home_hero_account_id": hero_id,
+        "home_featured_account_ids": cleaned_featured,
+    }
 
 
 # ==========================================

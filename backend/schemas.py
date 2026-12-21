@@ -13,6 +13,11 @@ class StoreConfigUpdate(BaseModel):
     usd_to_uah_rate: Optional[float] = 41.5
 
 
+class HomeShowcaseUpdate(BaseModel):
+    home_hero_account_id: Optional[int] = None
+    home_featured_account_ids: List[int] = []
+
+
 class WorkerPayRequest(BaseModel):
     worker_name: str
 

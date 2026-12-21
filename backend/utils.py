@@ -43,7 +43,9 @@ DEFAULT_STORE_CONFIG = {
     "offline_message_tg": "🌙 Оператор зараз офлайн (відпочиває). Оформлення замовлень тимчасово призупинено. Спробуйте пізніше або залиште повідомлення у підтримку!",
     "block_orders": True,
     "usd_to_uah_rate": 41.5,
-    "admin_session_version": 1
+    "admin_session_version": 1,
+    "home_hero_account_id": None,
+    "home_featured_account_ids": []
 }
 
 PUBLIC_STORE_CONFIG_KEYS = (
@@ -53,6 +55,8 @@ PUBLIC_STORE_CONFIG_KEYS = (
     "offline_message_tg",
     "block_orders",
     "usd_to_uah_rate",
+    "home_hero_account_id",
+    "home_featured_account_ids",
 )
 
 def get_store_config():

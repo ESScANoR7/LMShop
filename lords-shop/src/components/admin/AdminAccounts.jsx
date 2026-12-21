@@ -1,13 +1,13 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import {
   Save, Globe, Calculator, DollarSign, Percent, ListChecks,
   Image as ImageIcon, X, Plus, Search, Edit, Trash2, Loader2, Swords, ShieldCheck, Heart, Crown,
-  Zap, Award, TrendingUp, Sparkles, Scale, Send, ArrowLeft
+  Zap, Award, TrendingUp, Sparkles, Scale, Send, ArrowLeft, Star, RotateCcw
 } from 'lucide-react';
-import { apiPost, apiPut, apiDelete, handleApiError } from '../../config/apiClient';
+import { apiGet, apiPost, apiPut, apiDelete, handleApiError } from '../../config/apiClient';
 import { API_ENDPOINTS, getFullUrl, getImageUrl } from '../../config/api';
 import { calculateAccountValuation } from '../../utils/accountValuation';
 
@@ -50,6 +50,99 @@ const AdminAccounts = ({ adminAccounts, fetchAccounts, openConfirmDialog }) => {
   const [editingAccountId, setEditingAccountId] = useState(null); // 🔥 НОВИЙ СТЕЙТ ДЛЯ РЕДАГУВАННЯ
   const [activeView, setActiveView] = useState('catalog'); // 'catalog' | 'form'
   const [isSyncingTg, setIsSyncingTg] = useState(false);
+
+  // Вітрина головної сторінки (1 головний Hero + 3 актуальних)
+  const [heroAccId, setHeroAccId] = useState('');
+  const [featuredAccIds, setFeaturedAccIds] = useState(['', '', '']);
+  const [isSavingShowcase, setIsSavingShowcase] = useState(false);
+
+  useEffect(() => {
+    const loadShowcase = async () => {
+      try {
+        const cfg = await apiGet(getFullUrl(API_ENDPOINTS.STORE_STATUS));
+        if (cfg) {
+          setHeroAccId(cfg.home_hero_account_id ? String(cfg.home_hero_account_id) : '');
+          const fList = Array.isArray(cfg.home_featured_account_ids) ? cfg.home_featured_account_ids : [];
+          setFeaturedAccIds([
+            fList[0] ? String(fList[0]) : '',
+            fList[1] ? String(fList[1]) : '',
+            fList[2] ? String(fList[2]) : '',
+          ]);
+        }
+      } catch (err) {
+        console.error('Не вдалося завантажити налаштування вітрини:', err);
+      }
+    };
+    loadShowcase();
+  }, []);
+
+  const activeAccountsOptions = useMemo(() => {
+    return [...(adminAccounts || [])]
+      .filter((acc) => acc.status === 'active')
+      .sort((a, b) => Number(b.id) - Number(a.id));
+  }, [adminAccounts]);
+
+  const persistShowcase = async (nextHeroStr, nextFeaturedArr, successMsg = 'Вітрину головної сторінки збережено!') => {
+    setIsSavingShowcase(true);
+    try {
+      const heroVal = nextHeroStr ? Number(nextHeroStr) : null;
+      const featuredVals = [];
+      for (const raw of nextFeaturedArr) {
+        if (!raw) continue;
+        const num = Number(raw);
+        if (num && num !== heroVal && !featuredVals.includes(num)) {
+          featuredVals.push(num);
+        }
+      }
+      const res = await apiPut(getFullUrl(API_ENDPOINTS.ADMIN_HOME_SHOWCASE), {
+        home_hero_account_id: heroVal,
+        home_featured_account_ids: featuredVals,
+      });
+      const savedHero = res?.home_hero_account_id ? String(res.home_hero_account_id) : '';
+      const savedFeat = Array.isArray(res?.home_featured_account_ids) ? res.home_featured_account_ids : [];
+      setHeroAccId(savedHero);
+      setFeaturedAccIds([
+        savedFeat[0] ? String(savedFeat[0]) : '',
+        savedFeat[1] ? String(savedFeat[1]) : '',
+        savedFeat[2] ? String(savedFeat[2]) : '',
+      ]);
+      toast.success(successMsg);
+    } catch (error) {
+      handleApiError(error, 'Не вдалося зберегти вітрину головної сторінки');
+    } finally {
+      setIsSavingShowcase(false);
+    }
+  };
+
+  const handleHeroSelectChange = (val) => {
+    setHeroAccId(val);
+    if (val) {
+      setFeaturedAccIds((prev) => prev.map((fid) => (fid === val ? '' : fid)));
+    }
+  };
+
+  const handleFeaturedSlotChange = (slotIdx, val) => {
+    if (val && val === heroAccId) {
+      setHeroAccId('');
+    }
+    setFeaturedAccIds((prev) =>
+      prev.map((fid, idx) => {
+        if (idx === slotIdx) return val;
+        if (val && fid === val) return '';
+        return fid;
+      })
+    );
+  };
+
+  const handleQuickPinHero = (acc) => {
+    const idStr = String(acc.id);
+    if (heroAccId === idStr) {
+      persistShowcase('', featuredAccIds, `Акаунт #${acc.id} знято з головного слота (авто)`);
+    } else {
+      const cleanedFeatured = featuredAccIds.map((fid) => (fid === idStr ? '' : fid));
+      persistShowcase(idStr, cleanedFeatured, `Акаунт #${acc.id} закріплено як головний на сайті!`);
+    }
+  };
 
   const [accountFormLng, setAccountFormLng] = useState('ua');
   const [sellerPrice, setSellerPrice] = useState('');
@@ -820,6 +913,95 @@ const AdminAccounts = ({ adminAccounts, fetchAccounts, openConfirmDialog }) => {
       
       {/* ТАБЛИЦЯ ІСНУЮЧИХ АКАУНТІВ */}
       {activeView === 'catalog' && (
+      <div className="space-y-6">
+        {/* ВІТРИНА ГОЛОВНОЇ СТОРІНКИ (1 HERO + 3 АКТУАЛЬНИХ) */}
+        <div
+          className="rounded-2xl p-5 border"
+          style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div>
+              <h3 className="text-base font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <Star className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                <span>Вітрина головної сторінки</span>
+              </h3>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                Оберіть 1 головний акаунт (Hero) та 3 акаунти для блоку «Актуальні акаунти». Порожні слоти автоматично заповнюються найновішими активними.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={isSavingShowcase}
+                onClick={() => persistShowcase('', ['', '', ''], 'Вітрину скинуто на автоматичний вибір')}
+                className="h-9 px-3 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
+                title="Скинути на автоматичний підбір найновіших"
+              >
+                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>Авто</span>
+              </button>
+              <button
+                type="button"
+                disabled={isSavingShowcase}
+                onClick={() => persistShowcase(heroAccId, featuredAccIds)}
+                className="h-9 px-4 rounded-lg text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                style={{ background: 'var(--accent)' }}
+              >
+                {isSavingShowcase ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" strokeWidth={1.75} />}
+                <span>Зберегти вітрину</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            {/* Слот 0: Головний Hero */}
+            <div className="p-3 rounded-xl border" style={{ background: 'var(--bg-base)', borderColor: 'rgba(245, 158, 11, 0.35)' }}>
+              <label className="flex items-center gap-1.5 text-xs font-semibold mb-2" style={{ color: 'var(--gold)' }}>
+                <Crown className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>Головний акаунт (Hero)</span>
+              </label>
+              <select
+                value={heroAccId}
+                onChange={(e) => handleHeroSelectChange(e.target.value)}
+                className="lords-input w-full h-9 px-2.5 text-xs cursor-pointer"
+              >
+                <option value="">Авто (найновіший активний)</option>
+                {activeAccountsOptions.map((acc) => (
+                  <option key={acc.id} value={String(acc.id)}>
+                    #{acc.id} — {acc.title} (${acc.price})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Слоти 1–3: Актуальні акаунти */}
+            {[0, 1, 2].map((slotIdx) => (
+              <div
+                key={slotIdx}
+                className="p-3 rounded-xl border"
+                style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+              >
+                <label className="block text-xs font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                  Актуальний #{slotIdx + 1}
+                </label>
+                <select
+                  value={featuredAccIds[slotIdx]}
+                  onChange={(e) => handleFeaturedSlotChange(slotIdx, e.target.value)}
+                  className="lords-input w-full h-9 px-2.5 text-xs cursor-pointer"
+                >
+                  <option value="">Авто</option>
+                  {activeAccountsOptions.map((acc) => (
+                    <option key={acc.id} value={String(acc.id)}>
+                      #{acc.id} — {acc.title} (${acc.price})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
+
       <div className="bg-[#0c1017] border border-slate-800/90 rounded-3xl p-6 shadow-xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-6 border-b border-slate-800">
           <div>
@@ -902,6 +1084,16 @@ const AdminAccounts = ({ adminAccounts, fetchAccounts, openConfirmDialog }) => {
                   <div className="absolute top-2 left-2 bg-black/70 backdrop-blur-md text-white text-[10px] px-2 py-0.5 rounded-md font-mono border border-slate-700">
                     ID #{acc.id}
                   </div>
+                  {acc.status === 'active' && heroAccId === String(acc.id) && (
+                    <div className="absolute top-2 right-2 bg-amber-500 text-zinc-950 text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 shadow">
+                      <Star className="w-3 h-3 fill-current" /> Hero
+                    </div>
+                  )}
+                  {acc.status === 'active' && featuredAccIds.includes(String(acc.id)) && (
+                    <div className="absolute top-2 right-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow">
+                      Головна #{featuredAccIds.indexOf(String(acc.id)) + 1}
+                    </div>
+                  )}
                 </div>
                 
                 <h4 className="text-white font-bold text-sm mb-1 line-clamp-1 group-hover:text-red-400 transition-colors" title={acc.title}>
@@ -934,6 +1126,21 @@ const AdminAccounts = ({ adminAccounts, fetchAccounts, openConfirmDialog }) => {
                 </div>
 
                 <div className="flex gap-2">
+                  {acc.status === 'active' && (
+                    <button
+                      type="button"
+                      disabled={isSavingShowcase}
+                      onClick={() => handleQuickPinHero(acc)}
+                      className={`p-2 rounded-xl border transition-all cursor-pointer ${
+                        heroAccId === String(acc.id)
+                          ? 'bg-amber-500 text-zinc-950 border-amber-400'
+                          : 'bg-slate-800 hover:bg-amber-500/20 text-slate-400 hover:text-amber-400 border-slate-700 hover:border-amber-500/40'
+                      }`}
+                      title={heroAccId === String(acc.id) ? 'Зняти з головного слота' : 'Зробити головним на сайті (Hero)'}
+                    >
+                      <Star className={`w-4 h-4 ${heroAccId === String(acc.id) ? 'fill-current' : ''}`} />
+                    </button>
+                  )}
                   <button 
                     onClick={() => handleEditClick(acc)} 
                     className="flex-1 py-2 bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white text-xs font-bold rounded-xl flex justify-center items-center gap-1.5 transition-all border border-slate-700 hover:border-red-500 shadow-sm"
@@ -952,6 +1159,7 @@ const AdminAccounts = ({ adminAccounts, fetchAccounts, openConfirmDialog }) => {
             ))}
           </div>
         )}
+      </div>
       </div>
       )}
     </div>

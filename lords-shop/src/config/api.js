@@ -72,6 +72,8 @@ export const API_ENDPOINTS = {
   ADMIN_AUTH_VERIFY_OTP: '/api/admin/auth/verify-otp',
   ADMIN_AUTH_LOGOUT_DEVICE: '/api/admin/auth/logout-device',
   ADMIN_AUTH_REVOKE_DEVICES: '/api/admin/auth/revoke-devices',
+  STORE_STATUS: '/api/store/status',
+  ADMIN_HOME_SHOWCASE: '/api/admin/home-showcase',
 
   // Admin - інші товари
   OTHER_ITEM_CREATE: '/api/other-items',

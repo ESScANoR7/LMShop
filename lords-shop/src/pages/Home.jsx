@@ -9,7 +9,8 @@ import { API_ENDPOINTS, getFullUrl, getImageUrl } from '../config/api';
 const Home = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [activeAccounts, setActiveAccounts] = useState([]);
+  const [spotlightAccount, setSpotlightAccount] = useState(null);
+  const [gridAccounts, setGridAccounts] = useState([]);
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
 
   // Easter egg — 7 clicks on "Lord"
@@ -28,11 +29,47 @@ const Home = () => {
   useEffect(() => {
     const loadAccounts = async () => {
       try {
-        const data = await apiGet(getFullUrl(API_ENDPOINTS.ACCOUNTS));
+        const [data, storeCfg] = await Promise.all([
+          apiGet(getFullUrl(API_ENDPOINTS.ACCOUNTS)),
+          apiGet(getFullUrl(API_ENDPOINTS.STORE_STATUS)).catch(() => null),
+        ]);
         if (Array.isArray(data)) {
           const active = data.filter((acc) => acc.status === 'active');
           const sorted = [...active].sort((a, b) => Number(b.id) - Number(a.id));
-          setActiveAccounts(sorted.slice(0, 4));
+          const byId = new Map(sorted.map((acc) => [Number(acc.id), acc]));
+
+          const heroId = storeCfg?.home_hero_account_id ? Number(storeCfg.home_hero_account_id) : null;
+          const chosenHero = (heroId && byId.get(heroId)) || sorted[0] || null;
+
+          const featuredIds = Array.isArray(storeCfg?.home_featured_account_ids)
+            ? storeCfg.home_featured_account_ids.map((id) => Number(id))
+            : [];
+
+          const pickedGrid = [];
+          const usedIds = new Set(chosenHero ? [Number(chosenHero.id)] : []);
+
+          for (const fid of featuredIds) {
+            const acc = byId.get(fid);
+            if (acc && !usedIds.has(fid)) {
+              pickedGrid.push(acc);
+              usedIds.add(fid);
+            }
+            if (pickedGrid.length >= 3) break;
+          }
+
+          if (pickedGrid.length < 3) {
+            for (const acc of sorted) {
+              const aid = Number(acc.id);
+              if (!usedIds.has(aid)) {
+                pickedGrid.push(acc);
+                usedIds.add(aid);
+              }
+              if (pickedGrid.length >= 3) break;
+            }
+          }
+
+          setSpotlightAccount(chosenHero);
+          setGridAccounts(pickedGrid.length > 0 ? pickedGrid : sorted.slice(0, 3));
         }
       } catch (err) {
         console.error('Помилка завантаження акаунтів на головній:', err);
@@ -43,8 +80,6 @@ const Home = () => {
     loadAccounts();
   }, []);
 
-  const spotlightAccount = activeAccounts[0] || null;
-  const gridAccounts = activeAccounts.length >= 4 ? activeAccounts.slice(1, 4) : activeAccounts.slice(0, 3);
   const spotlightImg =
     spotlightAccount?.images && spotlightAccount.images.length > 0
       ? getImageUrl(spotlightAccount.images[0])
