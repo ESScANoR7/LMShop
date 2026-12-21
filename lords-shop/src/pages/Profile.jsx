@@ -770,119 +770,297 @@ const Profile = ({ defaultRegister = false }) => {
   if (!isLoggedIn) {
     if (isForgotView) {
       return (
-        <div translate="no" className="flex flex-col items-center justify-center py-12 px-4 max-w-md mx-auto min-h-[75vh] notranslate">
-          <div className="w-20 h-20 bg-amber-900/30 text-amber-500 rounded-2xl flex items-center justify-center mb-6 shadow-[0_0_20px_rgba(245,158,11,0.2)] rotate-3">
-            <Mail className="w-10 h-10 drop-shadow-md" />
-          </div>
-          <h2 className="text-3xl font-black text-white mb-2 uppercase">{t('profile.forgot.title', 'Відновлення')}</h2>
-          <p className="text-zinc-400 text-sm font-medium mb-8 text-center">{t('profile.forgot.desc', 'Введіть email, який ви вказували при реєстрації.')}</p>
+        <div translate="no" className="relative flex flex-col items-center justify-center py-10 px-4 max-w-md mx-auto min-h-[75vh] notranslate">
+          <div
+            aria-hidden="true"
+            className="hero-flame-wash pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-screen h-[300px] z-0 opacity-75"
+          />
 
-          <form translate="no" className="w-full bg-zinc-900/60 backdrop-blur-md border border-zinc-800 p-6 md:p-8 rounded-3xl shadow-2xl relative overflow-hidden notranslate" onSubmit={handleForgotSubmit}>
-            <div className="mb-6 relative group z-10">
-              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500 group-focus-within:text-amber-500 transition-colors" />
-              <input required type="email" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} placeholder={t('profile.forgot.emailPlaceholder', 'Ваш Email')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-4 py-4 text-white text-sm focus:border-amber-500 outline-none transition-all shadow-inner font-medium" />
+          <div className="relative z-10 w-full flex flex-col items-center">
+            <div
+              className="w-12 h-12 rounded-xl border flex items-center justify-center mb-5"
+              style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.3)', color: 'var(--gold)' }}
+            >
+              <Mail className="w-5 h-5" strokeWidth={1.75} />
             </div>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] mb-2" style={{ color: 'var(--text-primary)' }}>
+              {t('profile.forgot.title', 'Відновлення')}
+            </h2>
+            <p className="text-sm mb-7 text-center leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              {t('profile.forgot.desc', 'Введіть email, який ви вказували при реєстрації.')}
+            </p>
 
-            <button disabled={isLoading} type="submit" translate="no" className="relative z-10 w-full bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-zinc-950 font-black py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:scale-[1.02] flex items-center justify-center gap-2 uppercase tracking-wide notranslate">
-              {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />} <span>{t('profile.forgot.sendBtn', 'Відправити лист')}</span>
-            </button>
+            <form
+              translate="no"
+              className="w-full relative overflow-hidden border p-6 rounded-2xl notranslate"
+              style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+              onSubmit={handleForgotSubmit}
+            >
+              <div aria-hidden="true" className="flame-top-edge absolute top-0 inset-x-0 h-[1px]" />
 
-            <div className="mt-8 text-center text-sm text-zinc-500 border-t border-zinc-800/50 pt-6 font-medium relative z-10">
-              {t('profile.forgot.rememberPass', 'Згадали пароль?')} 
-              <button type="button" translate="no" onClick={() => setIsForgotView(false)} className="text-amber-500 hover:text-amber-400 font-black tracking-wide transition-colors ml-1 uppercase notranslate">
-                <span>{t('profile.forgot.back', 'Повернутись')}</span>
+              <div className="mb-5 relative">
+                <Mail
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
+                  strokeWidth={1.75}
+                  style={{ color: 'var(--text-muted)' }}
+                />
+                <input
+                  translate="no"
+                  required
+                  type="email"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  placeholder={t('profile.forgot.emailPlaceholder', 'Ваш Email')}
+                  className="lords-input w-full h-11 pl-10 pr-4 text-sm"
+                />
+              </div>
+
+              <button
+                disabled={isLoading}
+                type="submit"
+                translate="no"
+                className="w-full h-11 rounded-xl text-sm font-semibold transition-colors duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 notranslate"
+                style={{ background: 'var(--gold)', color: '#090d14' }}
+              >
+                {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" strokeWidth={1.75} />}
+                <span>{t('profile.forgot.sendBtn', 'Відправити лист')}</span>
               </button>
-            </div>
-          </form>
+
+              <div
+                className="mt-6 text-center text-sm border-t pt-5"
+                style={{ color: 'var(--text-secondary)', borderColor: 'var(--border-subtle)' }}
+              >
+                {t('profile.forgot.rememberPass', 'Згадали пароль?')}{' '}
+                <button
+                  type="button"
+                  translate="no"
+                  onClick={() => setIsForgotView(false)}
+                  className="font-semibold transition-opacity hover:opacity-80 ml-1 cursor-pointer notranslate"
+                  style={{ color: 'var(--gold)' }}
+                >
+                  <span>{t('profile.forgot.back', 'Повернутись')}</span>
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       );
     }
 
     return (
-      <div className="flex flex-col items-center justify-center py-12 px-4 max-w-md mx-auto min-h-[75vh]">
-        <div className="w-20 h-20 bg-red-900/30 text-amber-500 rounded-2xl flex items-center justify-center mb-6 shadow-[0_0_20px_rgba(220,38,38,0.2)] rotate-3">
-          <KeyRound className="w-10 h-10 drop-shadow-md" />
-        </div>
-        <h2 className="text-3xl font-black text-white mb-2">{isLoginView ? t('profile.login.title') : t('profile.register.title')}</h2>
-        <div className="flex items-center justify-center gap-2 text-amber-400 bg-amber-950/30 px-4 py-2 rounded-xl border border-amber-900/50 mb-8 shadow-inner">
-          <Coins className="w-4 h-4" /> <span className="text-sm font-bold">{t('profile.login.subtitle')}</span>
-        </div>
+      <div translate="no" className="relative flex flex-col items-center justify-center py-10 px-4 max-w-md mx-auto min-h-[75vh] notranslate">
+        <div
+          aria-hidden="true"
+          className="hero-flame-wash pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-screen h-[300px] z-0 opacity-75"
+        />
 
-        <form translate="no" className="w-full bg-zinc-900/60 backdrop-blur-md border border-zinc-800 p-6 rounded-3xl shadow-2xl notranslate" onSubmit={handleAuthSubmit}>
-          {!isLoginView && activeRefCode && (
-            <div className="mb-5 p-3.5 bg-amber-950/40 border border-amber-500/40 rounded-2xl flex items-center gap-3 text-amber-400 text-xs font-bold shadow-inner animate-in fade-in">
-              <Users className="w-4 h-4 text-amber-500 flex-shrink-0" />
-              <span>Вас запросив: <strong className="text-white font-black">{activeRefCode}</strong> (Бонус буде активовано)</span>
-            </div>
-          )}
-
-          <div className="mb-4 group">
-            <div className="relative">
-              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500 group-focus-within:text-red-500 transition-colors" />
-              <input translate="no" required name="username" value={authForm.username} onChange={handleAuthChange} placeholder={isLoginView ? t('profile.login.username') : t('profile.register.username')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-4 py-4 text-white text-sm focus:border-red-500 outline-none transition-all shadow-inner font-medium" />
-            </div>
-            {!isLoginView && <ValidationMessage value={authForm.username} minLength={3} t={t} />}
+        <div className="relative z-10 w-full flex flex-col items-center">
+          <div
+            className="w-12 h-12 rounded-xl border flex items-center justify-center mb-5"
+            style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.3)', color: 'var(--gold)' }}
+          >
+            <KeyRound className="w-5 h-5" strokeWidth={1.75} />
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] mb-2" style={{ color: 'var(--text-primary)' }}>
+            {isLoginView ? t('profile.login.title') : t('profile.register.title')}
+          </h2>
+          <div
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-xl border mb-7 text-xs font-medium"
+            style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.28)', color: 'var(--gold)' }}
+          >
+            <Coins className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>{t('profile.login.subtitle')}</span>
           </div>
 
-          {!isLoginView && (
-            <div className="mb-4 relative group animate-in fade-in slide-in-from-top-2 duration-300">
-              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500 group-focus-within:text-red-500 transition-colors" />
-              <input translate="no" required type="email" name="email" value={authForm.email} onChange={handleAuthChange} placeholder={t('profile.register.email')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-4 py-4 text-white text-sm focus:border-red-500 outline-none transition-all shadow-inner font-medium" />
-            </div>
-          )}
+          <form
+            translate="no"
+            className="w-full relative overflow-hidden border p-6 rounded-2xl notranslate"
+            style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+            onSubmit={handleAuthSubmit}
+          >
+            <div aria-hidden="true" className="flame-top-edge absolute top-0 inset-x-0 h-[1px]" />
 
-          <div className="mb-4 group">
-            <div className="relative">
-              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500 group-focus-within:text-red-500 transition-colors" />
-              <input translate="no" required type={showAuthPassword ? "text" : "password"} name="password" value={authForm.password} onChange={handleAuthChange} placeholder={t('profile.login.password')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-12 py-4 text-white text-sm focus:border-red-500 outline-none transition-all shadow-inner font-medium" />
-              <button type="button" onClick={() => setShowAuthPassword(!showAuthPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-amber-500 transition-colors">
-                {showAuthPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </button>
-            </div>
-            {!isLoginView && <ValidationMessage value={authForm.password} minLength={8} t={t} />}
-          </div>
+            {!isLoginView && activeRefCode && (
+              <div
+                className="mb-4 p-3 rounded-xl border flex items-center gap-2.5 text-xs font-medium"
+                style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.3)', color: 'var(--gold)' }}
+              >
+                <Users className="w-4 h-4 flex-shrink-0" strokeWidth={1.75} />
+                <span>
+                  Вас запросив: <strong style={{ color: 'var(--text-primary)' }}>{activeRefCode}</strong> (Бонус буде активовано)
+                </span>
+              </div>
+            )}
 
-          {!isLoginView && (
-            <div className="mb-6 group animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="mb-3.5">
               <div className="relative">
-                <ShieldCheck className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500 group-focus-within:text-red-500 transition-colors" />
-                <input translate="no" required type={showAuthConfirmPassword ? "text" : "password"} name="confirmPassword" value={authForm.confirmPassword} onChange={handleAuthChange} placeholder={t('profile.register.confirmPassword')} className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-12 pr-12 py-4 text-white text-sm focus:border-red-500 outline-none transition-all shadow-inner font-medium" />
-                <button type="button" onClick={() => setShowAuthConfirmPassword(!showAuthConfirmPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-amber-500 transition-colors">
-                  {showAuthConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                <User
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
+                  strokeWidth={1.75}
+                  style={{ color: 'var(--text-muted)' }}
+                />
+                <input
+                  translate="no"
+                  required
+                  name="username"
+                  value={authForm.username}
+                  onChange={handleAuthChange}
+                  placeholder={isLoginView ? t('profile.login.username') : t('profile.register.username')}
+                  className="lords-input w-full h-11 pl-10 pr-4 text-sm"
+                />
+              </div>
+              {!isLoginView && <ValidationMessage value={authForm.username} minLength={3} t={t} />}
+            </div>
+
+            {!isLoginView && (
+              <div className="mb-3.5 relative">
+                <Mail
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
+                  strokeWidth={1.75}
+                  style={{ color: 'var(--text-muted)' }}
+                />
+                <input
+                  translate="no"
+                  required
+                  type="email"
+                  name="email"
+                  value={authForm.email}
+                  onChange={handleAuthChange}
+                  placeholder={t('profile.register.email')}
+                  className="lords-input w-full h-11 pl-10 pr-4 text-sm"
+                />
+              </div>
+            )}
+
+            <div className="mb-3.5">
+              <div className="relative">
+                <Lock
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
+                  strokeWidth={1.75}
+                  style={{ color: 'var(--text-muted)' }}
+                />
+                <input
+                  translate="no"
+                  required
+                  type={showAuthPassword ? 'text' : 'password'}
+                  name="password"
+                  value={authForm.password}
+                  onChange={handleAuthChange}
+                  placeholder={t('profile.login.password')}
+                  className="lords-input w-full h-11 pl-10 pr-11 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowAuthPassword(!showAuthPassword)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  {showAuthPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.75} /> : <Eye className="w-4 h-4" strokeWidth={1.75} />}
                 </button>
               </div>
-              <ValidationMessage value={authForm.confirmPassword} isPasswordConfirm matchValue={authForm.password} t={t} />
+              {!isLoginView && <ValidationMessage value={authForm.password} minLength={8} t={t} />}
             </div>
-          )}
 
-          {isLoginView && (
-            <div className="mb-6 mt-2 flex items-center justify-between animate-in fade-in">
-              <label className="flex items-center gap-2.5 cursor-pointer group">
-                <div className={`w-5 h-5 rounded-md flex items-center justify-center transition-all duration-200 ${rememberMe ? 'bg-red-600 border-transparent shadow-[0_0_10px_rgba(220,38,38,0.3)]' : 'bg-zinc-950 border border-zinc-800 group-hover:border-red-500'}`}>
-                  {rememberMe && <Check className="w-3.5 h-3.5 text-white" />}
+            {!isLoginView && (
+              <div className="mb-5">
+                <div className="relative">
+                  <ShieldCheck
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
+                    strokeWidth={1.75}
+                    style={{ color: 'var(--text-muted)' }}
+                  />
+                  <input
+                    translate="no"
+                    required
+                    type={showAuthConfirmPassword ? 'text' : 'password'}
+                    name="confirmPassword"
+                    value={authForm.confirmPassword}
+                    onChange={handleAuthChange}
+                    placeholder={t('profile.register.confirmPassword')}
+                    className="lords-input w-full h-11 pl-10 pr-11 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAuthConfirmPassword(!showAuthConfirmPassword)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    {showAuthConfirmPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.75} /> : <Eye className="w-4 h-4" strokeWidth={1.75} />}
+                  </button>
                 </div>
-                <input type="checkbox" className="hidden" checked={rememberMe} onChange={() => setRememberMe(!rememberMe)} />
-                <span className="text-sm font-medium text-zinc-400 group-hover:text-white transition-colors">{t('profile.login.remember')}</span>
-              </label>
+                <ValidationMessage value={authForm.confirmPassword} isPasswordConfirm matchValue={authForm.password} t={t} />
+              </div>
+            )}
 
-              <button type="button" onClick={() => setIsForgotView(true)} className="text-sm text-red-500 hover:text-red-400 font-bold transition-colors">
-                {t('profile.login.forgot')}
+            {isLoginView && (
+              <div className="mb-5 mt-1 flex items-center justify-between gap-2">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <div
+                    className="w-4 h-4 rounded flex items-center justify-center border transition-colors"
+                    style={
+                      rememberMe
+                        ? { background: 'var(--accent)', borderColor: 'var(--border-accent)' }
+                        : { background: 'var(--bg-base)', borderColor: 'var(--border-default)' }
+                    }
+                  >
+                    {rememberMe && <Check className="w-3 h-3 text-white" strokeWidth={2.5} />}
+                  </div>
+                  <input type="checkbox" className="hidden" checked={rememberMe} onChange={() => setRememberMe(!rememberMe)} />
+                  <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                    {t('profile.login.remember')}
+                  </span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setIsForgotView(true)}
+                  className="text-xs font-medium transition-opacity hover:opacity-80 cursor-pointer"
+                  style={{ color: 'var(--text-accent)' }}
+                >
+                  {t('profile.login.forgot')}
+                </button>
+              </div>
+            )}
+
+            <button
+              disabled={isLoading}
+              type="submit"
+              translate="no"
+              className="w-full h-11 rounded-xl text-sm font-semibold text-white transition-colors duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 notranslate"
+              style={{
+                background: 'var(--accent)',
+                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.16)',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-hover)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--accent)')}
+            >
+              {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{!isLoading && (isLoginView ? t('profile.login.btn') : t('profile.register.btn'))}</span>
+            </button>
+
+            <div
+              className="mt-6 text-center text-sm border-t pt-5"
+              style={{ color: 'var(--text-secondary)', borderColor: 'var(--border-subtle)' }}
+            >
+              {isLoginView ? `${t('profile.login.noAccount')} ` : `${t('profile.register.hasAccount')} `}
+              <button
+                type="button"
+                translate="no"
+                onClick={() => {
+                  setIsLoginView(!isLoginView);
+                  setAuthForm({ username: '', email: '', password: '', confirmPassword: '' });
+                  setShowAuthPassword(false);
+                  setShowAuthConfirmPassword(false);
+                  setIsForgotView(false);
+                }}
+                className="font-semibold transition-opacity hover:opacity-80 ml-1 cursor-pointer notranslate"
+                style={{ color: 'var(--gold)' }}
+              >
+                <span>{isLoginView ? t('profile.login.toRegister') : t('profile.register.toLogin')}</span>
               </button>
             </div>
-          )}
-
-          <button disabled={isLoading} type="submit" translate="no" className="w-full mt-2 bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-black py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)] hover:scale-[1.02] flex items-center justify-center gap-2 uppercase tracking-wide notranslate">
-            {isLoading && <Loader2 className="w-5 h-5 animate-spin" />}
-            <span>{!isLoading && (isLoginView ? t('profile.login.btn') : t('profile.register.btn'))}</span>
-          </button>
-
-          <div className="mt-8 text-center text-sm text-zinc-500 border-t border-zinc-800/50 pt-6 font-medium">
-            {isLoginView ? t('profile.login.noAccount') + " " : t('profile.register.hasAccount') + " "}
-            <button type="button" translate="no" onClick={() => { setIsLoginView(!isLoginView); setAuthForm({ username: '', email: '', password: '', confirmPassword: '' }); setShowAuthPassword(false); setShowAuthConfirmPassword(false); setIsForgotView(false); }} className="text-amber-500 hover:text-amber-400 font-black tracking-wide transition-colors ml-1 uppercase notranslate">
-              <span>{isLoginView ? t('profile.login.toRegister') : t('profile.register.toLogin')}</span>
-            </button>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
     );
   }
@@ -890,1023 +1068,1639 @@ const Profile = ({ defaultRegister = false }) => {
   // ==========================================
   // ВЕРСІЯ ДЛЯ АВТОРИЗОВАНИХ (КАБІНЕТ)
   // ==========================================
+  const profileTabs = [
+    { id: 'settings', label: t('profile.tabs.settings', 'Особисті дані'), icon: Settings },
+    { id: 'security', label: t('profile.tabs.security', 'Безпека'), icon: Shield },
+    { id: 'orders', label: t('profile.tabs.orders', 'Мої замовлення'), icon: Package },
+    { id: 'wishlist', label: t('profile.tabs.wishlist', 'Улюблене'), icon: Heart, badge: wishlist.length || null },
+    { id: 'referrals', label: t('profile.tabs.referrals', 'Реферали'), icon: Users },
+    { id: 'cashback', label: t('profile.tabs.cashback', 'Ранг і кешбек'), icon: Crown },
+    { id: 'notifications', label: t('profile.tabs.notifications', 'Сповіщення'), icon: Bell, dot: unreadCount > 0 },
+  ];
+
+  const getTabButtonStyle = (tabId) => {
+    const active = activeTab === tabId;
+    if (!active) {
+      return {
+        background: 'transparent',
+        color: 'var(--text-secondary)',
+        border: '1px solid transparent',
+      };
+    }
+    if (tabId === 'cashback' || tabId === 'referrals') {
+      return {
+        background: 'var(--gold-muted)',
+        color: 'var(--gold)',
+        border: '1px solid rgba(245, 158, 11, 0.35)',
+      };
+    }
+    return {
+      background: 'var(--accent)',
+      color: '#ffffff',
+      border: '1px solid var(--border-accent)',
+    };
+  };
+
   return (
-    <div className="pb-20 pt-8 max-w-6xl mx-auto px-4 min-h-[80vh]">
+    <div className="relative pb-20 pt-4 sm:pt-6 min-h-[80vh]">
+      <div
+        aria-hidden="true"
+        className="hero-flame-wash pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-screen h-[280px] z-0 opacity-70"
+      />
 
-      {/* МОБІЛЬНИЙ HEADER */}
-      <div className="lg:hidden mb-6 bg-zinc-900/60 backdrop-blur-md border border-zinc-800 rounded-3xl p-4 shadow-xl">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 flex-1">
-            <div className="w-12 h-12 bg-gradient-to-br from-amber-600 to-amber-800 rounded-xl flex items-center justify-center text-white font-black text-lg border border-amber-500/30 shadow-lg overflow-hidden">
-              {user?.avatar ? (
-                <img src={getImageUrl(user.avatar)} alt="" className="w-full h-full object-cover" />
-              ) : (
-                user?.username?.charAt(0) || 'U'
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-white font-bold text-sm truncate">{user?.username}</div>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-xs text-amber-500 font-black tracking-wide">{user?.balance?.toFixed(2) || "0.00"} USDT</span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500/20 to-yellow-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-black uppercase tracking-wider">
-                  <Crown className="w-2.5 h-2.5 text-amber-400" />
-                  {userTierData?.current_tier?.name || user?.tier_name || 'Base'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 rounded-xl bg-zinc-800 border border-zinc-700 hover:bg-zinc-700 transition-colors text-zinc-300">
-              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-            <button onClick={handleMobileLogout} className="p-2 rounded-xl bg-red-950/50 border border-red-900/50 hover:bg-red-900/50 transition-colors text-red-500">
-              <LogOut className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Кнопка поповнення балансу (Купити монети) для мобільної версії */}
-        <div className="mt-3 pt-3 border-t border-zinc-800/80">
-          <Link
-            to="/topup"
-            className="w-full py-2.5 bg-red-600/10 hover:bg-red-600 active:bg-red-600 text-red-500 hover:text-white active:text-white border border-red-600/30 font-black text-xs uppercase tracking-wider rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('profile.buyCoins')}</span>
-          </Link>
-        </div>
-
-        {isMobileMenuOpen && (
-          <div className="mt-4 flex flex-col gap-2 animate-in fade-in slide-in-from-top-2 duration-300">
-            <button onClick={() => handleMobileTabClick('settings')} className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-sm font-bold text-left ${activeTab === 'settings' ? 'bg-red-600 text-white shadow-[0_0_15px_rgba(220,38,38,0.3)]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <Settings className="w-4 h-4 flex-shrink-0" /> {t('profile.tabs.settings', 'Особисті дані')}
-            </button>
-            <button onClick={() => handleMobileTabClick('security')} className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-sm font-bold text-left ${activeTab === 'security' ? 'bg-red-600 text-white shadow-[0_0_15px_rgba(220,38,38,0.3)]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <Shield className="w-4 h-4 flex-shrink-0" /> {t('profile.tabs.security', 'Безпека')}
-            </button>
-            <button onClick={() => handleMobileTabClick('orders')} className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-sm font-bold text-left ${activeTab === 'orders' ? 'bg-red-600 text-white shadow-[0_0_15px_rgba(220,38,38,0.3)]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <Package className="w-4 h-4 flex-shrink-0" /> {t('profile.tabs.orders', 'Мої замовлення')}
-            </button>
-            <button onClick={() => handleMobileTabClick('wishlist')} className={`flex items-center justify-between px-4 py-3 rounded-xl transition-all text-sm font-bold ${activeTab === 'wishlist' ? 'bg-zinc-800 text-white shadow-md border border-zinc-700' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <div className="flex items-center gap-3"><Heart className="w-4 h-4 flex-shrink-0 text-red-500" /> {t('profile.tabs.wishlist', 'Улюблене')}</div>
-              {wishlist.length > 0 && <span className="bg-red-600 text-white text-[10px] px-2 py-0.5 rounded-full text-xs font-black">{wishlist.length}</span>}
-            </button>
-            
-            <button onClick={() => handleMobileTabClick('referrals')} className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-sm font-bold text-left ${activeTab === 'referrals' ? 'bg-amber-600 text-zinc-950 shadow-[0_0_15px_rgba(245,158,11,0.3)]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <Users className="w-4 h-4 flex-shrink-0" /> {t('profile.tabs.referrals', 'Реферали')}
-            </button>
-            <button onClick={() => handleMobileTabClick('cashback')} className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-sm font-bold text-left ${activeTab === 'cashback' ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-[0_0_15px_rgba(245,158,11,0.35)]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <Crown className="w-4 h-4 flex-shrink-0 text-amber-400" /> {t('profile.tabs.cashback', 'Ранг і кешбек')}
-            </button>
-            <button onClick={() => handleMobileTabClick('notifications')} className={`flex items-center justify-between px-4 py-3 rounded-xl transition-all text-sm font-bold ${activeTab === 'notifications' ? 'bg-red-600 text-white shadow-[0_0_15px_rgba(220,38,38,0.3)]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <div className="flex items-center gap-3"><Bell className="w-4 h-4 flex-shrink-0" /> {t('profile.tabs.notifications', 'Сповіщення')}</div>
-              {unreadCount > 0 && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shadow-[0_0_10px_rgba(245,158,11,0.8)]"></span>}
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* DESKTOP TITLE */}
-      <div className="hidden lg:flex items-center gap-4 mb-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <div className="w-12 h-12 bg-red-950/50 border border-red-900/50 rounded-2xl flex items-center justify-center shadow-[0_0_15px_rgba(220,38,38,0.2)]">
-          <User className="w-6 h-6 text-amber-500" />
-        </div>
-        <h1 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-amber-500 tracking-tighter leading-tight drop-shadow-[0_0_20px_rgba(220,38,38,0.4)]">
-          {t('profile.title')}
-        </h1>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-
-        {/* ЛІВА ПАНЕЛЬ: БІЧНЕ МЕНЮ (DESKTOP ONLY) */}
-        <aside className="hidden lg:flex lg:col-span-3 flex-col gap-6 animate-in fade-in slide-in-from-left-8 duration-700">
-          <div className="bg-zinc-900/60 backdrop-blur-md border border-zinc-800 rounded-3xl p-6 shadow-xl relative overflow-hidden group">
-            <div className="absolute -right-10 -top-10 w-32 h-32 bg-red-500/10 rounded-full blur-[40px] group-hover:bg-amber-500/10 transition-colors"></div>
-
-            <div className="flex items-center gap-4 mb-6 relative z-10">
-              <div className="w-16 h-16 bg-gradient-to-br from-amber-600 to-amber-800 rounded-2xl flex items-center justify-center text-white font-black text-3xl shadow-lg border border-amber-500/30 overflow-hidden">
+      <div className="relative z-10">
+        {/* МОБІЛЬНИЙ HEADER */}
+        <div
+          className="lg:hidden mb-6 border rounded-2xl p-4"
+          style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
+              <div
+                className="w-11 h-11 rounded-xl flex items-center justify-center font-semibold text-base border overflow-hidden flex-shrink-0"
+                style={{
+                  background: 'var(--gold-muted)',
+                  borderColor: 'rgba(245, 158, 11, 0.3)',
+                  color: 'var(--gold)',
+                }}
+              >
                 {user?.avatar ? (
                   <img src={getImageUrl(user.avatar)} alt="" className="w-full h-full object-cover" />
                 ) : (
-                  user?.username?.charAt(0) || 'U'
+                  user?.username?.charAt(0)?.toUpperCase() || 'U'
                 )}
               </div>
-              <div>
-                <div className="text-white font-black text-xl truncate max-w-[120px] tracking-wide">{user?.username}</div>
-                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                  <div className="text-[10px] font-black text-amber-500 bg-amber-950/50 px-2.5 py-0.5 rounded-md border border-amber-900/50 inline-block uppercase tracking-wider">{t('profile.player')}</div>
-                  <div className="text-[10px] font-black text-amber-300 bg-gradient-to-r from-amber-500/20 to-yellow-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/40 inline-flex items-center gap-1 shadow-sm uppercase tracking-wider">
-                    <Crown className="w-3 h-3 text-amber-400" />
-                    {userTierData?.current_tier?.name || user?.tier_name || 'Base'}
-                  </div>
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold text-sm truncate" style={{ color: 'var(--text-primary)' }}>
+                  {user?.username}
+                </div>
+                <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                  <span className="font-mono text-xs font-semibold tabular-nums" style={{ color: 'var(--gold)' }}>
+                    {user?.balance?.toFixed(2) || '0.00'} USDT
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-medium"
+                    style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.28)', color: 'var(--gold)' }}
+                  >
+                    <Crown className="w-3 h-3" strokeWidth={1.75} />
+                    <span>{userTierData?.current_tier?.name || user?.tier_name || 'Base'}</span>
+                  </span>
                 </div>
               </div>
             </div>
 
-            <div className="p-5 bg-gradient-to-br from-red-950/30 to-zinc-900/50 border border-red-900/30 rounded-2xl relative overflow-hidden group/balance shadow-inner">
-              <div className="flex items-center justify-between mb-4 relative z-10">
-                <div>
-                  <div className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest mb-1">{t('profile.balance')}</div>
-                  <div className="text-3xl font-black text-white flex items-center gap-1">
-                    {user?.balance?.toFixed(2) || "0.00"}
-                  </div>
-                </div>
-                <div className="w-12 h-12 bg-amber-500/10 rounded-xl border border-amber-500/20 flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.1)] group-hover/balance:scale-110 transition-transform">
-                  <Coins className="w-6 h-6 text-amber-500" />
-                </div>
-              </div>
-              <Link to="/topup" className="w-full py-3 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-600/30 font-black text-xs uppercase tracking-wider rounded-xl flex items-center justify-center gap-2 transition-all relative z-10 shadow-sm">
-                <Plus className="w-4 h-4" /> {t('profile.buyCoins')}
-              </Link>
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="w-9 h-9 rounded-[10px] border flex items-center justify-center transition-colors"
+                style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
+              >
+                {isMobileMenuOpen ? <X className="w-4 h-4" strokeWidth={1.75} /> : <Menu className="w-4 h-4" strokeWidth={1.75} />}
+              </button>
+              <button
+                type="button"
+                onClick={handleMobileLogout}
+                className="w-9 h-9 rounded-[10px] border flex items-center justify-center transition-colors"
+                style={{ background: 'var(--danger-muted)', borderColor: 'rgba(239, 68, 68, 0.28)', color: 'var(--danger)' }}
+              >
+                <LogOut className="w-4 h-4" strokeWidth={1.75} />
+              </button>
             </div>
           </div>
 
-          <nav className="bg-zinc-900/60 backdrop-blur-md border border-zinc-800 rounded-3xl p-4 shadow-xl flex flex-col gap-1.5">
-            <button onClick={() => {setActiveTab('settings'); navigate('?tab=settings');}} className={`flex items-center gap-3 px-5 py-4 rounded-2xl transition-all text-sm font-bold ${activeTab === 'settings' ? 'bg-red-600 text-white shadow-[0_0_15px_rgba(220,38,38,0.3)]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <Settings className="w-5 h-5" /> {t('profile.tabs.settings')}
-            </button>
-            <button onClick={() => {setActiveTab('security'); navigate('?tab=security');}} className={`flex items-center gap-3 px-5 py-4 rounded-2xl transition-all text-sm font-bold ${activeTab === 'security' ? 'bg-red-600 text-white shadow-[0_0_15px_rgba(220,38,38,0.3)]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <Shield className="w-5 h-5" /> {t('profile.tabs.security')}
-            </button>
-            <button onClick={() => {setActiveTab('orders'); navigate('?tab=orders');}} className={`flex items-center justify-between px-5 py-4 rounded-2xl transition-all text-sm font-bold ${activeTab === 'orders' ? 'bg-red-600 text-white shadow-[0_0_15px_rgba(220,38,38,0.3)]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <div className="flex items-center gap-3"><Package className="w-5 h-5" /> {t('profile.tabs.orders')}</div>
-            </button>
-            <button onClick={() => {setActiveTab('wishlist'); navigate('?tab=wishlist');}} className={`flex items-center justify-between px-5 py-4 rounded-2xl transition-all text-sm font-bold ${activeTab === 'wishlist' ? 'bg-zinc-800 border border-zinc-700 text-white shadow-md' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <div className="flex items-center gap-3"><Heart className="w-5 h-5 text-red-500" /> {t('profile.tabs.wishlist')}</div>
-              {wishlist.length > 0 && <span className="bg-red-600 text-white text-[10px] px-2.5 py-0.5 rounded-full font-black">{wishlist.length}</span>}
-            </button>
-            
-            <button onClick={() => {setActiveTab('referrals'); navigate('?tab=referrals');}} className={`flex items-center gap-3 px-5 py-4 rounded-2xl transition-all text-sm font-bold ${activeTab === 'referrals' ? 'bg-amber-600 text-zinc-950 shadow-[0_0_15px_rgba(245,158,11,0.3)]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <Users className="w-5 h-5" /> {t('profile.tabs.referrals')}
-            </button>
-            <button onClick={() => {setActiveTab('cashback'); navigate('?tab=cashback');}} className={`flex items-center gap-3 px-5 py-4 rounded-2xl transition-all text-sm font-bold ${activeTab === 'cashback' ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-[0_0_15px_rgba(245,158,11,0.35)]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <Crown className="w-5 h-5 text-amber-400" /> {t('profile.tabs.cashback', 'Ранг і кешбек')}
-            </button>
-            <button onClick={() => {setActiveTab('notifications'); navigate('?tab=notifications');}} className={`flex items-center justify-between px-5 py-4 rounded-2xl transition-all text-sm font-bold ${activeTab === 'notifications' ? 'bg-red-600 text-white shadow-[0_0_15px_rgba(220,38,38,0.3)]' : 'text-zinc-400 hover:bg-zinc-800 hover:text-white'}`}>
-              <div className="flex items-center gap-3"><Bell className="w-5 h-5" /> {t('profile.tabs.notifications')}</div>
-              {unreadCount > 0 && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shadow-[0_0_10px_rgba(245,158,11,0.8)]"></span>}
-            </button>
+          {/* Кнопка поповнення балансу (Купити монети) для мобільної версії */}
+          <div className="mt-3 pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+            <Link
+              to="/topup"
+              className="w-full h-10 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              style={{
+                background: 'var(--gold-muted)',
+                borderColor: 'rgba(245, 158, 11, 0.35)',
+                color: 'var(--gold)',
+              }}
+            >
+              <Plus className="w-4 h-4" strokeWidth={2} />
+              <span>{t('profile.buyCoins')}</span>
+            </Link>
+          </div>
 
-            <div className="mt-4 pt-4 border-t border-zinc-800">
-              <button onClick={logout} className="w-full flex items-center justify-center gap-2 px-5 py-4 rounded-2xl text-sm font-bold text-zinc-500 hover:bg-red-950/30 hover:text-red-500 transition-all border border-transparent hover:border-red-900/50">
-                <LogOut className="w-5 h-5" /> {t('profile.tabs.logout')}
-              </button>
-            </div>
-          </nav>
-        </aside>
-
-        {/* ПРАВА ПАНЕЛЬ: ВМІСТ ВКАЛОДОК */}
-        <main className="lg:col-span-9">
-
-          {/* === ВКЛАДКА: ОСОБИСТІ ДАНІ === */}
-          {activeTab === 'settings' && (
-            <div className="bg-zinc-900/60 backdrop-blur-md border border-zinc-800 rounded-3xl p-6 md:p-8 animate-in fade-in slide-in-from-bottom-8 duration-700 shadow-xl relative overflow-hidden">
-              <div className="absolute -top-20 -right-20 w-64 h-64 bg-red-500/5 rounded-full blur-[60px] pointer-events-none"></div>
-              <h2 className="text-2xl font-black text-white mb-8 border-b border-zinc-800 pb-4 relative z-10">{t('profile.settings.title')}</h2>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8 relative z-10">
-                <div className="space-y-4 bg-zinc-950/50 p-6 md:p-8 rounded-3xl border border-zinc-800 shadow-inner">
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2 uppercase tracking-wider mb-6"><User className="w-5 h-5 text-red-500"/> {t('profile.settings.basicInfo')}</h3>
-                  <div>
-                    <label className="block text-xs font-bold text-zinc-500 mb-2 uppercase tracking-wider">{t('profile.settings.publicName')}</label>
-                    <div className="flex gap-3">
-                      <div className="flex-1">
-                        <input value={profileForm.username} onChange={(e) => setProfileForm({...profileForm, username: e.target.value.replace(/\s/g, '')})} placeholder={t('profile.settings.minChars')} className="w-full bg-zinc-900 border border-zinc-700 rounded-2xl px-5 py-4 text-white text-sm outline-none focus:border-red-500 transition-colors shadow-inner" />
-                        {profileForm.username !== user?.username && <ValidationMessage value={profileForm.username} minLength={5} t={t} />}
-                      </div>
-                      <button onClick={() => handleUpdateProfile('username')} disabled={isSaving || profileForm.username === user?.username || profileForm.username.length < 5} className="bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-bold px-6 rounded-2xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center shadow-lg h-[54px]">
-                        {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5"/>}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-4 bg-zinc-950/50 p-6 md:p-8 rounded-3xl border border-zinc-800 shadow-inner">
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2 uppercase tracking-wider mb-6"><Send className="w-5 h-5 text-amber-500"/> {t('profile.settings.contacts')}</h3>
-                  
-                  {/* 🔥 ОНОВЛЕНИЙ БЛОК ПРИВ'ЯЗКИ ТЕЛЕГРАМУ 🔥 */}
-                  <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-2xl">
-                    <label className="block text-[10px] font-black text-amber-500 mb-3 uppercase tracking-widest">{t('profile.settings.tgBindTitle')}</label>
-                    
-                    {telegramId ? (
-                      <div className="flex flex-col sm:flex-row items-center gap-4">
-                        <div className="flex-1 flex flex-col">
-                          <span className="text-emerald-400 text-sm font-bold flex items-center gap-2">
-                            <CheckCircle2 className="w-5 h-5" /> {t('profile.telegram.connected', 'Акаунт підключено')}
-                          </span>
-                          <span className="text-zinc-500 text-xs mt-1">ID: {telegramId}</span>
-                        </div>
-                        <button 
-                          onClick={handleUnlinkTelegram}
-                          disabled={isLinkingTg}
-                          className="w-full sm:w-auto px-6 py-3 bg-red-950/50 hover:bg-red-900 text-red-500 hover:text-white font-black uppercase tracking-wider text-xs rounded-xl flex items-center justify-center gap-2 transition-all border border-red-900/50 disabled:opacity-70 disabled:cursor-not-allowed"
-                        >
-                          {isLinkingTg ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />} 
-                          {t('profile.telegram.unlink', "Відв'язати")}
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col sm:flex-row items-center gap-4">
-                        <div className="flex-1 text-xs text-zinc-400 font-medium">
-                          {t('profile.settings.tgBindDesc')}
-                        </div>
-                        <button 
-                          onClick={handleLinkTelegram}
-                          disabled={isLinkingTg}
-                          className="w-full sm:w-auto px-6 py-3 bg-amber-600 hover:bg-amber-500 text-zinc-950 font-black uppercase tracking-wider text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(245,158,11,0.3)] hover:scale-105 disabled:opacity-70 disabled:cursor-not-allowed"
-                        >
-                          {isLinkingTg ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} 
-                          {t('profile.settings.bindBtn', 'Прив\'язати')}
-                        </button>
-                      </div>
+          {isMobileMenuOpen && (
+            <div className="mt-3 pt-3 border-t flex flex-col gap-1" style={{ borderColor: 'var(--border-subtle)' }}>
+              {profileTabs.map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => handleMobileTabClick(tab.id)}
+                    className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-left"
+                    style={getTabButtonStyle(tab.id)}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="w-4 h-4 flex-shrink-0" strokeWidth={1.75} />
+                      <span>{tab.label}</span>
+                    </span>
+                    {tab.badge && (
+                      <span
+                        className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                        style={{ background: 'var(--accent)', color: '#ffffff' }}
+                      >
+                        {tab.badge}
+                      </span>
                     )}
-                  </div>
-
-                  {/* Блок аватара */}
-                  <div className="mt-4 pt-4 border-t border-zinc-800">
-                    <label className="block text-xs font-bold text-zinc-400 mb-3 uppercase tracking-wider flex items-center gap-2">
-                      <Camera className="w-4 h-4 text-amber-500" /> {t('profile.settings.avatarTitle', 'Аватар профілю')}
-                    </label>
-                    
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-600 to-amber-800 flex items-center justify-center text-white font-black text-2xl border border-amber-500/40 overflow-hidden shadow-md flex-shrink-0">
-                        {user?.avatar ? (
-                          <img src={getImageUrl(user.avatar)} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          user?.username?.charAt(0) || 'U'
-                        )}
-                      </div>
-                      
-                      <div className="flex-1">
-                        <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-bold cursor-pointer transition-all shadow-sm">
-                          <Camera className="w-3.5 h-3.5" />
-                          <span>{t('profile.settings.uploadAvatar', 'Завантажити фото')}</span>
-                          <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-                        </label>
-                        <p className="text-[11px] text-zinc-500 mt-1.5">{t('profile.avatar.formatNotice', 'PNG, JPG або WEBP (до 10 МБ)')}</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                    {tab.dot && <span className="w-2 h-2 rounded-full bg-amber-400" />}
+                  </button>
+                );
+              })}
             </div>
           )}
+        </div>
 
-          {/* === ВКЛАДКА: БЕЗПЕКА ТА СЕСІЇ === */}
-          {activeTab === 'security' && (
-            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-700">
-              <div className="bg-zinc-900/60 backdrop-blur-md border border-zinc-800 rounded-3xl p-6 md:p-8 shadow-xl relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-40 h-40 bg-red-500/5 rounded-full blur-[50px] pointer-events-none"></div>
-                <h2 className="text-2xl font-black text-white mb-8 border-b border-zinc-800 pb-4 relative z-10">{t('profile.security.title')}</h2>
+        {/* DESKTOP TITLE */}
+        <div className="hidden lg:flex items-center justify-between mb-7">
+          <h1
+            className="text-3xl font-bold tracking-[-0.025em]"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            {t('profile.title')}
+          </h1>
+        </div>
 
-                <div className="max-w-md bg-zinc-950/50 p-6 md:p-8 rounded-3xl border border-zinc-800 shadow-inner relative z-10 space-y-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <Shield className="w-6 h-6 text-red-500" />
-                    <h3 className="text-sm font-bold text-white uppercase tracking-wider">{t('profile.security.changePass')}</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+          {/* ЛІВА ПАНЕЛЬ: БІЧНЕ МЕНЮ (DESKTOP ONLY) */}
+          <aside className="hidden lg:flex lg:col-span-3 flex-col gap-4">
+            <div
+              className="relative overflow-hidden border rounded-2xl p-5"
+              style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+            >
+              <div aria-hidden="true" className="flame-top-edge absolute top-0 inset-x-0 h-[1px]" />
+
+              <div className="flex items-center gap-3.5 mb-5">
+                <div
+                  className="w-14 h-14 rounded-xl flex items-center justify-center font-semibold text-xl border overflow-hidden flex-shrink-0"
+                  style={{
+                    background: 'var(--gold-muted)',
+                    borderColor: 'rgba(245, 158, 11, 0.3)',
+                    color: 'var(--gold)',
+                  }}
+                >
+                  {user?.avatar ? (
+                    <img src={getImageUrl(user.avatar)} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    user?.username?.charAt(0)?.toUpperCase() || 'U'
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="font-semibold text-base truncate" style={{ color: 'var(--text-primary)' }}>
+                    {user?.username}
                   </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-zinc-500 mb-2 uppercase tracking-wider">{t('profile.security.newPass')}</label>
-                    <div className="relative">
-                      <input type={showNewPassword ? "text" : "password"} value={passwordForm.newPassword} onChange={(e) => setPasswordForm({...passwordForm, newPassword: e.target.value})} placeholder={t('profile.settings.minChars')} className="w-full bg-zinc-900 border border-zinc-700 rounded-2xl pl-5 pr-12 py-4 text-white text-sm focus:border-red-500 outline-none transition-colors shadow-inner" />
-                      <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-amber-500 transition-colors">
-                        {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                      </button>
-                    </div>
-                    <ValidationMessage value={passwordForm.newPassword} minLength={6} t={t} />
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span
+                      className="text-[11px] font-medium px-2 py-0.5 rounded-md border"
+                      style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
+                    >
+                      {t('profile.player')}
+                    </span>
+                    <span
+                      className="text-[11px] font-medium px-2 py-0.5 rounded-md border inline-flex items-center gap-1"
+                      style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.3)', color: 'var(--gold)' }}
+                    >
+                      <Crown className="w-3 h-3" strokeWidth={1.75} />
+                      <span>{userTierData?.current_tier?.name || user?.tier_name || 'Base'}</span>
+                    </span>
                   </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-zinc-500 mb-2 uppercase tracking-wider">{t('profile.security.confirmPass')}</label>
-                    <div className="relative">
-                      <input type={showConfirmNewPassword ? "text" : "password"} value={passwordForm.confirmPassword} onChange={(e) => setPasswordForm({...passwordForm, confirmPassword: e.target.value})} placeholder={t('profile.security.confirmPass')} className="w-full bg-zinc-900 border border-zinc-700 rounded-2xl pl-5 pr-12 py-4 text-white text-sm focus:border-red-500 outline-none transition-colors shadow-inner" />
-                      <button type="button" onClick={() => setShowConfirmNewPassword(!showConfirmNewPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-amber-500 transition-colors">
-                        {showConfirmNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                      </button>
-                    </div>
-                    <ValidationMessage value={passwordForm.confirmPassword} isPasswordConfirm matchValue={passwordForm.newPassword} t={t} />
-                  </div>
-
-                  <button onClick={() => handleUpdateProfile('password')} disabled={isSaving || passwordForm.newPassword.length < 6 || passwordForm.newPassword !== passwordForm.confirmPassword} className="w-full py-4 mt-2 bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 disabled:from-zinc-800 disabled:to-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed text-white font-black uppercase tracking-wider rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2">
-                    {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <ShieldCheck className="w-5 h-5"/>} {t('profile.security.updateSecurity')}
-                  </button>
                 </div>
               </div>
 
-              <div className="bg-zinc-900/60 backdrop-blur-md border border-zinc-800 rounded-3xl p-6 md:p-8 shadow-xl">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 border-b border-zinc-800 pb-4 gap-4">
-                  <h2 className="text-2xl font-black text-white flex items-center gap-3"><Monitor className="w-6 h-6 text-amber-500"/> {t('profile.security.activeSessions')}</h2>
-                  <button className="text-xs font-black uppercase tracking-wider bg-red-950/30 text-red-500 border border-red-900/50 px-5 py-2.5 rounded-xl hover:bg-red-600 hover:text-white transition-all shadow-sm">
-                    {t('profile.security.logoutOther')}
-                  </button>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-5 bg-zinc-950/80 border border-amber-500/30 rounded-2xl shadow-inner relative overflow-hidden">
-                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-amber-500"></div>
-                    <div className="flex items-center gap-5 pl-2">
-                      <div className="w-12 h-12 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-center justify-center text-amber-500"><Monitor className="w-6 h-6"/></div>
-                      <div>
-                        <div className="text-white font-bold text-sm flex items-center gap-3 mb-1">Windows 11 • Chrome <span className="text-[9px] bg-red-600 text-white px-2 py-0.5 rounded uppercase font-black tracking-widest shadow-[0_0_10px_rgba(220,38,38,0.5)]">{t('profile.security.current')}</span></div>
-                        <div className="text-xs text-zinc-500 font-medium">Україна, Київ • IP: 192.168.1.1</div>
-                      </div>
+              <div
+                className="p-4 rounded-xl border"
+                style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+              >
+                <div className="flex items-center justify-between mb-3.5">
+                  <div>
+                    <div className="text-xs font-medium mb-0.5" style={{ color: 'var(--text-muted)' }}>
+                      {t('profile.balance')}
+                    </div>
+                    <div className="text-2xl font-mono font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                      {user?.balance?.toFixed(2) || '0.00'}{' '}
+                      <span className="text-xs font-medium" style={{ color: 'var(--gold)' }}>
+                        USDT
+                      </span>
                     </div>
                   </div>
+                  <div
+                    className="w-10 h-10 rounded-[10px] border flex items-center justify-center"
+                    style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.26)', color: 'var(--gold)' }}
+                  >
+                    <Coins className="w-[18px] h-[18px]" strokeWidth={1.75} />
+                  </div>
                 </div>
+                <Link
+                  to="/topup"
+                  className="w-full h-9 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                  style={{
+                    background: 'var(--gold-muted)',
+                    borderColor: 'rgba(245, 158, 11, 0.35)',
+                    color: 'var(--gold)',
+                  }}
+                >
+                  <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+                  <span>{t('profile.buyCoins')}</span>
+                </Link>
               </div>
             </div>
-          )}
 
-          {/* === ВКЛАДКА: ДЕТАЛІЗОВАНІ ЗАМОВЛЕННЯ ТА ЧАТ/ЧЕК === */}
-          {activeTab === 'orders' && (
-            <div className="bg-zinc-900/60 backdrop-blur-md border border-zinc-800 rounded-3xl p-6 md:p-8 animate-in fade-in slide-in-from-bottom-8 duration-700 shadow-xl">
-              <h2 className="text-2xl font-black text-white mb-8 border-b border-zinc-800 pb-4">{t('profile.orders.title', 'Моя історія покупок')}</h2>
+            <nav
+              className="border rounded-2xl p-2.5 flex flex-col gap-1"
+              style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+            >
+              {profileTabs.map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      navigate(`?tab=${tab.id}`);
+                    }}
+                    className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150 text-left cursor-pointer"
+                    style={getTabButtonStyle(tab.id)}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="w-4 h-4 flex-shrink-0" strokeWidth={1.75} />
+                      <span>{tab.label}</span>
+                    </span>
+                    {tab.badge && (
+                      <span
+                        className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                        style={{
+                          background: activeTab === tab.id ? 'rgba(255,255,255,0.2)' : 'var(--accent)',
+                          color: '#ffffff',
+                        }}
+                      >
+                        {tab.badge}
+                      </span>
+                    )}
+                    {tab.dot && <span className="w-2 h-2 rounded-full bg-amber-400" />}
+                  </button>
+                );
+              })}
 
-              {isLoadingOrders || (!hasLoadedOrdersOnce && myOrders.length === 0) ? (
-                <div className="flex justify-center py-16"><Loader2 className="w-10 h-10 text-red-500 animate-spin drop-shadow-md" /></div>
-              ) : myOrders.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-20 text-center border-2 border-dashed border-zinc-800 rounded-3xl bg-zinc-950/50">
-                  <Package className="w-20 h-20 text-zinc-700 mb-6" />
-                  <h3 className="text-xl font-black text-zinc-300 mb-3 uppercase tracking-wide">{t('profile.orders.empty', 'Тут поки порожньо')}</h3>
-                  <p className="text-sm text-zinc-500 max-w-sm mx-auto mb-8 font-medium">{t('profile.orders.emptyDesc', 'Ви ще нічого не замовляли. Час це виправити!')}</p>
-                  <Link to="/resources" className="px-8 py-4 bg-red-600 hover:bg-red-500 text-white font-black uppercase tracking-wider text-sm rounded-2xl transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)] hover:scale-105">{t('profile.orders.toCatalog', 'До каталогу')}</Link>
-                </div>
-              ) : (
-                <div className="space-y-5">
-                  {myOrders.map(order => {
-                    const date = new Date(order.created_at || Date.now()).toLocaleDateString('uk-UA', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute:'2-digit' });
-                    const isExpanded = expandedOrderId === order.id;
+              <div className="mt-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+                  style={{ color: 'var(--text-secondary)' }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = 'var(--danger-muted)';
+                    e.currentTarget.style.color = 'var(--danger)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'transparent';
+                    e.currentTarget.style.color = 'var(--text-secondary)';
+                  }}
+                >
+                  <LogOut className="w-4 h-4" strokeWidth={1.75} />
+                  <span>{t('profile.tabs.logout')}</span>
+                </button>
+              </div>
+            </nav>
+          </aside>
 
-                    return (
-                      <div key={order.id} className={`bg-zinc-950 border ${order.status === 'delivered' ? 'border-amber-500/50 shadow-[0_0_15px_rgba(245,158,11,0.15)]' : 'border-zinc-800 hover:border-red-500/30'} rounded-3xl overflow-hidden transition-all group`}>
-                        <div 
-                          className="p-6 flex flex-col md:flex-row gap-5 justify-between items-center cursor-pointer relative overflow-hidden"
-                          onClick={() => setExpandedOrderId(isExpanded ? null : order.id)}
+          {/* ПРАВА ПАНЕЛЬ: ВМІСТ ВКЛАДОК */}
+          <div className="lg:col-span-9">
+            {/* === ВКЛАДКА: ОСОБИСТІ ДАНІ === */}
+            {activeTab === 'settings' && (
+              <div
+                className="border rounded-2xl p-5 sm:p-6"
+                style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+              >
+                <h2
+                  className="text-xl font-semibold mb-6 border-b pb-4"
+                  style={{ color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                >
+                  {t('profile.settings.title')}
+                </h2>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div
+                    className="space-y-4 p-5 rounded-xl border"
+                    style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                  >
+                    <h3 className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                      <User className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--text-accent)' }} />
+                      <span>{t('profile.settings.basicInfo')}</span>
+                    </h3>
+                    <div>
+                      <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+                        {t('profile.settings.publicName')}
+                      </label>
+                      <div className="flex gap-2.5">
+                        <div className="flex-1">
+                          <input
+                            value={profileForm.username}
+                            onChange={(e) => setProfileForm({ ...profileForm, username: e.target.value.replace(/\s/g, '') })}
+                            placeholder={t('profile.settings.minChars')}
+                            className="lords-input w-full h-11 px-3.5 text-sm"
+                          />
+                          {profileForm.username !== user?.username && (
+                            <ValidationMessage value={profileForm.username} minLength={5} t={t} />
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateProfile('username')}
+                          disabled={isSaving || profileForm.username === user?.username || profileForm.username.length < 5}
+                          className="h-11 px-4 rounded-[10px] text-white font-semibold transition-colors disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
+                          style={{ background: 'var(--accent)' }}
                         >
-                          {order.status === 'delivered' && <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>}
+                          {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" strokeWidth={2} />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
 
-                          <div className="flex items-center gap-5 w-full md:w-auto relative z-10">
-                            <div className="w-14 h-14 rounded-2xl flex items-center justify-center overflow-hidden border border-zinc-800 shadow-md bg-zinc-900 flex-shrink-0">
-                              {renderOrderIcon(order)}
-                            </div>
-                            <div>
-                              <div className="text-white font-black text-lg flex items-center gap-3 mb-1">
-                                {t('profile.orders.orderNum', 'Замовлення #')}{order.id}
-                                {order.status === 'completed' && <span className="px-2.5 py-1 rounded-md text-[9px] uppercase font-black tracking-widest bg-emerald-950/40 text-emerald-400 border border-emerald-800/40">{t('profile.orders.status.completed', 'Виконано')}</span>}
-                                {order.status === 'new' && <span className="px-2.5 py-1 rounded-md text-[9px] uppercase font-black tracking-widest bg-zinc-800 text-zinc-300 border border-zinc-600">{t('profile.orders.status.new', 'Нове')}</span>}
-                                {order.status === 'awaiting_payment' && <span className="px-2.5 py-1 rounded-md text-[9px] uppercase font-black tracking-widest bg-amber-950/50 text-amber-500 border border-amber-900/50 shadow-[0_0_10px_rgba(245,158,11,0.2)] animate-pulse">{t('profile.orders.status.awaiting_payment', 'Очікує оплати')}</span>}
-                                {order.status === 'paid_processing' && <span className="px-2.5 py-1 rounded-md text-[9px] uppercase font-black tracking-widest bg-blue-950/50 text-blue-400 border border-blue-900/50 shadow-[0_0_10px_rgba(59,130,246,0.2)]">{t('profile.orders.status.paid_processing', 'Оплачено (В роботі)')}</span>}
-                                {order.status === 'processing' && <span className="px-2.5 py-1 rounded-md text-[9px] uppercase font-black tracking-widest bg-red-950/50 text-red-500 border border-red-900/50">{t('profile.orders.status.processing', 'В обробці')}</span>}
-                                {order.status === 'cancelled' && <span className="px-2.5 py-1 rounded-md text-[9px] uppercase font-black tracking-widest bg-red-950/30 text-red-700 border border-red-900/30">{t('profile.orders.status.cancelled', 'Скасовано')}</span>}
-                                {order.status === 'delivered' && <span className="px-2.5 py-1 rounded-md text-[9px] uppercase font-black tracking-widest bg-amber-500 text-zinc-950 shadow-[0_0_10px_rgba(245,158,11,0.5)] animate-pulse">{t('profile.orders.status.delivered', 'Очікує підтвердження')}</span>}
-                              </div>
-                              <div className="text-xs text-zinc-500 font-medium flex items-center gap-1.5"><Clock className="w-3.5 h-3.5"/> {date} • {order.cart?.length || 0} {t('profile.orders.items', 'товар(ів)')}</div>
-                            </div>
+                  <div
+                    className="space-y-4 p-5 rounded-xl border"
+                    style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                  >
+                    <h3 className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                      <Send className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                      <span>{t('profile.settings.contacts')}</span>
+                    </h3>
+
+                    {/* ПРИВ'ЯЗКА ТЕЛЕГРАМУ */}
+                    <div
+                      className="p-4 rounded-xl border"
+                      style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+                    >
+                      <label className="block text-xs font-semibold mb-2.5" style={{ color: 'var(--gold)' }}>
+                        {t('profile.settings.tgBindTitle')}
+                      </label>
+
+                      {telegramId ? (
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                          <div className="flex-1">
+                            <span className="text-emerald-400 text-sm font-medium flex items-center gap-1.5">
+                              <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
+                              <span>{t('profile.telegram.connected', 'Акаунт підключено')}</span>
+                            </span>
+                            <span className="font-mono text-xs mt-0.5 block" style={{ color: 'var(--text-muted)' }}>
+                              ID: {telegramId}
+                            </span>
                           </div>
-                          <div className="w-full md:w-auto flex justify-between md:items-center gap-8 relative z-10">
-                            <div className="text-2xl font-black text-amber-500"><PriceDisplay price={parseFloat(order.total || 0)} /></div>
-                            <div className="text-zinc-500 bg-zinc-900 border border-zinc-800 p-2.5 rounded-xl group-hover:bg-red-600 group-hover:text-white group-hover:border-red-500 transition-all">
-                              {isExpanded ? <ChevronUp className="w-5 h-5"/> : <ChevronDown className="w-5 h-5"/>}
-                            </div>
+                          <button
+                            type="button"
+                            onClick={handleUnlinkTelegram}
+                            disabled={isLinkingTg}
+                            className="h-9 px-3.5 rounded-lg text-xs font-semibold border flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60 cursor-pointer"
+                            style={{
+                              background: 'var(--danger-muted)',
+                              borderColor: 'rgba(239, 68, 68, 0.3)',
+                              color: 'var(--danger)',
+                            }}
+                          >
+                            {isLinkingTg ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" strokeWidth={1.75} />}
+                            <span>{t('profile.telegram.unlink', "Відв'язати")}</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                          <div className="flex-1 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                            {t('profile.settings.tgBindDesc')}
                           </div>
+                          <button
+                            type="button"
+                            onClick={handleLinkTelegram}
+                            disabled={isLinkingTg}
+                            className="h-9 px-4 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer whitespace-nowrap"
+                            style={{ background: 'var(--gold)', color: '#090d14' }}
+                          >
+                            {isLinkingTg ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" strokeWidth={1.75} />}
+                            <span>{t('profile.settings.bindBtn', "Прив'язати")}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Блок аватара */}
+                    <div className="pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <label className="flex items-center gap-1.5 text-xs font-medium mb-3" style={{ color: 'var(--text-secondary)' }}>
+                        <Camera className="w-3.5 h-3.5" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                        <span>{t('profile.settings.avatarTitle', 'Аватар профілю')}</span>
+                      </label>
+
+                      <div className="flex items-center gap-3.5">
+                        <div
+                          className="w-14 h-14 rounded-xl border flex items-center justify-center font-semibold text-xl overflow-hidden flex-shrink-0"
+                          style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.3)', color: 'var(--gold)' }}
+                        >
+                          {user?.avatar ? (
+                            <img src={getImageUrl(user.avatar)} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            user?.username?.charAt(0)?.toUpperCase() || 'U'
+                          )}
                         </div>
 
-                        {isExpanded && (
-                          <div className="bg-zinc-900/40 p-6 border-t border-zinc-800 animate-in slide-in-from-top-4">
+                        <div className="flex-1">
+                          <label
+                            className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors"
+                            style={{
+                              background: 'var(--gold-muted)',
+                              borderColor: 'rgba(245, 158, 11, 0.3)',
+                              color: 'var(--gold)',
+                            }}
+                          >
+                            <Camera className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            <span>{t('profile.settings.uploadAvatar', 'Завантажити фото')}</span>
+                            <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                          </label>
+                          <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
+                            {t('profile.avatar.formatNotice', 'PNG, JPG або WEBP (до 10 МБ)')}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
-                            {/* 🔥 БЛОК ПІДТВЕРДЖЕННЯ ДЛЯ КЛІЄНТА 🔥 */}
-                            {order.status === 'delivered' && (
-                              <div className="mb-8 p-5 md:p-6 bg-gradient-to-br from-amber-950/40 to-zinc-950 border border-amber-900/50 rounded-2xl flex flex-col md:flex-row gap-6 items-center justify-between shadow-inner relative overflow-hidden">
-                                <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-amber-500"></div>
-                                <div className="text-sm text-zinc-300 pl-2">
-                                  <div className="flex items-center gap-2 text-lg font-black text-amber-500 mb-2 drop-shadow-md">
-                                    <Truck className="w-6 h-6" />
-                                    {t('profile.orders.deliveredTitle', 'Ваше замовлення доставлено!')}
-                                  </div>
-                                  <p className="font-medium text-zinc-400">
-                                    {t('profile.orders.deliveredDesc', 'Будь ласка, перевірте наявність товару та підтвердіть отримання. Після підтвердження вам буде зараховано кешбек.')}
-                                  </p>
+            {/* === ВКЛАДКА: БЕЗПЕКА ТА СЕСІЇ === */}
+            {activeTab === 'security' && (
+              <div className="space-y-5">
+                <div
+                  className="border rounded-2xl p-5 sm:p-6"
+                  style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+                >
+                  <h2
+                    className="text-xl font-semibold mb-6 border-b pb-4"
+                    style={{ color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    {t('profile.security.title')}
+                  </h2>
+
+                  <div
+                    className="max-w-md p-5 rounded-xl border space-y-4"
+                    style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Shield className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--text-accent)' }} />
+                      <h3 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                        {t('profile.security.changePass')}
+                      </h3>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+                        {t('profile.security.newPass')}
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showNewPassword ? 'text' : 'password'}
+                          value={passwordForm.newPassword}
+                          onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                          placeholder={t('profile.settings.minChars')}
+                          className="lords-input w-full h-11 pl-3.5 pr-11 text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowNewPassword(!showNewPassword)}
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          {showNewPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.75} /> : <Eye className="w-4 h-4" strokeWidth={1.75} />}
+                        </button>
+                      </div>
+                      <ValidationMessage value={passwordForm.newPassword} minLength={6} t={t} />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+                        {t('profile.security.confirmPass')}
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showConfirmNewPassword ? 'text' : 'password'}
+                          value={passwordForm.confirmPassword}
+                          onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                          placeholder={t('profile.security.confirmPass')}
+                          className="lords-input w-full h-11 pl-3.5 pr-11 text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmNewPassword(!showConfirmNewPassword)}
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          {showConfirmNewPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.75} /> : <Eye className="w-4 h-4" strokeWidth={1.75} />}
+                        </button>
+                      </div>
+                      <ValidationMessage value={passwordForm.confirmPassword} isPasswordConfirm matchValue={passwordForm.newPassword} t={t} />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateProfile('password')}
+                      disabled={isSaving || passwordForm.newPassword.length < 6 || passwordForm.newPassword !== passwordForm.confirmPassword}
+                      className="w-full h-11 rounded-xl text-sm font-semibold text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+                      style={{ background: 'var(--accent)' }}
+                    >
+                      {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />}
+                      <span>{t('profile.security.updateSecurity')}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  className="border rounded-2xl p-5 sm:p-6"
+                  style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+                >
+                  <div
+                    className="flex flex-col sm:flex-row sm:items-center justify-between mb-5 border-b pb-4 gap-3"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
+                    <h2 className="text-lg font-semibold flex items-center gap-2.5" style={{ color: 'var(--text-primary)' }}>
+                      <Monitor className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                      <span>{t('profile.security.activeSessions')}</span>
+                    </h2>
+                    <button
+                      type="button"
+                      className="h-9 px-3.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer self-start sm:self-auto"
+                      style={{
+                        background: 'var(--danger-muted)',
+                        borderColor: 'rgba(239, 68, 68, 0.28)',
+                        color: 'var(--danger)',
+                      }}
+                    >
+                      {t('profile.security.logoutOther')}
+                    </button>
+                  </div>
+
+                  <div
+                    className="flex items-center justify-between p-4 border rounded-xl relative overflow-hidden"
+                    style={{ background: 'var(--bg-base)', borderColor: 'rgba(245, 158, 11, 0.28)' }}
+                  >
+                    <div className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: 'var(--gold)' }} />
+                    <div className="flex items-center gap-3.5 pl-1.5">
+                      <div
+                        className="w-10 h-10 rounded-[10px] border flex items-center justify-center"
+                        style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.25)', color: 'var(--gold)' }}
+                      >
+                        <Monitor className="w-4 h-4" strokeWidth={1.75} />
+                      </div>
+                      <div>
+                        <div className="font-semibold text-sm flex items-center gap-2 flex-wrap" style={{ color: 'var(--text-primary)' }}>
+                          <span>Windows 11 • Chrome</span>
+                          <span
+                            className="text-[11px] font-medium px-2 py-0.5 rounded-md text-white"
+                            style={{ background: 'var(--accent)' }}
+                          >
+                            {t('profile.security.current')}
+                          </span>
+                        </div>
+                        <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                          Україна, Київ • IP: 192.168.1.1
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* === ВКЛАДКА: ДЕТАЛІЗОВАНІ ЗАМОВЛЕННЯ ТА ЧАТ/ЧЕК === */}
+            {activeTab === 'orders' && (
+              <div
+                className="border rounded-2xl p-5 sm:p-6"
+                style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+              >
+                <h2
+                  className="text-xl font-semibold mb-6 border-b pb-4"
+                  style={{ color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                >
+                  {t('profile.orders.title', 'Моя історія покупок')}
+                </h2>
+
+                {isLoadingOrders || (!hasLoadedOrdersOnce && myOrders.length === 0) ? (
+                  <div className="flex justify-center py-16">
+                    <Loader2 className="w-8 h-8 animate-spin" style={{ color: 'var(--text-accent)' }} />
+                  </div>
+                ) : myOrders.length === 0 ? (
+                  <div
+                    className="flex flex-col items-center justify-center py-16 px-6 text-center border border-dashed rounded-2xl"
+                    style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                  >
+                    <Package className="w-12 h-12 mb-4" strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
+                    <h3 className="text-base font-semibold mb-1.5" style={{ color: 'var(--text-primary)' }}>
+                      {t('profile.orders.empty', 'Тут поки порожньо')}
+                    </h3>
+                    <p className="text-sm max-w-sm mx-auto mb-6" style={{ color: 'var(--text-secondary)' }}>
+                      {t('profile.orders.emptyDesc', 'Ви ще нічого не замовляли. Час це виправити!')}
+                    </p>
+                    <Link
+                      to="/resources"
+                      className="h-10 px-5 rounded-xl text-sm font-semibold text-white inline-flex items-center transition-colors"
+                      style={{ background: 'var(--accent)' }}
+                    >
+                      {t('profile.orders.toCatalog', 'До каталогу')}
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {myOrders.map((order) => {
+                      const date = new Date(order.created_at || Date.now()).toLocaleDateString('uk-UA', {
+                        day: '2-digit',
+                        month: 'long',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      });
+                      const isExpanded = expandedOrderId === order.id;
+
+                      const statusBadge = {
+                        completed: {
+                          label: t('profile.orders.status.completed', 'Виконано'),
+                          bg: 'rgba(16, 185, 129, 0.12)',
+                          border: 'rgba(16, 185, 129, 0.3)',
+                          color: '#34d399',
+                        },
+                        new: {
+                          label: t('profile.orders.status.new', 'Нове'),
+                          bg: 'var(--bg-card)',
+                          border: 'var(--border-default)',
+                          color: 'var(--text-secondary)',
+                        },
+                        awaiting_payment: {
+                          label: t('profile.orders.status.awaiting_payment', 'Очікує оплати'),
+                          bg: 'var(--gold-muted)',
+                          border: 'rgba(245, 158, 11, 0.35)',
+                          color: 'var(--gold)',
+                        },
+                        paid_processing: {
+                          label: t('profile.orders.status.paid_processing', 'Оплачено (В роботі)'),
+                          bg: 'rgba(59, 130, 246, 0.12)',
+                          border: 'rgba(59, 130, 246, 0.32)',
+                          color: '#60a5fa',
+                        },
+                        processing: {
+                          label: t('profile.orders.status.processing', 'В обробці'),
+                          bg: 'var(--accent-muted)',
+                          border: 'var(--border-accent)',
+                          color: 'var(--text-accent)',
+                        },
+                        cancelled: {
+                          label: t('profile.orders.status.cancelled', 'Скасовано'),
+                          bg: 'var(--danger-muted)',
+                          border: 'rgba(239, 68, 68, 0.28)',
+                          color: 'var(--danger)',
+                        },
+                        delivered: {
+                          label: t('profile.orders.status.delivered', 'Очікує підтвердження'),
+                          bg: 'var(--gold)',
+                          border: 'var(--gold)',
+                          color: '#090d14',
+                        },
+                      }[order.status];
+
+                      return (
+                        <div
+                          key={order.id}
+                          className="border rounded-2xl overflow-hidden transition-colors"
+                          style={{
+                            background: 'var(--bg-base)',
+                            borderColor: order.status === 'delivered' ? 'rgba(245, 158, 11, 0.45)' : 'var(--border-default)',
+                          }}
+                        >
+                          <div
+                            className="p-4 sm:p-5 flex flex-col md:flex-row gap-4 justify-between md:items-center cursor-pointer"
+                            onClick={() => setExpandedOrderId(isExpanded ? null : order.id)}
+                          >
+                            <div className="flex items-center gap-3.5 w-full md:w-auto min-w-0">
+                              <div
+                                className="w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden border flex-shrink-0"
+                                style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+                              >
+                                {renderOrderIcon(order)}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="font-semibold text-base flex items-center gap-2 flex-wrap mb-0.5" style={{ color: 'var(--text-primary)' }}>
+                                  <span className="font-mono">
+                                    {t('profile.orders.orderNum', 'Замовлення #')}
+                                    {order.id}
+                                  </span>
+                                  {statusBadge && (
+                                    <span
+                                      className="px-2 py-0.5 rounded-md text-[11px] font-medium border"
+                                      style={{
+                                        background: statusBadge.bg,
+                                        borderColor: statusBadge.border,
+                                        color: statusBadge.color,
+                                      }}
+                                    >
+                                      {statusBadge.label}
+                                    </span>
+                                  )}
                                 </div>
-                                <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-                                  <button 
-                                    onClick={() => handleConfirmDelivery(order.id)} 
-                                    className="w-full sm:w-auto px-8 py-4 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black uppercase tracking-wider text-sm rounded-xl transition-all shadow-[0_0_20px_rgba(245,158,11,0.3)] flex items-center justify-center gap-2 hover:scale-105"
+                                <div className="text-xs flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
+                                  <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                  <span>
+                                    {date} • {order.cart?.length || 0} {t('profile.orders.items', 'товар(ів)')}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="w-full md:w-auto flex justify-between md:items-center gap-5">
+                              <PriceDisplay price={parseFloat(order.total || 0)} size="md" />
+                              <div
+                                className="w-9 h-9 rounded-lg border flex items-center justify-center transition-colors"
+                                style={{
+                                  background: 'var(--bg-card)',
+                                  borderColor: 'var(--border-default)',
+                                  color: 'var(--text-secondary)',
+                                }}
+                              >
+                                {isExpanded ? <ChevronUp className="w-4 h-4" strokeWidth={1.75} /> : <ChevronDown className="w-4 h-4" strokeWidth={1.75} />}
+                              </div>
+                            </div>
+                          </div>
+
+                          {isExpanded && (
+                            <div
+                              className="p-4 sm:p-5 border-t"
+                              style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
+                            >
+                              {/* БЛОК ПІДТВЕРДЖЕННЯ ДЛЯ КЛІЄНТА */}
+                              {order.status === 'delivered' && (
+                                <div
+                                  className="mb-6 p-4 sm:p-5 border rounded-xl flex flex-col md:flex-row gap-4 md:items-center justify-between relative overflow-hidden"
+                                  style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.35)' }}
+                                >
+                                  <div className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: 'var(--gold)' }} />
+                                  <div className="text-sm pl-1.5">
+                                    <div className="flex items-center gap-2 text-base font-semibold mb-1" style={{ color: 'var(--gold)' }}>
+                                      <Truck className="w-4 h-4" strokeWidth={1.75} />
+                                      <span>{t('profile.orders.deliveredTitle', 'Ваше замовлення доставлено!')}</span>
+                                    </div>
+                                    <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                                      {t(
+                                        'profile.orders.deliveredDesc',
+                                        'Будь ласка, перевірте наявність товару та підтвердіть отримання. Після підтвердження вам буде зараховано кешбек.'
+                                      )}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleConfirmDelivery(order.id)}
+                                    className="w-full md:w-auto h-10 px-5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-opacity hover:opacity-90 cursor-pointer shrink-0"
+                                    style={{ background: 'var(--gold)', color: '#090d14' }}
                                   >
-                                    <CheckCircle2 className="w-5 h-5" /> {t('profile.orders.confirmDelivery', 'Підтвердити')}
+                                    <CheckCircle2 className="w-4 h-4" strokeWidth={2} />
+                                    <span>{t('profile.orders.confirmDelivery', 'Підтвердити')}</span>
                                   </button>
                                 </div>
-                              </div>
-                            )}
+                              )}
 
-                            {/* 🔥 ЯКЩО ЗАМОВЛЕННЯ ВИКОНАНО - ПОКАЗУЄМО ЧЕК ЗАМІСТЬ СПИСКУ 🔥 */}
-                            {order.status === 'completed' ? (
-                              <div className="mb-8 bg-zinc-950/80 border border-zinc-800 rounded-2xl relative overflow-hidden shadow-lg max-w-xl mx-auto">
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none"></div>
-                                <div className="p-6">
-                                  <div className="flex flex-col items-center justify-center border-b border-dashed border-zinc-700 pb-6 mb-6 relative z-10">
-                                    <div className="w-12 h-12 bg-emerald-500/10 text-emerald-500 rounded-xl flex items-center justify-center mb-3">
-                                      <CheckCircle2 className="w-6 h-6" />
+                              {/* ЧЕК ДЛЯ ВИКОНАНОГО ЗАМОВЛЕННЯ АБО СПИСОК ПОЗИЦІЙ */}
+                              {order.status === 'completed' ? (
+                                <div
+                                  className="mb-6 border rounded-xl p-5 max-w-xl mx-auto"
+                                  style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                                >
+                                  <div
+                                    className="flex flex-col items-center justify-center border-b border-dashed pb-4 mb-4"
+                                    style={{ borderColor: 'var(--border-default)' }}
+                                  >
+                                    <div className="w-10 h-10 bg-emerald-500/12 text-emerald-400 rounded-xl flex items-center justify-center mb-2.5">
+                                      <CheckCircle2 className="w-5 h-5" strokeWidth={1.75} />
                                     </div>
-                                    <h3 className="text-xl font-black text-white tracking-widest uppercase">{t('profile.receipt.title', 'Електронний чек')}</h3>
-                                    <p className="text-xs text-zinc-500 font-mono mt-1">{t('profile.orders.orderNum', 'Замовлення #')}{order.id} • {date}</p>
+                                    <h3 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+                                      {t('profile.receipt.title', 'Електронний чек')}
+                                    </h3>
+                                    <p className="text-xs font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                                      {t('profile.orders.orderNum', 'Замовлення #')}
+                                      {order.id} • {date}
+                                    </p>
                                   </div>
-                                  <div className="space-y-4 mb-6 font-mono text-sm relative z-10">
+
+                                  <div className="space-y-3 mb-4 text-sm">
                                     {(order.cart || []).map((item, idx) => (
-                                      <div key={idx} className="flex justify-between items-center gap-4 border-b border-zinc-800/50 pb-2 last:border-0 last:pb-0">
-                                        <div className="flex items-center gap-3 min-w-0 text-zinc-300">
-                                          <div className="w-9 h-9 rounded-lg overflow-hidden flex-shrink-0 border border-zinc-800 bg-zinc-900">
-                                            {renderProductIcon(item, "w-full h-full object-cover")}
+                                      <div
+                                        key={idx}
+                                        className="flex justify-between items-center gap-3 border-b pb-2.5 last:border-0 last:pb-0"
+                                        style={{ borderColor: 'var(--border-subtle)' }}
+                                      >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                          <div
+                                            className="w-9 h-9 rounded-lg overflow-hidden flex-shrink-0 border"
+                                            style={{ borderColor: 'var(--border-default)' }}
+                                          >
+                                            {renderProductIcon(item, 'w-full h-full object-cover')}
                                           </div>
                                           <div className="min-w-0">
-                                            <div className="truncate font-semibold">{item.product?.name || item.product?.title || 'Товар'}</div>
-                                            {item.userData?.nickname && <div className="text-xs text-zinc-500">{t('profile.orders.nickname', 'Нікнейм')}: {item.userData.nickname}</div>}
+                                            <div className="truncate font-medium" style={{ color: 'var(--text-primary)' }}>
+                                              {item.product?.name || item.product?.title || 'Товар'}
+                                            </div>
+                                            {item.userData?.nickname && (
+                                              <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                                                {t('profile.orders.nickname', 'Нікнейм')}: {item.userData.nickname}
+                                              </div>
+                                            )}
                                           </div>
                                         </div>
-                                        <div className="text-white whitespace-nowrap"><PriceDisplay price={parseFloat(item.price || 0)} size="sm" /></div>
+                                        <PriceDisplay price={parseFloat(item.price || 0)} size="sm" />
                                       </div>
                                     ))}
                                   </div>
-                                  <div className="border-t border-dashed border-zinc-700 pt-4 flex justify-between items-end relative z-10">
-                                    <div className="text-xs font-mono text-zinc-500 uppercase">{t('profile.receipt.method', 'МЕТОД:')} {order.paymentMethod}</div>
+
+                                  <div
+                                    className="border-t border-dashed pt-4 flex justify-between items-end"
+                                    style={{ borderColor: 'var(--border-default)' }}
+                                  >
+                                    <div className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
+                                      {t('profile.receipt.method', 'Метод:')} {order.paymentMethod}
+                                    </div>
                                     <div className="text-right">
-                                      <div className="text-[10px] text-zinc-500 uppercase tracking-widest mb-1">{t('profile.receipt.paid', 'Сплачено')}</div>
-                                      <div className="text-2xl font-black text-emerald-400"><PriceDisplay price={parseFloat(order.total || 0)} size="lg" /></div>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            ) : (
-                              <>
-                                <div className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-4 pl-2">{t('profile.orders.content', 'Вміст замовлення:')}</div>
-                                <div className="space-y-3 mb-8">
-                                  {(order.cart || []).map((item, idx) => (
-                                    <div key={idx} className="flex justify-between items-center bg-zinc-950 border border-zinc-800 p-4 rounded-2xl shadow-inner gap-4">
-                                      <div className="flex items-center gap-4 min-w-0">
-                                        <div className="w-12 h-12 rounded-xl overflow-hidden flex-shrink-0 border border-zinc-800 bg-zinc-900 shadow-sm">
-                                          {renderProductIcon(item, "w-full h-full object-cover")}
-                                        </div>
-                                        <div className="min-w-0">
-                                          <div className="text-base font-bold text-zinc-200 truncate">{item.product?.name || item.product?.title || 'Товар'}</div>
-                                          {item.userData?.nickname && <div className="text-xs text-zinc-500 mt-1 font-medium truncate">{t('profile.orders.nickname', 'Нікнейм')}: <span className="text-zinc-300">{item.userData.nickname}</span></div>}
-                                        </div>
+                                      <div className="text-[11px] mb-0.5" style={{ color: 'var(--text-muted)' }}>
+                                        {t('profile.receipt.paid', 'Сплачено')}
                                       </div>
-                                      <div className="text-base font-black text-amber-500 flex-shrink-0"><PriceDisplay price={parseFloat(item.price || 0)} /></div>
+                                      <PriceDisplay price={parseFloat(order.total || 0)} size="md" />
                                     </div>
-                                  ))}
-                                </div>
-                              </>
-                            )}
-
-                            {/* 🔥 ЧАТ-ТІКЕТ (Винесено в OrderTicketChat.jsx + WebSockets) 🔥 */}
-                            <OrderTicketChat
-                              order={order}
-                              initialMessages={chatData[order.id]}
-                              onMessagesChange={(oid, msgs) => setChatData((prev) => ({ ...prev, [oid]: msgs }))}
-                              onOrderStatusUpdate={(oid, newStatus) => {
-                                setMyOrders((prev) => prev.map((o) => (o.id === oid ? { ...o, status: newStatus } : o)));
-                                fetchUserData(true);
-                              }}
-                            />
-
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* === ВКЛАДКА: УЛЮБЛЕНЕ (WISHLIST) === */}
-          {activeTab === 'wishlist' && (
-            <div className="bg-zinc-900/60 backdrop-blur-md border border-zinc-800 rounded-3xl p-6 md:p-8 animate-in fade-in slide-in-from-bottom-8 duration-700 shadow-xl min-h-[400px] relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-64 h-64 bg-red-500/5 rounded-full blur-[60px] pointer-events-none"></div>
-              
-              <h2 className="text-2xl font-black text-white mb-8 border-b border-zinc-800 pb-4 flex items-center gap-3 relative z-10">
-                <Heart className="w-7 h-7 text-red-500 drop-shadow-[0_0_10px_rgba(220,38,38,0.5)]" /> {t('profile.wishlist.title')}
-              </h2>
-              
-              {wishlist.length === 0 ? (
-                <div className="flex flex-col items-center justify-center text-center py-16 relative z-10 border-2 border-dashed border-zinc-800 rounded-3xl bg-zinc-950/50">
-                  <div className="w-24 h-24 bg-zinc-900 border border-zinc-800 rounded-full flex items-center justify-center mb-6 shadow-inner">
-                    <Heart className="w-10 h-10 text-zinc-700" />
-                  </div>
-                  <h3 className="text-xl font-black text-zinc-300 mb-3 uppercase tracking-wide">{t('profile.wishlist.empty')}</h3>
-                  <p className="text-sm text-zinc-500 max-w-sm mb-8 font-medium">{t('profile.wishlist.emptyDesc')}</p>
-                  <Link to="/" className="px-8 py-4 bg-red-600 hover:bg-red-500 text-white font-black uppercase tracking-wider text-sm rounded-2xl transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)] hover:scale-105">{t('profile.wishlist.toProducts')}</Link>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 relative z-10">
-                  {wishlist.map((item, index) => (
-                    <div key={index} className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 md:p-5 flex gap-5 items-center group hover:border-red-500/50 transition-all shadow-lg hover:-translate-y-1">
-                      <div className="w-20 h-20 bg-zinc-900 border border-zinc-800 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden shadow-inner">
-                        {renderProductIcon(item, "w-full h-full object-cover group-hover:scale-105 transition-transform duration-300")}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-zinc-200 font-bold truncate text-base mb-1.5">{item.name}</div>
-                        <div className="text-amber-500 font-black text-lg">${item.price}</div>
-                        <div className="text-[9px] text-zinc-500 uppercase mt-1.5 font-black tracking-widest inline-block border border-zinc-800 px-2 py-0.5 rounded-md bg-zinc-900">{item.type}</div>
-                      </div>
-                      <div className="flex flex-col gap-2">
-                        <button 
-                          onClick={() => {
-                            addToCart({ product: item, type: item.type, price: item.price });
-                            toast.success(t('common.success'));
-                          }}
-                          className="p-3 bg-zinc-800 hover:bg-red-600 border border-zinc-700 hover:border-red-500 text-white rounded-xl transition-all shadow-md" title={t('accounts.addToCart')}
-                        >
-                          <ShoppingCart className="w-5 h-5" />
-                        </button>
-                        <button 
-                          onClick={() => removeFromWishlist(item.id, item.type)}
-                          className="p-3 bg-zinc-900 hover:bg-red-950/50 border border-zinc-800 hover:border-red-900/50 text-zinc-500 hover:text-red-500 rounded-xl transition-all" title={t('accounts.removeFromWishlist')}
-                        >
-                          <Trash2 className="w-5 h-5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          
-
-          {/* === ВКЛАДКА: РЕФЕРАЛИ ТА БОНУСИ === */}
-          {activeTab === 'referrals' && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700">
-              <div className="bg-zinc-900/60 backdrop-blur-md border border-amber-500/30 rounded-3xl p-6 md:p-10 shadow-[0_0_30px_rgba(245,158,11,0.05)] relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/10 rounded-full blur-[80px] pointer-events-none"></div>
-                <div className="relative z-10">
-                  <h2 className="text-3xl font-black text-white mb-4 flex items-center gap-3 tracking-tight">
-                    <Gift className="w-8 h-8 text-amber-500 drop-shadow-md" /> {t('profile.referrals.title', 'Реферальна програма')}
-                  </h2>
-                  <p className="text-base text-zinc-400 mb-10 max-w-xl font-medium">{t('profile.referrals.desc', 'Запрошуйте друзів за своїм посиланням і отримуйте відсоток від їхніх покупок на свій баланс!')}</p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-10">
-                    <div className="bg-zinc-950 border border-zinc-800 p-6 rounded-3xl flex items-center gap-6 shadow-inner relative overflow-hidden">
-                      <div className="w-16 h-16 bg-red-950 border border-red-900 text-red-500 rounded-2xl flex items-center justify-center relative z-10">
-                        <Users className="w-8 h-8" />
-                      </div>
-                      <div className="relative z-10">
-                        <div className="text-[10px] text-zinc-500 font-black uppercase tracking-widest mb-1.5">{t('profile.referrals.invitedFriends', 'Запрошено друзів')}</div>
-                        <div className="text-3xl font-black text-white">
-                          {refData.isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : refData.count}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="bg-zinc-950 border border-zinc-800 p-6 rounded-3xl flex items-center gap-6 shadow-inner relative overflow-hidden">
-                      <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-amber-500"></div>
-                      <div className="w-16 h-16 bg-amber-950/50 border border-amber-900/50 text-amber-500 rounded-2xl flex items-center justify-center relative z-10 ml-2">
-                        <Coins className="w-8 h-8" />
-                      </div>
-                      <div className="relative z-10">
-                        <div className="text-[10px] text-zinc-500 font-black uppercase tracking-widest mb-1.5">{t('profile.referrals.earnedTotal', 'Зароблено')}</div>
-                        <div className="text-3xl font-black text-amber-400 drop-shadow-sm">
-                          {refData.isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : `$${refData.earnings.toFixed(2)}`}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* ДВА ПОСИЛАННЯ: САЙТ ТА TELEGRAM */}
-                  <div className="space-y-4 mb-8">
-                    {/* Посилання на веб-сайт */}
-                    <div className="bg-zinc-950 border border-zinc-800 p-4 sm:p-5 rounded-2xl shadow-inner">
-                      <div className="flex items-center justify-between mb-2">
-                        <label className="text-xs font-bold text-amber-400 flex items-center gap-2">
-                          <Globe className="w-4 h-4 text-amber-500" /> {t('profile.referrals.webLinkTitle', 'Посилання на веб-сайт')}
-                        </label>
-                        <span className="text-[10px] text-zinc-500 font-mono">Web link</span>
-                      </div>
-                      <div className="flex flex-col sm:flex-row gap-3 items-center">
-                        <input 
-                          readOnly 
-                          value={`${window.location.origin}/?ref=${user?.username}`} 
-                          className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-4 py-3 text-amber-400 font-mono text-sm outline-none font-bold select-all" 
-                        />
-                        <button 
-                          onClick={() => copyToClipboard(`${window.location.origin}/?ref=${user?.username}`)} 
-                          className="w-full sm:w-auto px-6 py-3 bg-amber-600 hover:bg-amber-500 text-zinc-950 font-black uppercase tracking-wider text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(245,158,11,0.25)] hover:scale-105 shrink-0"
-                        >
-                          <Copy className="w-4 h-4" /> {t('profile.referrals.copy', 'Копіювати')}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Посилання на Telegram-бота */}
-                    <div className="bg-zinc-950 border border-zinc-800 p-4 sm:p-5 rounded-2xl shadow-inner">
-                      <div className="flex items-center justify-between mb-2">
-                        <label className="text-xs font-bold text-sky-400 flex items-center gap-2">
-                          <Send className="w-4 h-4 text-sky-400" /> {t('profile.referrals.tgLinkTitle', 'Посилання на Telegram-бота')}
-                        </label>
-                        <span className="text-[10px] text-zinc-500 font-mono">Telegram bot link</span>
-                      </div>
-                      <div className="flex flex-col sm:flex-row gap-3 items-center">
-                        <input 
-                          readOnly 
-                          value={`https://t.me/${refData.botUsername || 'LordTreasury_bot'}?start=ref_${user?.username}`} 
-                          className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-4 py-3 text-sky-400 font-mono text-sm outline-none font-bold select-all" 
-                        />
-                        <button 
-                          onClick={() => copyToClipboard(`https://t.me/${refData.botUsername || 'LordTreasury_bot'}?start=ref_${user?.username}`)} 
-                          className="w-full sm:w-auto px-6 py-3 bg-sky-600 hover:bg-sky-500 text-white font-black uppercase tracking-wider text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(14,165,233,0.25)] hover:scale-105 shrink-0"
-                        >
-                          <Copy className="w-4 h-4" /> {t('profile.referrals.copy', 'Копіювати')}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* ВІДСОТКИ ВИНАГОРОД ПО КАТЕГОРІЯХ */}
-                  {refData.categoryPercents && (
-                    <div className="bg-zinc-950/70 border border-zinc-800/80 rounded-2xl p-4 sm:p-5 mb-8">
-                      <div className="flex items-center justify-between mb-3">
-                        <span className="text-xs font-black uppercase tracking-wider text-zinc-300">
-                          {t('profile.referrals.ratesTitle', 'Ваші відсотки винагороди по категоріях')}
-                        </span>
-                        <span className="text-[10px] font-bold text-amber-500/90 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20">
-                          🌐 Сайт + 🤖 Telegram
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                        <div className="bg-zinc-900/80 border border-white/[0.05] p-3 rounded-xl">
-                          <div className="text-[11px] text-emerald-400 font-bold mb-1">🌾 Ресурси (RSS)</div>
-                          <div className="text-lg font-black text-white font-mono">{refData.categoryPercents.rss ?? 0}%</div>
-                        </div>
-                        <div className="bg-zinc-900/80 border border-white/[0.05] p-3 rounded-xl">
-                          <div className="text-[11px] text-cyan-400 font-bold mb-1">💎 Сапфіри (Gems)</div>
-                          <div className="text-lg font-black text-white font-mono">{refData.categoryPercents.gems ?? 0}%</div>
-                        </div>
-                        <div className="bg-zinc-900/80 border border-white/[0.05] p-3 rounded-xl">
-                          <div className="text-[11px] text-purple-400 font-bold mb-1">📦 Інші товари</div>
-                          <div className="text-lg font-black text-white font-mono">{refData.categoryPercents.other ?? 0}%</div>
-                        </div>
-                        <div className="bg-zinc-900/80 border border-white/[0.05] p-3 rounded-xl">
-                          <div className="text-[11px] text-rose-400 font-bold mb-1">🏰 Акаунти</div>
-                          <div className="text-lg font-black text-white font-mono">{refData.categoryPercents.account ?? 0}%</div>
-                        </div>
-                      </div>
-                      <p className="text-[11px] text-zinc-400 mt-3 leading-relaxed">
-                        💡 {t('profile.referrals.universalNote', 'Універсальна система: діє для покупок на сайті та через Telegram-бота. Винагорода падає на баланс після завершення замовлення (статус «Виконано»).')}
-                      </p>
-                    </div>
-                  )}
-
-                  <div>
-                    <h3 className="text-xl font-black text-white mb-5 uppercase tracking-wider">{t('profile.referrals.whomInvited', 'Кого ви запросили:')}</h3>
-                    {refData.isLoading ? (
-                      <div className="flex justify-center py-6"><Loader2 className="w-8 h-8 text-amber-500 animate-spin" /></div>
-                    ) : refData.list.length === 0 ? (
-                      <div className="text-center py-10 bg-zinc-950 border border-dashed border-zinc-800 rounded-3xl text-zinc-500 font-medium">
-                        {t('profile.referrals.noInvitedYet', 'Ви ще нікого не запросили. Поділіться своїм посиланням!')}
-                      </div>
-                    ) : (
-                      <div className="bg-zinc-950 border border-zinc-800 rounded-3xl overflow-hidden shadow-inner divide-y divide-zinc-800/80">
-                        {refData.list.map((refUser) => {
-                          const earnedAmount = Number(refUser.earned || 0);
-                          const ordersCount = refUser.orders_count || 0;
-
-                          return (
-                            <div key={refUser.id} className="p-5 flex items-center justify-between gap-4 hover:bg-zinc-900/40 transition-colors">
-                              <div className="flex items-center gap-4 min-w-0">
-                                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700/80 flex items-center justify-center text-amber-500 text-lg font-black uppercase shadow-inner flex-shrink-0">
-                                  {refUser.username.charAt(0)}
-                                </div>
-                                <div className="min-w-0">
-                                  <div className="text-base font-bold text-white tracking-wide truncate">{refUser.username}</div>
-                                  <div className="text-xs text-zinc-500 font-medium flex items-center gap-2 mt-0.5">
-                                    <span>{ordersCount > 0 ? `${ordersCount} ${t('profile.referrals.ordersCount', 'замовлень')}` : t('profile.referrals.noOrdersYet', 'Ще без замовлень')}</span>
                                   </div>
                                 </div>
-                              </div>
+                              ) : (
+                                <>
+                                  <div className="text-xs font-medium mb-3" style={{ color: 'var(--text-muted)' }}>
+                                    {t('profile.orders.content', 'Вміст замовлення:')}
+                                  </div>
+                                  <div className="space-y-2.5 mb-6">
+                                    {(order.cart || []).map((item, idx) => (
+                                      <div
+                                        key={idx}
+                                        className="flex justify-between items-center border p-3.5 rounded-xl gap-3"
+                                        style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                                      >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                          <div
+                                            className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 border"
+                                            style={{ borderColor: 'var(--border-default)' }}
+                                          >
+                                            {renderProductIcon(item, 'w-full h-full object-cover')}
+                                          </div>
+                                          <div className="min-w-0">
+                                            <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                                              {item.product?.name || item.product?.title || 'Товар'}
+                                            </div>
+                                            {item.userData?.nickname && (
+                                              <div className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>
+                                                {t('profile.orders.nickname', 'Нікнейм')}:{' '}
+                                                <span style={{ color: 'var(--text-secondary)' }}>{item.userData.nickname}</span>
+                                              </div>
+                                            )}
+                                          </div>
+                                        </div>
+                                        <PriceDisplay price={parseFloat(item.price || 0)} size="sm" />
+                                      </div>
+                                    ))}
+                                  </div>
+                                </>
+                              )}
 
-                              <div className="text-right flex-shrink-0">
-                                <div className={`text-base sm:text-lg font-black tracking-tight ${earnedAmount > 0 ? 'text-emerald-400 drop-shadow-sm' : 'text-zinc-500'}`}>
-                                  {earnedAmount > 0 ? `+$${earnedAmount.toFixed(2)}` : '$0.00'}
+                              {/* ЧАТ-ТІКЕТ (OrderTicketChat.jsx + WebSockets) */}
+                              <OrderTicketChat
+                                order={order}
+                                initialMessages={chatData[order.id]}
+                                onMessagesChange={(oid, msgs) => setChatData((prev) => ({ ...prev, [oid]: msgs }))}
+                                onOrderStatusUpdate={(oid, newStatus) => {
+                                  setMyOrders((prev) => prev.map((o) => (o.id === oid ? { ...o, status: newStatus } : o)));
+                                  fetchUserData(true);
+                                }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* === ВКЛАДКА: УЛЮБЛЕНЕ (WISHLIST) === */}
+            {activeTab === 'wishlist' && (
+              <div
+                className="border rounded-2xl p-5 sm:p-6 min-h-[380px]"
+                style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+              >
+                <h2
+                  className="text-xl font-semibold mb-6 border-b pb-4 flex items-center gap-2.5"
+                  style={{ color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <Heart className="w-5 h-5" strokeWidth={1.75} style={{ color: 'var(--text-accent)' }} />
+                  <span>{t('profile.wishlist.title')}</span>
+                </h2>
+
+                {wishlist.length === 0 ? (
+                  <div
+                    className="flex flex-col items-center justify-center text-center py-14 px-6 border border-dashed rounded-2xl"
+                    style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                  >
+                    <Heart className="w-10 h-10 mb-3" strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
+                    <h3 className="text-base font-semibold mb-1.5" style={{ color: 'var(--text-primary)' }}>
+                      {t('profile.wishlist.empty')}
+                    </h3>
+                    <p className="text-sm max-w-sm mb-6" style={{ color: 'var(--text-secondary)' }}>
+                      {t('profile.wishlist.emptyDesc')}
+                    </p>
+                    <Link
+                      to="/"
+                      className="h-10 px-5 rounded-xl text-sm font-semibold text-white inline-flex items-center transition-colors"
+                      style={{ background: 'var(--accent)' }}
+                    >
+                      {t('profile.wishlist.toProducts')}
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {wishlist.map((item, index) => (
+                      <div
+                        key={index}
+                        className="border rounded-xl p-4 flex gap-3.5 items-center transition-colors"
+                        style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                      >
+                        <div
+                          className="w-16 h-16 rounded-xl border flex items-center justify-center flex-shrink-0 overflow-hidden"
+                          style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+                        >
+                          {renderProductIcon(item, 'w-full h-full object-cover')}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="font-semibold truncate text-sm mb-1" style={{ color: 'var(--text-primary)' }}>
+                            {item.name}
+                          </div>
+                          <PriceDisplay price={parseFloat(item.price || 0)} size="sm" />
+                          <div
+                            className="text-[11px] font-medium mt-1.5 inline-block border px-2 py-0.5 rounded-md"
+                            style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)', color: 'var(--text-muted)' }}
+                          >
+                            {item.type}
+                          </div>
+                        </div>
+                        <div className="flex flex-col gap-1.5 flex-shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              addToCart({ product: item, type: item.type, price: item.price });
+                              toast.success(t('common.success'));
+                            }}
+                            className="w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer text-white"
+                            style={{ background: 'var(--accent)', borderColor: 'var(--border-accent)' }}
+                            title={t('accounts.addToCart')}
+                          >
+                            <ShoppingCart className="w-4 h-4" strokeWidth={1.75} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeFromWishlist(item.id, item.type)}
+                            className="w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer"
+                            style={{
+                              background: 'var(--bg-card)',
+                              borderColor: 'var(--border-default)',
+                              color: 'var(--text-secondary)',
+                            }}
+                            title={t('accounts.removeFromWishlist')}
+                          >
+                            <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* === ВКЛАДКА: РЕФЕРАЛИ ТА БОНУСИ === */}
+            {activeTab === 'referrals' && (
+              <div
+                className="border rounded-2xl p-5 sm:p-6 space-y-6"
+                style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+              >
+                <div className="border-b pb-4" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <h2 className="text-xl font-semibold flex items-center gap-2.5 mb-1.5" style={{ color: 'var(--text-primary)' }}>
+                    <Gift className="w-5 h-5" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                    <span>{t('profile.referrals.title', 'Реферальна програма')}</span>
+                  </h2>
+                  <p className="text-sm max-w-xl" style={{ color: 'var(--text-secondary)' }}>
+                    {t('profile.referrals.desc', 'Запрошуйте друзів за своїм посиланням і отримуйте відсоток від їхніх покупок на свій баланс!')}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div
+                    className="border p-5 rounded-xl flex items-center gap-4"
+                    style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                  >
+                    <div
+                      className="w-11 h-11 rounded-[10px] border flex items-center justify-center"
+                      style={{ background: 'var(--accent-muted)', borderColor: 'var(--border-accent)', color: 'var(--text-accent)' }}
+                    >
+                      <Users className="w-5 h-5" strokeWidth={1.75} />
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium mb-0.5" style={{ color: 'var(--text-secondary)' }}>
+                        {t('profile.referrals.invitedFriends', 'Запрошено друзів')}
+                      </div>
+                      <div className="text-2xl font-mono font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                        {refData.isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : refData.count}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className="border p-5 rounded-xl flex items-center gap-4 relative overflow-hidden"
+                    style={{ background: 'var(--bg-base)', borderColor: 'rgba(245, 158, 11, 0.3)' }}
+                  >
+                    <div className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: 'var(--gold)' }} />
+                    <div
+                      className="w-11 h-11 rounded-[10px] border flex items-center justify-center ml-1"
+                      style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.28)', color: 'var(--gold)' }}
+                    >
+                      <Coins className="w-5 h-5" strokeWidth={1.75} />
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium mb-0.5" style={{ color: 'var(--text-secondary)' }}>
+                        {t('profile.referrals.earnedTotal', 'Зароблено')}
+                      </div>
+                      <div className="text-2xl font-mono font-semibold tabular-nums" style={{ color: 'var(--gold)' }}>
+                        {refData.isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : `$${refData.earnings.toFixed(2)}`}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ДВА ПОСИЛАННЯ: САЙТ ТА TELEGRAM */}
+                <div className="space-y-3">
+                  <div
+                    className="border p-4 rounded-xl"
+                    style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="text-xs font-semibold flex items-center gap-1.5" style={{ color: 'var(--gold)' }}>
+                        <Globe className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        <span>{t('profile.referrals.webLinkTitle', 'Посилання на веб-сайт')}</span>
+                      </label>
+                      <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        Web
+                      </span>
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <input
+                        readOnly
+                        value={`${window.location.origin}/?ref=${user?.username}`}
+                        className="lords-input flex-1 h-10 px-3 font-mono text-xs select-all"
+                        style={{ color: 'var(--gold)' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(`${window.location.origin}/?ref=${user?.username}`)}
+                        className="h-10 px-4 rounded-[10px] text-xs font-semibold flex items-center justify-center gap-1.5 transition-opacity hover:opacity-90 shrink-0 cursor-pointer"
+                        style={{ background: 'var(--gold)', color: '#090d14' }}
+                      >
+                        <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        <span>{t('profile.referrals.copy', 'Копіювати')}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div
+                    className="border p-4 rounded-xl"
+                    style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="text-xs font-semibold text-sky-400 flex items-center gap-1.5">
+                        <Send className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        <span>{t('profile.referrals.tgLinkTitle', 'Посилання на Telegram-бота')}</span>
+                      </label>
+                      <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        Telegram
+                      </span>
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <input
+                        readOnly
+                        value={`https://t.me/${refData.botUsername || 'LordTreasury_bot'}?start=ref_${user?.username}`}
+                        className="lords-input flex-1 h-10 px-3 font-mono text-xs text-sky-400 select-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          copyToClipboard(`https://t.me/${refData.botUsername || 'LordTreasury_bot'}?start=ref_${user?.username}`)
+                        }
+                        className="h-10 px-4 rounded-[10px] bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                      >
+                        <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        <span>{t('profile.referrals.copy', 'Копіювати')}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ВІДСОТКИ ВИНАГОРОД ПО КАТЕГОРІЯХ */}
+                {refData.categoryPercents && (
+                  <div
+                    className="border rounded-xl p-4"
+                    style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                      <span className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+                        {t('profile.referrals.ratesTitle', 'Ваші відсотки винагороди по категоріях')}
+                      </span>
+                      <span
+                        className="text-[11px] font-medium px-2 py-0.5 rounded-md border"
+                        style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.28)', color: 'var(--gold)' }}
+                      >
+                        Сайт + Telegram
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                      {[
+                        { label: t('profile.cashback.rss', 'Ресурси (RSS)'), value: refData.categoryPercents.rss ?? 0, color: '#34d399' },
+                        { label: t('profile.cashback.gems', 'Сапфіри (Gems)'), value: refData.categoryPercents.gems ?? 0, color: '#38bdf8' },
+                        { label: t('profile.cashback.other', 'Інші товари'), value: refData.categoryPercents.other ?? 0, color: '#c084fc' },
+                        { label: t('profile.cashback.account', 'Акаунти'), value: refData.categoryPercents.account ?? 0, color: '#fb7185' },
+                      ].map((item) => (
+                        <div
+                          key={item.label}
+                          className="border p-3 rounded-xl"
+                          style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+                        >
+                          <div className="text-xs font-medium mb-1" style={{ color: item.color }}>
+                            {item.label}
+                          </div>
+                          <div className="text-lg font-mono font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                            {item.value}%
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-xs mt-3 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                      {t(
+                        'profile.referrals.universalNote',
+                        'Універсальна система: діє для покупок на сайті та через Telegram-бота. Винагорода падає на баланс після завершення замовлення (статус «Виконано»).'
+                      )}
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <h3 className="text-base font-semibold mb-3.5" style={{ color: 'var(--text-primary)' }}>
+                    {t('profile.referrals.whomInvited', 'Кого ви запросили:')}
+                  </h3>
+                  {refData.isLoading ? (
+                    <div className="flex justify-center py-6">
+                      <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--gold)' }} />
+                    </div>
+                  ) : refData.list.length === 0 ? (
+                    <div
+                      className="text-center py-10 px-6 border border-dashed rounded-xl text-sm"
+                      style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
+                    >
+                      {t('profile.referrals.noInvitedYet', 'Ви ще нікого не запросили. Поділіться своїм посиланням!')}
+                    </div>
+                  ) : (
+                    <div
+                      className="border rounded-xl overflow-hidden divide-y"
+                      style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                    >
+                      {refData.list.map((refUser) => {
+                        const earnedAmount = Number(refUser.earned || 0);
+                        const ordersCount = refUser.orders_count || 0;
+
+                        return (
+                          <div
+                            key={refUser.id}
+                            className="p-4 flex items-center justify-between gap-4"
+                            style={{ borderColor: 'var(--border-subtle)' }}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div
+                                className="w-10 h-10 rounded-lg border flex items-center justify-center font-semibold text-sm flex-shrink-0"
+                                style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)', color: 'var(--gold)' }}
+                              >
+                                {refUser.username.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                                  {refUser.username}
                                 </div>
-                                <div className="text-[10px] text-zinc-500 uppercase tracking-widest font-black">
-                                  {earnedAmount > 0 ? t('profile.referrals.broughtYou', 'Приніс вам') : t('profile.referrals.noProfit', 'Без доходу')}
+                                <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                                  {ordersCount > 0
+                                    ? `${ordersCount} ${t('profile.referrals.ordersCount', 'замовлень')}`
+                                    : t('profile.referrals.noOrdersYet', 'Ще без замовлень')}
                                 </div>
                               </div>
                             </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
 
+                            <div className="text-right flex-shrink-0">
+                              <div
+                                className={`font-mono text-base font-semibold tabular-nums ${
+                                  earnedAmount > 0 ? 'text-emerald-400' : ''
+                                }`}
+                                style={earnedAmount > 0 ? undefined : { color: 'var(--text-muted)' }}
+                              >
+                                {earnedAmount > 0 ? `+$${earnedAmount.toFixed(2)}` : '$0.00'}
+                              </div>
+                              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                                {earnedAmount > 0
+                                  ? t('profile.referrals.broughtYou', 'Приніс вам')
+                                  : t('profile.referrals.noProfit', 'Без доходу')}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* === ВКЛАДКА: РАНГ ТА КЕШБЕК === */}
-          {activeTab === 'cashback' && (
-            <div className="bg-zinc-900/60 backdrop-blur-md border border-zinc-800 rounded-3xl p-6 md:p-8 animate-in fade-in slide-in-from-bottom-8 duration-700 shadow-xl relative overflow-hidden space-y-8">
-              <div className="absolute -top-24 -right-24 w-80 h-80 bg-amber-500/10 rounded-full blur-[80px] pointer-events-none"></div>
-
-              {/* ЗАГОЛОВОК */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-5 relative z-10">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/20 to-yellow-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.2)]">
-                    <Crown className="w-6 h-6" />
-                  </div>
+            {/* === ВКЛАДКА: РАНГ ТА КЕШБЕК === */}
+            {activeTab === 'cashback' && (
+              <div
+                className="border rounded-2xl p-5 sm:p-6 space-y-6"
+                style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+              >
+                <div
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
                   <div>
-                    <h2 className="text-2xl font-black text-white">
-                      {t('profile.cashback.title', 'Кешбек та ранги')}
+                    <h2 className="text-xl font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                      <Crown className="w-5 h-5" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                      <span>{t('profile.cashback.title', 'Кешбек та ранги')}</span>
                     </h2>
-                    <p className="text-xs text-zinc-400 mt-0.5">
+                    <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
                       {t('profile.cashback.subtitle', 'Купуйте за монети сайту, підвищуйте ранг та отримуйте кешбек на свій баланс!')}
                     </p>
                   </div>
+
+                  <span
+                    className="px-3 py-1 rounded-lg border text-xs font-semibold self-start sm:self-auto inline-flex items-center gap-1.5"
+                    style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.3)', color: 'var(--gold)' }}
+                  >
+                    <Crown className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>{userTierData?.current_tier?.name || user?.tier_name || 'Base'}</span>
+                  </span>
                 </div>
 
-                <div className="px-3.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-black self-start sm:self-auto flex items-center gap-1.5 uppercase tracking-wider">
-                  <Crown className="w-3.5 h-3.5" />
-                  <span>{userTierData?.current_tier?.name || user?.tier_name || 'Base'}</span>
-                </div>
-              </div>
+                {/* КАРТКА ПОТОЧНОГО РАНГУ ТА ПРОГРЕСУ */}
+                <div
+                  className="relative overflow-hidden border rounded-2xl p-5"
+                  style={{ background: 'var(--bg-base)', borderColor: 'rgba(245, 158, 11, 0.28)' }}
+                >
+                  <div aria-hidden="true" className="flame-top-edge absolute top-0 inset-x-0 h-[1px]" />
 
-              {/* КАРТКА ПОТОЧНОГО РАНГУ ТА ПРОГРЕСУ */}
-              <div className="bg-gradient-to-br from-zinc-950 via-zinc-900/90 to-amber-950/20 border border-amber-500/20 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-6">
-                  <div>
-                    <div className="text-[11px] font-black uppercase tracking-widest text-amber-400/80 mb-1">
-                      {t('profile.cashback.currentRank', 'Ваш поточний ранг')}
-                    </div>
-                    <div className="text-3xl md:text-4xl font-black text-white flex items-center gap-3">
-                      <span>{userTierData?.current_tier?.name || user?.tier_name || 'Base'}</span>
-                      <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 uppercase tracking-wide">
-                        Tier {userTierData?.tiers?.findIndex(t => t.id === (userTierData?.current_tier?.id || 'base')) + 1 || 1}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                      <Coins className="w-6 h-6" />
-                    </div>
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
                     <div>
-                      <div className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
-                        {t('profile.cashback.totalSpent', 'Сума покупок за весь час')}
+                      <div className="text-xs font-medium mb-1" style={{ color: 'var(--gold)' }}>
+                        {t('profile.cashback.currentRank', 'Ваш поточний ранг')}
                       </div>
-                      <div className="text-2xl font-black text-white font-mono">
-                        ${(userTierData?.total_spent ?? user?.total_spent ?? 0).toFixed(2)}
+                      <div className="text-2xl sm:text-3xl font-bold flex items-center gap-2.5 flex-wrap" style={{ color: 'var(--text-primary)' }}>
+                        <span>{userTierData?.current_tier?.name || user?.tier_name || 'Base'}</span>
+                        <span
+                          className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md border"
+                          style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.3)', color: 'var(--gold)' }}
+                        >
+                          Tier {userTierData?.tiers?.findIndex((tierItem) => tierItem.id === (userTierData?.current_tier?.id || 'base')) + 1 || 1}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      className="border rounded-xl p-3.5 flex items-center gap-3"
+                      style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+                    >
+                      <div
+                        className="w-10 h-10 rounded-[10px] border flex items-center justify-center"
+                        style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.26)', color: 'var(--gold)' }}
+                      >
+                        <Coins className="w-[18px] h-[18px]" strokeWidth={1.75} />
+                      </div>
+                      <div>
+                        <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          {t('profile.cashback.totalSpent', 'Сума покупок за весь час')}
+                        </div>
+                        <div className="text-xl font-mono font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                          ${(userTierData?.total_spent ?? user?.total_spent ?? 0).toFixed(2)}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
 
-                {/* ШКАЛА ПРОГРЕСУ ДО НАСТУПНОГО РАНГУ */}
-                {userTierData?.next_tier ? (
-                  <div className="space-y-2.5 pt-4 border-t border-zinc-800/80">
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-zinc-400 font-medium">
-                        {t('profile.cashback.toNextRank', 'До рангу {{rank}} залишилося:', { rank: userTierData.next_tier.name })}
-                        <b className="text-amber-400 font-mono ml-1.5 font-bold">
-                          ${(userTierData.needed_for_next ?? 0).toFixed(2)}
-                        </b>
+                  {userTierData?.next_tier ? (
+                    <div className="space-y-2 pt-4 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <div className="flex justify-between items-center text-xs gap-2">
+                        <span style={{ color: 'var(--text-secondary)' }}>
+                          {t('profile.cashback.toNextRank', 'До рангу {{rank}} залишилося:', { rank: userTierData.next_tier.name })}
+                          <strong className="font-mono ml-1.5" style={{ color: 'var(--gold)' }}>
+                            ${(userTierData.needed_for_next ?? 0).toFixed(2)}
+                          </strong>
+                        </span>
+                        <span className="font-mono font-semibold" style={{ color: 'var(--text-primary)' }}>
+                          {(userTierData.progress_pct ?? 0).toFixed(0)}%
+                        </span>
+                      </div>
+
+                      <div
+                        className="w-full border rounded-full h-2.5 overflow-hidden"
+                        style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+                      >
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${Math.min(100, Math.max(0, userTierData.progress_pct ?? 0))}%`,
+                            background: 'var(--gold)',
+                          }}
+                        />
+                      </div>
+
+                      <div className="flex justify-between text-[11px] font-mono pt-0.5" style={{ color: 'var(--text-muted)' }}>
+                        <span>${(userTierData.current_tier?.threshold ?? 0).toFixed(0)}</span>
+                        <span style={{ color: 'var(--gold)' }}>
+                          {userTierData.next_tier.name} (${userTierData.next_tier.threshold})
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className="pt-4 border-t text-emerald-400 text-xs font-medium flex items-center gap-2"
+                      style={{ borderColor: 'var(--border-subtle)' }}
+                    >
+                      <Award className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                      <span>
+                        {t('profile.cashback.maxRankAchieved', 'Ви досягли максимального рангу Emperor з найвищими ставками кешбеку!').replace(/^👑\s*/, '')}
                       </span>
-                      <span className="text-white font-mono font-black">
-                        {(userTierData.progress_pct ?? 0).toFixed(0)}%
-                      </span>
                     </div>
+                  )}
+                </div>
 
-                    <div className="w-full bg-zinc-950 border border-zinc-800 rounded-full h-3.5 overflow-hidden p-0.5">
-                      <div 
-                        className="bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 h-full rounded-full transition-all duration-1000 shadow-[0_0_12px_rgba(245,158,11,0.5)]"
-                        style={{ width: `${Math.min(100, Math.max(0, userTierData.progress_pct ?? 0))}%` }}
-                      ></div>
-                    </div>
+                {/* АКТИВНІ ВІДСОТКИ */}
+                <div>
+                  <h3 className="text-sm font-semibold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                    <Coins className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                    <span>{t('profile.cashback.ratesTitle', 'Ваші активні відсотки кешбеку')}</span>
+                  </h3>
 
-                    <div className="flex justify-between text-[11px] text-zinc-500 font-mono pt-0.5">
-                      <span>${(userTierData.current_tier?.threshold ?? 0).toFixed(0)}</span>
-                      <span className="text-amber-400 font-bold">Наступний: {userTierData.next_tier.name} (${userTierData.next_tier.threshold})</span>
-                    </div>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    {[
+                      { label: t('profile.cashback.rss', 'Ресурси (RSS)'), value: userTierData?.current_tier?.rss ?? 0, color: '#34d399' },
+                      { label: t('profile.cashback.gems', 'Сапфіри (Gems)'), value: userTierData?.current_tier?.gems ?? 0, color: '#38bdf8' },
+                      { label: t('profile.cashback.other', 'Інші товари'), value: userTierData?.current_tier?.other ?? 0, color: '#c084fc' },
+                      { label: t('profile.cashback.account', 'Акаунти'), value: userTierData?.current_tier?.account ?? 0, color: '#fb7185' },
+                    ].map((rateItem) => (
+                      <div
+                        key={rateItem.label}
+                        className="border rounded-xl p-4"
+                        style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                      >
+                        <div className="text-xs font-medium mb-1.5" style={{ color: rateItem.color }}>
+                          {rateItem.label}
+                        </div>
+                        <div className="text-2xl font-mono font-semibold tabular-nums" style={{ color: 'var(--gold)' }}>
+                          {rateItem.value}%
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ) : (
-                  <div className="pt-4 border-t border-zinc-800/80 text-emerald-400 text-xs font-bold flex items-center gap-2">
-                    <Award className="w-4 h-4 text-amber-400" />
-                    <span>{t('profile.cashback.maxRankAchieved', '👑 Ви досягли максимального рангу Emperor з найвищими ставками кешбеку!')}</span>
+                </div>
+
+                {/* ПРАВИЛА */}
+                <div
+                  className="border rounded-xl p-4 space-y-1.5"
+                  style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.25)' }}
+                >
+                  <div className="text-xs font-semibold flex items-center gap-1.5" style={{ color: 'var(--gold)' }}>
+                    <Info className="w-4 h-4" strokeWidth={1.75} />
+                    <span>{t('profile.cashback.noticeTitle', 'Правила нарахування винагород')}</span>
                   </div>
-                )}
-              </div>
+                  <ul className="text-xs space-y-1 pl-5 list-disc leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    <li>{t('profile.cashback.rule1', 'Кешбек нараховується виключно при оплаті монетами сайту (з внутрішнього балансу).')}</li>
+                    <li>{t('profile.cashback.rule2', 'Монети кешбеку та реферальні бонуси потрапляють на баланс тільки після переведення замовлення в статус «Виконано».')}</li>
+                  </ul>
+                </div>
 
-              {/* АКТИВНІ ВІДСОТКИ КЕШБЕКУ ПОТОЧНОГО РАНГУ */}
-              <div>
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
-                  <Coins className="w-4 h-4 text-amber-400" />
-                  {t('profile.cashback.ratesTitle', 'Ваші активні відсотки кешбеку')}
-                </h3>
+                {/* ВСІ 5 РАНГІВ */}
+                <div>
+                  <h3 className="text-sm font-semibold mb-3 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                    <Award className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />
+                    <span>{t('profile.cashback.roadmapTitle', 'Усі 5 рангів кешбеку')}</span>
+                  </h3>
 
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  {/* RSS */}
-                  <div className="bg-zinc-950/60 border border-zinc-800 rounded-2xl p-4 flex flex-col justify-between">
-                    <span className="text-xs font-bold text-emerald-400 mb-2">🌾 {t('profile.cashback.rss', 'Ресурси (RSS)')}</span>
-                    <div className="text-2xl font-black text-amber-400 font-mono">
-                      {userTierData?.current_tier?.rss ?? 0}%
-                    </div>
-                  </div>
+                  <div className="space-y-2.5">
+                    {(userTierData?.tiers || userTierData?.all_tiers || []).map((tier, idx) => {
+                      const isCurrent = (userTierData?.current_tier?.id || 'base') === tier.id;
+                      const totalSpent = userTierData?.total_spent ?? user?.total_spent ?? 0;
+                      const isUnlocked = totalSpent >= tier.threshold;
 
-                  {/* Gems */}
-                  <div className="bg-zinc-950/60 border border-zinc-800 rounded-2xl p-4 flex flex-col justify-between">
-                    <span className="text-xs font-bold text-cyan-400 mb-2">💎 {t('profile.cashback.gems', 'Сапфіри (Gems)')}</span>
-                    <div className="text-2xl font-black text-amber-400 font-mono">
-                      {userTierData?.current_tier?.gems ?? 0}%
-                    </div>
-                  </div>
+                      return (
+                        <div
+                          key={tier.id}
+                          className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-3 ${
+                            !isUnlocked && !isCurrent ? 'opacity-70' : ''
+                          }`}
+                          style={{
+                            background: isCurrent ? 'var(--gold-muted)' : 'var(--bg-base)',
+                            borderColor: isCurrent ? 'rgba(245, 158, 11, 0.45)' : 'var(--border-default)',
+                          }}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="w-9 h-9 rounded-lg flex items-center justify-center font-mono font-semibold text-sm border flex-shrink-0"
+                              style={
+                                isCurrent
+                                  ? { background: 'var(--gold)', color: '#090d14', borderColor: 'var(--gold)' }
+                                  : isUnlocked
+                                    ? { background: 'var(--bg-card)', color: 'var(--gold)', borderColor: 'var(--border-default)' }
+                                    : { background: 'var(--bg-card)', color: 'var(--text-muted)', borderColor: 'var(--border-default)' }
+                              }
+                            >
+                              {idx + 1}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                                  {tier.name}
+                                </span>
+                                {isCurrent && (
+                                  <span
+                                    className="text-[11px] px-2 py-0.5 rounded-md font-semibold"
+                                    style={{ background: 'var(--gold)', color: '#090d14' }}
+                                  >
+                                    {t('profile.cashback.statusCurrent', 'Поточний')}
+                                  </span>
+                                )}
+                                {!isCurrent && isUnlocked && (
+                                  <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-400 border border-emerald-500/28 font-medium">
+                                    {t('profile.cashback.statusUnlocked', 'Досягнуто')}
+                                  </span>
+                                )}
+                                {!isUnlocked && (
+                                  <span
+                                    className="text-[11px] px-2 py-0.5 rounded-md border font-medium"
+                                    style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)', color: 'var(--text-muted)' }}
+                                  >
+                                    {t('profile.cashback.statusLocked', 'Заблоковано')}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                                {t('profile.cashback.threshold', 'Поріг покупок:')}{' '}
+                                <strong className="font-mono" style={{ color: 'var(--text-primary)' }}>
+                                  ${tier.threshold}
+                                </strong>
+                              </div>
+                            </div>
+                          </div>
 
-                  {/* Other */}
-                  <div className="bg-zinc-950/60 border border-zinc-800 rounded-2xl p-4 flex flex-col justify-between">
-                    <span className="text-xs font-bold text-purple-400 mb-2">📦 {t('profile.cashback.other', 'Інші товари')}</span>
-                    <div className="text-2xl font-black text-amber-400 font-mono">
-                      {userTierData?.current_tier?.other ?? 0}%
-                    </div>
-                  </div>
-
-                  {/* Accounts */}
-                  <div className="bg-zinc-950/60 border border-zinc-800 rounded-2xl p-4 flex flex-col justify-between">
-                    <span className="text-xs font-bold text-rose-400 mb-2">🏰 {t('profile.cashback.account', 'Акаунти')}</span>
-                    <div className="text-2xl font-black text-amber-400 font-mono">
-                      {userTierData?.current_tier?.account ?? 0}%
-                    </div>
+                          <div className="flex items-center gap-2 text-xs font-mono flex-wrap">
+                            <span className="px-2 py-1 rounded-md border text-emerald-400" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}>
+                              RSS {tier.rss}%
+                            </span>
+                            <span className="px-2 py-1 rounded-md border text-sky-400" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}>
+                              Gems {tier.gems}%
+                            </span>
+                            <span className="px-2 py-1 rounded-md border text-purple-400" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}>
+                              Other {tier.other}%
+                            </span>
+                            <span className="px-2 py-1 rounded-md border text-rose-400" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}>
+                              Acc {tier.account}%
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
+            )}
 
-              {/* ПРАВИЛА НАРАХУВАННЯ */}
-              <div className="bg-amber-950/20 border border-amber-500/20 rounded-2xl p-5 space-y-2">
-                <div className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
-                  <Info className="w-4 h-4" />
-                  {t('profile.cashback.noticeTitle', 'Правила нарахування винагород')}
+            {/* === ВКЛАДКА: СПОВІЩЕННЯ === */}
+            {activeTab === 'notifications' && (
+              <div
+                className="border rounded-2xl p-5 sm:p-6 min-h-[380px]"
+                style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+              >
+                <div
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 border-b pb-4"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
+                  <h2 className="text-xl font-semibold flex items-center gap-2.5" style={{ color: 'var(--text-primary)' }}>
+                    <Bell className="w-5 h-5" strokeWidth={1.75} style={{ color: 'var(--text-accent)' }} />
+                    <span>{t('profile.notifications.title')}</span>
+                  </h2>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleMarkAllAsRead}
+                      className="h-9 px-3.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
+                      style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.3)', color: 'var(--gold)' }}
+                    >
+                      <CheckCheck className="w-4 h-4" strokeWidth={1.75} />
+                      <span>{t('profile.notifications.markRead')}</span>
+                    </button>
+                  )}
                 </div>
-                <ul className="text-xs text-amber-200/80 space-y-1.5 pl-5 list-disc leading-relaxed">
-                  <li>{t('profile.cashback.rule1', 'Кешбек нараховується виключно при оплаті монетами сайту (з внутрішнього балансу).')}</li>
-                  <li>{t('profile.cashback.rule2', 'Монети кешбеку та реферальні бонуси потрапляють на баланс тільки після переведення замовлення в статус «Виконано».')}</li>
-                </ul>
-              </div>
-
-              {/* ТАБЛИЦЯ ВСІХ 5 РАНГІВ */}
-              <div>
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
-                  <Award className="w-4 h-4 text-amber-400" />
-                  {t('profile.cashback.roadmapTitle', 'Усі 5 рангів кешбеку')}
-                </h3>
 
                 <div className="space-y-3">
-                  {(userTierData?.tiers || userTierData?.all_tiers || []).map((tier, idx) => {
-                    const isCurrent = (userTierData?.current_tier?.id || 'base') === tier.id;
-                    const totalSpent = userTierData?.total_spent ?? user?.total_spent ?? 0;
-                    const isUnlocked = totalSpent >= tier.threshold;
+                  {notifications.length === 0 ? (
+                    <div
+                      className="text-center py-16 px-6 flex flex-col items-center border border-dashed rounded-2xl"
+                      style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-muted)' }}
+                    >
+                      <Bell className="w-10 h-10 mb-3" strokeWidth={1.5} />
+                      <span className="font-medium text-sm">{t('profile.notifications.empty')}</span>
+                    </div>
+                  ) : (
+                    notifications.map((notif) => {
+                      const date = new Date(notif.created_at).toLocaleString('uk-UA', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      });
 
-                    return (
-                      <div 
-                        key={tier.id}
-                        className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-                          isCurrent 
-                            ? 'bg-gradient-to-r from-amber-950/40 via-zinc-900 to-amber-950/20 border-amber-500/50 shadow-[0_0_20px_rgba(245,158,11,0.15)] ring-1 ring-amber-500/30' 
-                            : isUnlocked 
-                              ? 'bg-zinc-950/60 border-zinc-800/80 text-zinc-300'
-                              : 'bg-zinc-950/30 border-zinc-800/40 opacity-70 text-zinc-500'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3.5">
-                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm border ${
-                            isCurrent 
-                              ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md' 
-                              : isUnlocked
-                                ? 'bg-zinc-800 text-amber-400 border-zinc-700'
-                                : 'bg-zinc-900 text-zinc-600 border-zinc-800'
-                          }`}>
-                            {idx + 1}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-base font-black text-white">{tier.name}</span>
-                              {isCurrent && (
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black uppercase tracking-wider">
-                                  {t('profile.cashback.statusCurrent', 'Поточний')}
+                      let icon;
+                      if (notif.type === 'success') {
+                        icon = <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--gold)' }} />;
+                      } else if (notif.type === 'warning') {
+                        icon = <AlertTriangle className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--danger)' }} />;
+                      } else {
+                        icon = <Info className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--text-secondary)' }} />;
+                      }
+
+                      const { title: displayTitle, message: displayMsg } = localizeNotification(notif);
+
+                      return (
+                        <div
+                          key={notif.id}
+                          onClick={() => handleMarkNotificationAsRead(notif)}
+                          className={`border p-4 rounded-xl flex gap-3.5 transition-colors relative overflow-hidden ${
+                            !notif.is_read ? 'cursor-pointer' : ''
+                          }`}
+                          style={{
+                            background: notif.is_read ? 'var(--bg-base)' : 'var(--bg-card-hover)',
+                            borderColor: notif.is_read ? 'var(--border-default)' : 'var(--border-accent)',
+                          }}
+                        >
+                          {!notif.is_read && (
+                            <div className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: 'var(--accent)' }} />
+                          )}
+                          <div className="mt-0.5 pl-1 flex-shrink-0">{icon}</div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex justify-between items-start mb-1 gap-2 flex-wrap">
+                              <div
+                                className="text-sm font-semibold"
+                                style={{ color: notif.is_read ? 'var(--text-secondary)' : 'var(--text-primary)' }}
+                              >
+                                {displayTitle}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                {!notif.is_read && (
+                                  <span
+                                    className="text-[11px] font-medium px-2 py-0.5 rounded-md border inline-flex items-center gap-1"
+                                    style={{ background: 'var(--gold-muted)', borderColor: 'rgba(245, 158, 11, 0.28)', color: 'var(--gold)' }}
+                                  >
+                                    <Check className="w-3 h-3" strokeWidth={2} />
+                                    <span>{t('profile.notifications.tapToRead', 'Натисніть щоб прочитати')}</span>
+                                  </span>
+                                )}
+                                <span
+                                  className="font-mono text-[11px] border px-2 py-0.5 rounded-md"
+                                  style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-muted)' }}
+                                >
+                                  {date}
                                 </span>
-                              )}
-                              {!isCurrent && isUnlocked && (
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950/60 text-emerald-400 border border-emerald-500/30 font-bold uppercase tracking-wider">
-                                  {t('profile.cashback.statusUnlocked', 'Досягнуто')}
-                                </span>
-                              )}
-                              {!isUnlocked && (
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-500 border border-zinc-800 font-bold uppercase tracking-wider">
-                                  {t('profile.cashback.statusLocked', 'Заблоковано')}
-                                </span>
-                              )}
+                              </div>
                             </div>
-                            <div className="text-xs text-zinc-400 mt-0.5">
-                              {t('profile.cashback.threshold', 'Поріг покупок:')} <b className="text-white font-mono">${tier.threshold}</b>
+                            <div className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                              {displayMsg}
                             </div>
                           </div>
                         </div>
-
-                        {/* ВІДСОТКИ РАНГУ */}
-                        <div className="flex items-center gap-3 text-xs font-mono">
-                          <span className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-emerald-400">
-                            🌾 {tier.rss}%
-                          </span>
-                          <span className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-cyan-400">
-                            💎 {tier.gems}%
-                          </span>
-                          <span className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-purple-400">
-                            📦 {tier.other}%
-                          </span>
-                          <span className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-rose-400">
-                            🏰 {tier.account}%
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                 </div>
               </div>
-
-            </div>
-          )}
-
-          {/* === ВКЛАДКА: СПОВІЩЕННЯ === */}
-          {activeTab === 'notifications' && (
-            <div className="bg-zinc-900/60 backdrop-blur-md border border-zinc-800 rounded-3xl p-6 md:p-8 animate-in fade-in slide-in-from-bottom-8 duration-700 shadow-xl min-h-[400px]">
-              <div className="flex items-center justify-between mb-8 border-b border-zinc-800 pb-4">
-                <h2 className="text-2xl font-black text-white flex items-center gap-3">
-                  <Bell className="w-6 h-6 text-red-500" /> {t('profile.notifications.title')}
-                </h2>
-                {unreadCount > 0 && (
-                  <button onClick={handleMarkAllAsRead} className="text-xs font-black uppercase tracking-wider text-amber-500 hover:text-amber-400 transition-colors flex items-center gap-1.5 bg-amber-950/30 border border-amber-900/50 px-4 py-2 rounded-xl">
-                    <CheckCheck className="w-4 h-4" /> {t('profile.notifications.markRead')}
-                  </button>
-                )}
-              </div>
-
-              <div className="space-y-4">
-                {notifications.length === 0 ? (
-                  <div className="text-center py-20 text-zinc-600 flex flex-col items-center border-2 border-dashed border-zinc-800 rounded-3xl bg-zinc-950/50">
-                    <Bell className="w-16 h-16 mb-4 text-zinc-700" />
-                    <span className="font-bold text-lg">{t('profile.notifications.empty')}</span>
-                  </div>
-                ) : (
-                  notifications.map(notif => {
-                    const date = new Date(notif.created_at).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute:'2-digit' });
-
-                    let icon, bgClass, borderClass;
-                    if (notif.type === 'success') {
-                      icon = <CheckCircle2 className="w-6 h-6 text-amber-500 drop-shadow-sm" />;
-                      bgClass = notif.is_read ? 'bg-zinc-950' : 'bg-amber-950/20';
-                      borderClass = notif.is_read ? 'border-zinc-800' : 'border-amber-500/30';
-                    } else if (notif.type === 'warning') {
-                      icon = <AlertTriangle className="w-6 h-6 text-red-500 drop-shadow-sm" />;
-                      bgClass = notif.is_read ? 'bg-zinc-950' : 'bg-red-950/20';
-                      borderClass = notif.is_read ? 'border-zinc-800' : 'border-red-500/30';
-                    } else {
-                      icon = <Info className="w-6 h-6 text-zinc-400" />;
-                      bgClass = notif.is_read ? 'bg-zinc-950' : 'bg-zinc-900';
-                      borderClass = notif.is_read ? 'border-zinc-800' : 'border-zinc-600';
-                    }
-
-                    const { title: displayTitle, message: displayMsg } = localizeNotification(notif);
-
-                    return (
-                      <div 
-                        key={notif.id} 
-                        onClick={() => handleMarkNotificationAsRead(notif)}
-                        className={`${bgClass} border ${borderClass} p-5 md:p-6 rounded-2xl flex gap-5 transition-all relative overflow-hidden shadow-inner ${!notif.is_read ? 'cursor-pointer hover:border-amber-500/50 active:scale-[0.99]' : ''}`}
-                      >
-                        {!notif.is_read && <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-red-600 shadow-[0_0_10px_rgba(220,38,38,0.8)]"></div>}
-                        <div className="mt-0.5">{icon}</div>
-                        <div className="flex-1">
-                          <div className="flex justify-between items-start mb-2 gap-2">
-                            <div className={`text-base font-black ${notif.is_read ? 'text-zinc-400' : 'text-white'}`}>{displayTitle}</div>
-                            <div className="flex items-center gap-2">
-                              {!notif.is_read && (
-                                <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-                                  <Check className="w-3 h-3" /> {t('profile.notifications.tapToRead', 'Натисніть щоб прочитати')}
-                                </span>
-                              )}
-                              <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider bg-zinc-900 border border-zinc-800 px-2 py-1 rounded-md">{date}</div>
-                            </div>
-                          </div>
-                          <div className={`text-sm font-medium ${notif.is_read ? 'text-zinc-500' : 'text-zinc-300'} leading-relaxed`}>
-                            {displayMsg}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          )}
-
-        </main>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
