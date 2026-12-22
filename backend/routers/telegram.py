@@ -1118,11 +1118,11 @@ def process_telegram_update(data: dict):
                             if photo_file_id:
                                 res_tg = tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPhoto",
                                                        json={"chat_id": target_chat_id, "photo": photo_file_id,
-                                                             "caption": final_msg_text, "parse_mode": "HTML"}).json()
+                                                             "caption": final_msg_text, "parse_mode": "HTML"}, timeout=5).json()
                             else:
                                 res_tg = tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                                        json={"chat_id": target_chat_id, "text": final_msg_text,
-                                                             "parse_mode": "HTML"}).json()
+                                                             "parse_mode": "HTML"}, timeout=5).json()
 
                             if is_secret and res_tg.get("ok"):
                                 try:

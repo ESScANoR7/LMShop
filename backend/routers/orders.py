@@ -745,18 +745,27 @@ async def order_chat_websocket(websocket: WebSocket, order_id: int):
     try:
         try:
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-            username = payload.get("sub")
+            sub = payload.get("sub")
+            token_username = payload.get("username")
         except JWTError:
             await websocket.close(code=4401)
             return
 
-        if not username:
+        if sub is None and not token_username:
             await websocket.close(code=4401)
             return
 
-        user = db.query(models.UserDB).filter(models.UserDB.username == username).first()
+        user = None
+        if sub is not None:
+            try:
+                user = db.query(models.UserDB).filter(models.UserDB.id == int(sub)).first()
+            except (TypeError, ValueError):
+                user = db.query(models.UserDB).filter(models.UserDB.username == str(sub)).first()
+        if not user and token_username:
+            user = db.query(models.UserDB).filter(models.UserDB.username == token_username).first()
+
         order = db.query(models.OrderDB).filter(models.OrderDB.id == order_id).first()
-        if not user or not order:
+        if not user or user.is_banned or not order:
             await websocket.close(code=4404)
             return
 
