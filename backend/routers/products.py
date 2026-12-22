@@ -515,7 +515,7 @@ def get_accounts(db: Session = Depends(get_db)):
         except Exception:
             stats_dict = {}
         result.append({"id": acc.id, "title": acc.title, "shortDesc": acc.shortDesc, "price": acc.price,
-                       "base_price": acc.base_price, "tags": acc.tags.split(",") if acc.tags else [],
+                       "base_price": acc.base_price, "tags": [t.strip() for t in acc.tags.split(",") if t.strip()] if acc.tags else [],
                        "status": acc.status, "bind": acc.bind, "images": images_list, "stats": stats_dict})
     set_in_cache("accounts", result)
     return result
@@ -536,7 +536,7 @@ def get_account(account_id: int, db: Session = Depends(get_db)):
         stats_dict = {}
     return {
         "id": acc.id, "title": acc.title, "shortDesc": acc.shortDesc, "price": acc.price,
-        "base_price": acc.base_price, "tags": acc.tags.split(",") if acc.tags else [],
+        "base_price": acc.base_price, "tags": [t.strip() for t in acc.tags.split(",") if t.strip()] if acc.tags else [],
         "status": acc.status, "bind": acc.bind, "images": images_list, "stats": stats_dict
     }
 

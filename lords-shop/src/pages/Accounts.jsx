@@ -73,7 +73,32 @@ const Accounts = () => {
     fetchAccounts();
   }, []);
 
-  const allTags = [ALL_TAG, ...new Set(accounts.flatMap((acc) => acc.tags || []).filter((tag) => tag && tag.trim()))];
+  const normalizeTag = (raw) => String(raw || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const formatTagLabel = (raw) => String(raw || '').trim().replace(/\s+/g, ' ');
+
+  const allTags = (() => {
+    const map = new Map();
+    accounts
+      .filter((acc) => acc.status === activeTab)
+      .forEach((acc) => {
+        (acc.tags || []).forEach((raw) => {
+          const key = normalizeTag(raw);
+          if (key && !map.has(key)) {
+            map.set(key, formatTagLabel(raw));
+          }
+        });
+      });
+    return [
+      { key: ALL_TAG, label: t('accounts.filter.all') },
+      ...Array.from(map.entries()).map(([key, label]) => ({ key, label })),
+    ];
+  })();
+
+  useEffect(() => {
+    if (selectedTag !== ALL_TAG && !allTags.some((item) => item.key === selectedTag)) {
+      setSelectedTag(ALL_TAG);
+    }
+  }, [activeTab, accounts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filteredAccounts = accounts
     .filter((acc) => {
@@ -85,7 +110,7 @@ const Accounts = () => {
         const matchesId = acc.id.toString() === possibleId || acc.id.toString() === term;
         if (!matchesTitle && !matchesId) return false;
       }
-      if (selectedTag !== ALL_TAG && (!acc.tags || !acc.tags.includes(selectedTag))) return false;
+      if (selectedTag !== ALL_TAG && !(acc.tags || []).some((tag) => normalizeTag(tag) === selectedTag)) return false;
       const accPrice = parseFloat(acc.price);
       if (minPrice && accPrice < parseFloat(minPrice)) return false;
       if (maxPrice && accPrice > parseFloat(maxPrice)) return false;
@@ -278,13 +303,13 @@ const Accounts = () => {
         {/* Tags strip */}
         {allTags.length > 1 && (
           <div className="flex gap-2 overflow-x-auto pb-3 mb-7 custom-scrollbar">
-            {allTags.map((tag) => {
-              const active = selectedTag === tag;
+            {allTags.map((tagObj) => {
+              const active = selectedTag === tagObj.key;
               return (
                 <button
-                  key={tag}
+                  key={tagObj.key}
                   type="button"
-                  onClick={() => setSelectedTag(tag)}
+                  onClick={() => setSelectedTag(tagObj.key)}
                   className="h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors duration-150 cursor-pointer"
                   style={
                     active
@@ -292,7 +317,7 @@ const Accounts = () => {
                       : { background: 'var(--bg-card)', borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }
                   }
                 >
-                  {tag === ALL_TAG ? t('accounts.filter.all') : tag}
+                  {tagObj.label}
                 </button>
               );
             })}
