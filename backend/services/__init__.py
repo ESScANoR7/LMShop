@@ -1,1 +1,1 @@
-# Backend domain services
+# Services package for LordTreasury backend

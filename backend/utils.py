@@ -43,6 +43,8 @@ DEFAULT_STORE_CONFIG = {
     "offline_message_tg": "🌙 Оператор зараз офлайн (відпочиває). Оформлення замовлень тимчасово призупинено. Спробуйте пізніше або залиште повідомлення у підтримку!",
     "block_orders": True,
     "usd_to_uah_rate": 41.5,
+    "allow_auto_rss_offline": True,
+    "auto_rss_dry_run": False,
     "admin_session_version": 1,
     "home_hero_account_id": None,
     "home_featured_account_ids": []
@@ -55,6 +57,7 @@ PUBLIC_STORE_CONFIG_KEYS = (
     "offline_message_tg",
     "block_orders",
     "usd_to_uah_rate",
+    "allow_auto_rss_offline",
     "home_hero_account_id",
     "home_featured_account_ids",
 )
@@ -81,9 +84,11 @@ def save_store_config(config):
     with open(STORE_CONFIG_FILE, "w", encoding="utf-8") as f:
         json.dump(existing, f, ensure_ascii=False, indent=4)
 
-def check_cart_blocked_by_offline(cart_items):
+def check_cart_blocked_by_offline(cart_items, payment_method: str = None, db: Session = None):
     """
     Перевіряє чи кошик містить товари з категорій, що зараз в офлайні.
+    Якщо увімкнено allow_auto_rss_offline і оплата йде з балансу (монетами) за авто-ресурси,
+    які мають активні ключі — такі товари працюють 24/7 навіть в офлайн-режимі!
     Повертає (is_blocked: bool, reason: str)
     """
     cfg = get_store_config()
@@ -96,9 +101,36 @@ def check_cart_blocked_by_offline(cart_items):
     offline_cats = cfg.get("offline_categories", [])
     msg = cfg.get("offline_message") or "🌙 Замовлення тимчасово призупинено. Оператор офлайн."
 
-    # Якщо список категорій порожній, але is_offline=True -> глобальний офлайн для всіх товарів
-    if not offline_cats:
-        return True, msg
+    allow_auto_offline = bool(cfg.get("allow_auto_rss_offline", True))
+    pm_lower = str(payment_method or "").strip().lower()
+    is_balance_pay = any(
+        w in pm_lower for w in ["balance", "wallet", "з балансу", "from balance", "гаманець", "coins", "баланс"]
+    )
+
+    # Ледачий кеш авто-паків, якщо передано db
+    auto_rss_available_ids = set()
+    if allow_auto_offline and is_balance_pay and db is not None:
+        try:
+            from sqlalchemy import func as _sa_func
+            stock_rows = (
+                db.query(
+                    models.AutoRssKeyDB.resource_id,
+                    _sa_func.coalesce(_sa_func.sum(models.AutoRssKeyDB.remaining_uses), 0),
+                )
+                .filter(
+                    models.AutoRssKeyDB.resource_id.isnot(None),
+                    models.AutoRssKeyDB.is_active == True,
+                    models.AutoRssKeyDB.remaining_uses > 0,
+                )
+                .group_by(models.AutoRssKeyDB.resource_id)
+                .all()
+            )
+            stock_map = {int(rid): int(cnt or 0) for rid, cnt in stock_rows if rid is not None}
+            for r in db.query(models.ResourceDB).filter(models.ResourceDB.auto_delivery_enabled == True).all():
+                if stock_map.get(r.id, 0) > 0:
+                    auto_rss_available_ids.add(r.id)
+        except Exception:
+            pass
 
     cat_map = {
         "rss": "resources",
@@ -125,12 +157,28 @@ def check_cart_blocked_by_offline(cart_items):
 
     for item in cart_items:
         raw_type = ""
+        prod_obj = {}
+        item_id = None
         if isinstance(item, dict):
             raw_type = item.get("type", "")
+            prod_obj = item.get("product") if isinstance(item.get("product"), dict) else {}
+            item_id = item.get("id") or prod_obj.get("id")
         elif hasattr(item, "type"):
             raw_type = getattr(item, "type", "")
 
         mapped_cat = cat_map.get(raw_type, "other")
+
+        # 24/7 автодоставка ресурсів за монети працює навіть коли магазин в офлайні
+        if mapped_cat == "resources" and allow_auto_offline and is_balance_pay:
+            try:
+                rid_int = int(item_id) if item_id is not None else None
+            except (ValueError, TypeError):
+                rid_int = None
+            if rid_int and rid_int in auto_rss_available_ids:
+                continue
+
+        if not offline_cats:
+            return True, msg
 
         if mapped_cat in offline_cats:
             cat_name = cat_names_ua.get(mapped_cat, mapped_cat)

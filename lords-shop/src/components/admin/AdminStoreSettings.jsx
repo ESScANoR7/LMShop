@@ -26,7 +26,8 @@ const AdminStoreSettings = () => {
     offline_message: '🌙 Магазин зараз в офлайн-режимі. Оператор відпочиває. Створення замовлень тимчасово призупинено, але ви можете вільно переглядати каталог товарів!',
     offline_message_tg: '🌙 Оператор зараз офлайн (відпочиває). Оформлення замовлень тимчасово призупинено. Спробуйте пізніше або залиште повідомлення у підтримку!',
     block_orders: true,
-    usd_to_uah_rate: 41.5
+    usd_to_uah_rate: 41.5,
+    allow_auto_rss_offline: true
   });
 
   const categories = [
@@ -635,6 +636,32 @@ const AdminStoreSettings = () => {
                   <span>Увага: жодної категорії не обрано. Увімкніть хоча б одну пропозицію, або натисніть «Всі в офлайн».</span>
                 </div>
               )}
+
+              {/* Дозвіл автодоставки ресурсів 24/7 за монети в офлайн-режимі */}
+              <div className="mt-4 pt-4 border-t border-slate-800 flex items-center justify-between gap-4">
+                <div className="space-y-0.5">
+                  <div className="text-sm font-semibold text-white">
+                    Дозволити автодоставку ресурсів за монети в офлайн-режимі
+                  </div>
+                  <div className="text-xs text-slate-400">
+                    Паки з увімкненою автодоставкою та наявними ключами працюватимуть 24/7 за монети з балансу, навіть коли оператор офлайн
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setConfig(prev => ({ ...prev, allow_auto_rss_offline: prev.allow_auto_rss_offline === false }))}
+                  className={`w-12 h-6 rounded-full transition-colors relative flex-shrink-0 cursor-pointer ${
+                    config.allow_auto_rss_offline !== false ? 'bg-emerald-500' : 'bg-slate-800'
+                  }`}
+                  aria-label="Перемкнути автодоставку в офлайні"
+                >
+                  <span
+                    className={`block w-4 h-4 rounded-full bg-white transition-transform absolute top-1 ${
+                      config.allow_auto_rss_offline !== false ? 'translate-x-7' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
 
             {/* ШАБЛОНИ ШВИДКИХ ПОВІДОМЛЕНЬ */}

@@ -1,19 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { X, AlertTriangle, CheckCircle2, Info, Plus, Minus } from 'lucide-react';
+import { X, AlertTriangle, CheckCircle2, Info, Plus, Minus, Zap, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useCart } from '../context/CartContext';
 import { useCurrency } from '../context/CurrencyContext';
+import { parseRssTarget, getParserErrorText } from '../utils/rssTargetParser';
 
 const OrderModal = ({ isOpen, onClose, product, type }) => {
   const { t } = useTranslation();
   const { addToCart, addManyToCart } = useCart();
   const { formatAmount } = useCurrency();
 
-  const maxBanks =
+  const isAutoRss = type === 'rss' && Boolean(product?.auto_delivery_enabled);
+  const autoStock = isAutoRss ? Math.max(0, parseInt(product?.auto_stock, 10) || 0) : 0;
+
+  const baseMaxBanks =
     type === 'rss'
       ? Math.max(1, Math.min(parseInt(product?.max_quantity, 10) || 10, 50))
       : 1;
+  const maxBanks = isAutoRss && autoStock > 0 ? Math.min(baseMaxBanks, autoStock) : baseMaxBanks;
 
   const bulkMinQty = type === 'rss' ? Math.max(0, parseInt(product?.bulk_min_qty, 10) || 0) : 0;
   const bulkPrice = type === 'rss' ? parseFloat(product?.bulk_price) || 0 : 0;
@@ -21,6 +26,7 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
 
   const [bankCount, setBankCount] = useState(1);
   const [bankEntries, setBankEntries] = useState(['']);
+  const [autoConfirmed, setAutoConfirmed] = useState(false);
 
   const [formData, setFormData] = useState({
     rssData: '',
@@ -35,6 +41,7 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
     if (isOpen && product) {
       setBankCount(1);
       setBankEntries([product.prefilledData || '']);
+      setAutoConfirmed(false);
       setFormData((prev) => ({
         ...prev,
         rssData: product.prefilledData || '',
@@ -72,11 +79,31 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
     if (type === 'rss') {
       const cleanedEntries = bankEntries.slice(0, bankCount).map((entry) => entry.trim());
       if (cleanedEntries.some((entry) => !entry)) {
-        toast.error(t('orderModal.fillAllBanks', 'Заповніть дані для кожного банку!'));
+        toast.error(t('orderModal.fillAllBanks', 'Заповніть дані для кожного банку'));
         return;
       }
 
-      const cartItems = cleanedEntries.map((rssVal, idx) => ({
+      let finalEntries = cleanedEntries;
+      if (isAutoRss) {
+        const parsedResults = cleanedEntries.map((entry) => parseRssTarget(entry));
+        const firstInvalidIdx = parsedResults.findIndex((r) => !r.ok);
+        if (firstInvalidIdx !== -1) {
+          const errText = getParserErrorText(parsedResults[firstInvalidIdx], t);
+          toast.error(
+            bankCount > 1
+              ? `${t('orderModal.bankNum', { num: firstInvalidIdx + 1, defaultValue: `Банк #${firstInvalidIdx + 1}` })}: ${errText}`
+              : errText
+          );
+          return;
+        }
+        if (!autoConfirmed) {
+          toast.error(t('orderModal.autoConfirmRequired', 'Підтвердіть правильність координат перед додаванням у кошик'));
+          return;
+        }
+        finalEntries = parsedResults.map((r) => r.data.formatted);
+      }
+
+      const cartItems = finalEntries.map((rssVal, idx) => ({
         product: product,
         type: type,
         userData: {
@@ -150,15 +177,48 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
         </button>
 
         <h2
-          className="text-lg font-semibold mb-5 pr-10 pb-3.5 border-b"
+          className="text-lg font-semibold mb-5 pr-10 pb-3.5 border-b flex items-center flex-wrap gap-2"
           style={{ color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
         >
-          {modalTitle}
+          <span>{modalTitle}</span>
+          {isAutoRss && (
+            <span
+              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium border"
+              style={{
+                background: 'rgba(16, 185, 129, 0.1)',
+                borderColor: 'rgba(16, 185, 129, 0.28)',
+                color: '#34d399',
+              }}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span>{t('orderModal.autoDeliveryBadge', 'Автодоставка 24/7')}</span>
+            </span>
+          )}
         </h2>
 
         <form translate="no" onSubmit={handleSubmit} className="space-y-4 notranslate">
           {type === 'rss' ? (
             <>
+              {isAutoRss && (
+                <div
+                  className="p-3 rounded-xl flex items-start gap-2.5 border"
+                  style={{
+                    background: 'rgba(16, 185, 129, 0.08)',
+                    borderColor: 'rgba(16, 185, 129, 0.24)',
+                  }}
+                >
+                  <Zap className="w-4 h-4 flex-shrink-0 mt-0.5" strokeWidth={1.75} style={{ color: '#34d399' }} />
+                  <div className="text-xs leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+                    <div>{t('orderModal.autoBalanceHint', 'Для миттєвої доставки 24/7 оплатіть монетами з балансу')}</div>
+                    {autoStock > 0 && (
+                      <div className="font-mono text-[11px] mt-0.5 tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                        {t('orderModal.autoStockHint', { count: autoStock, defaultValue: `Доступно зараз: ${autoStock} шт.` })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div
                 className="p-3.5 rounded-xl flex items-start gap-2.5 border"
                 style={{
@@ -260,23 +320,104 @@ const OrderModal = ({ isOpen, onClose, product, type }) => {
               )}
 
               <div className="space-y-3">
-                {bankEntries.slice(0, bankCount).map((entryValue, idx) => (
-                  <div key={idx}>
-                    <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-                      {bankCount > 1
-                        ? `${t('orderModal.bankNum', { num: idx + 1, defaultValue: `Банк #${idx + 1}` })} — ${t('orderModal.rssDataLabel', 'Ваші дані (Гільдія, Нікнейм, Координати)')}`
-                        : t('orderModal.rssDataLabel', 'Ваші дані (Гільдія, Нікнейм, Координати)')}
-                    </label>
-                    <input
-                      required
-                      placeholder={t('orderModal.rssPlaceholder', '[xxx]name123 K:1111 X:111 Y:111')}
-                      className="lords-input w-full h-11 px-3.5 font-mono text-sm"
-                      onChange={(e) => handleBankEntryChange(idx, e.target.value)}
-                      value={entryValue}
-                    />
-                  </div>
-                ))}
+                {bankEntries.slice(0, bankCount).map((entryValue, idx) => {
+                  const hasInput = entryValue.trim().length > 0;
+                  const parsed = isAutoRss && hasInput ? parseRssTarget(entryValue) : null;
+                  const parseErr = parsed && !parsed.ok ? getParserErrorText(parsed, t) : '';
+                  const autoFixedBracket = parsed?.ok && parsed.warnings?.includes('auto_fixed_open_bracket');
+
+                  return (
+                    <div key={idx} className="space-y-2">
+                      <label className="block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                        {bankCount > 1
+                          ? `${t('orderModal.bankNum', { num: idx + 1, defaultValue: `Банк #${idx + 1}` })} — ${t('orderModal.rssDataLabel', 'Ваші дані (Гільдія, Нікнейм, Координати)')}`
+                          : t('orderModal.rssDataLabel', 'Ваші дані (Гільдія, Нікнейм, Координати)')}
+                      </label>
+                      <input
+                        required
+                        placeholder={t('orderModal.rssPlaceholder', '[xxx]name123 K:1111 X:111 Y:111')}
+                        className="lords-input w-full h-11 px-3.5 font-mono text-sm"
+                        style={
+                          parseErr
+                            ? { borderColor: 'rgba(239, 68, 68, 0.6)' }
+                            : parsed?.ok
+                              ? { borderColor: 'rgba(16, 185, 129, 0.45)' }
+                              : undefined
+                        }
+                        onChange={(e) => handleBankEntryChange(idx, e.target.value)}
+                        value={entryValue}
+                      />
+
+                      {/* Live 5-field coordinate manifest for Auto-RSS */}
+                      {parsed?.ok && (
+                        <div
+                          className="rounded-xl p-3 border space-y-2"
+                          style={{ background: 'var(--bg-base)', borderColor: 'rgba(16, 185, 129, 0.28)' }}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="font-medium inline-flex items-center gap-1.5" style={{ color: '#34d399' }}>
+                              <Check className="w-3.5 h-3.5" strokeWidth={2} />
+                              <span>{t('orderModal.autoParsedLabel', 'Розпізнані дані')}</span>
+                            </span>
+                            {autoFixedBracket && (
+                              <span style={{ color: 'var(--text-muted)' }}>
+                                {t('orderModal.autoFixedBracket', 'Відсутню дужку «[» додано автоматично')}
+                              </span>
+                            )}
+                          </div>
+                          <div className="grid grid-cols-5 gap-1.5 font-mono text-xs tabular-nums">
+                            <div className="col-span-1 rounded-lg px-2 py-1.5 border" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+                              <div className="text-[10px] font-sans" style={{ color: 'var(--text-muted)' }}>{t('orderModal.autoFieldGuild', 'Гільдія')}</div>
+                              <div className="font-medium truncate" style={{ color: 'var(--text-primary)' }}>{parsed.data.guildTag}</div>
+                            </div>
+                            <div className="col-span-2 rounded-lg px-2 py-1.5 border" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+                              <div className="text-[10px] font-sans" style={{ color: 'var(--text-muted)' }}>{t('orderModal.autoFieldCastle', 'Замок')}</div>
+                              <div className="font-medium truncate" style={{ color: 'var(--text-primary)' }}>{parsed.data.player}</div>
+                            </div>
+                            <div className="col-span-2 grid grid-cols-3 gap-1">
+                              <div className="rounded-lg px-1.5 py-1.5 border text-center" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+                                <div className="text-[10px] font-sans" style={{ color: 'var(--text-muted)' }}>K</div>
+                                <div className="font-medium" style={{ color: 'var(--text-primary)' }}>{parsed.data.kingdom}</div>
+                              </div>
+                              <div className="rounded-lg px-1.5 py-1.5 border text-center" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+                                <div className="text-[10px] font-sans" style={{ color: 'var(--text-muted)' }}>X</div>
+                                <div className="font-medium" style={{ color: 'var(--text-primary)' }}>{parsed.data.x}</div>
+                              </div>
+                              <div className="rounded-lg px-1.5 py-1.5 border text-center" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+                                <div className="text-[10px] font-sans" style={{ color: 'var(--text-muted)' }}>Y</div>
+                                <div className="font-medium" style={{ color: 'var(--text-primary)' }}>{parsed.data.y}</div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {parseErr && (
+                        <p className="text-xs leading-snug" style={{ color: '#f87171' }}>
+                          {parseErr}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
+
+              {isAutoRss && (
+                <label
+                  className="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer select-none"
+                  style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={autoConfirmed}
+                    onChange={(e) => setAutoConfirmed(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 rounded accent-emerald-500 cursor-pointer flex-shrink-0"
+                  />
+                  <span className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    {t('orderModal.autoConfirmCheck', 'Я перевірив(ла) координати, нікнейм та відкритість гільдії')}
+                  </span>
+                </label>
+              )}
             </>
           ) : (
             <>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PackageOpen, Plus, Trash2, Gem, Save, AlertTriangle } from 'lucide-react';
+import { PackageOpen, Plus, Trash2, Gem, Save, AlertTriangle, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiGet, apiPost, handleApiError } from '../../config/apiClient';
 import { API_ENDPOINTS, getFullUrl } from '../../config/api';
@@ -37,7 +37,7 @@ const AdminResources = ({
 
   const updateRss = (id, field, value) => setAdminRssPacks(prev => prev.map(pack => pack.id === id ? { ...pack, [field]: value } : pack));
   const removeRss = (id) => setAdminRssPacks(prev => prev.filter(pack => pack.id !== id));
-  const addRss = () => setAdminRssPacks(prev => [...prev, { id: Date.now(), name: "100M Ресурсів", desc: "100M Їжі / Дерева", price: "1.00", base_price: "0.50", max_quantity: 10, bulk_min_qty: 0, bulk_price: "" }]);
+  const addRss = () => setAdminRssPacks(prev => [...prev, { id: Date.now(), name: "100M Ресурсів", desc: "100M Їжі / Дерева", price: "1.00", base_price: "0.50", max_quantity: 10, bulk_min_qty: 0, bulk_price: "", auto_delivery_enabled: false }]);
 
   const updateGems = (id, field, value) => setAdminGemsRates(prev => prev.map(gem => gem.id === id ? { ...gem, [field]: value } : gem));
   const removeGem = (id) => setAdminGemsRates(prev => prev.filter(gem => gem.id !== id));
@@ -211,6 +211,54 @@ const AdminResources = ({
                     </div>
                   </div>
 
+                  {/* АВТОДОСТАВКА 24/7 (ON/OFF ПО ПАКУ) */}
+                  <div className="flex items-center justify-between gap-3 bg-[#0c1017]/80 border border-white/[0.07] rounded-xl px-3.5 py-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Zap
+                        className={`w-4 h-4 flex-shrink-0 ${pack.auto_delivery_enabled ? 'text-emerald-400' : 'text-slate-500'}`}
+                        strokeWidth={1.75}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-white flex items-center gap-2 flex-wrap">
+                          <span>Автодоставка 24/7</span>
+                          {pack.auto_delivery_enabled && (
+                            <span
+                              className={`text-[11px] font-mono tabular-nums px-2 py-0.5 rounded-md border ${
+                                Number(pack.auto_stock || 0) > 0
+                                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                                  : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                              }`}
+                            >
+                              {Number(pack.auto_stock || 0) > 0
+                                ? `Ключів: ${pack.auto_stock} шт.`
+                                : 'Немає ключів (закрито)'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          {pack.auto_delivery_enabled
+                            ? 'Оплата монетами запускає миттєву відправку ключем із пулу'
+                            : 'Звичайна ручна видача через оператора'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => updateRss(pack.id, 'auto_delivery_enabled', !pack.auto_delivery_enabled)}
+                      className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 cursor-pointer ${
+                        pack.auto_delivery_enabled ? 'bg-emerald-500' : 'bg-slate-800'
+                      }`}
+                      aria-label="Перемкнути автодоставку"
+                    >
+                      <span
+                        className={`block w-4 h-4 rounded-full bg-white transition-transform absolute top-1 ${
+                          pack.auto_delivery_enabled ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
                   <div className="flex items-center justify-between pt-2 border-t border-white/[0.04] text-xs">
                     <span className="text-[11px] text-slate-500">Чистий профіт з паку:</span>
                     <span className={`text-xs font-mono font-black px-2 py-0.5 rounded-full border ${
@@ -330,6 +378,54 @@ const AdminResources = ({
                       title="Видалити"
                     >
                       <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {/* АВТОДОСТАВКА 24/7 (ON/OFF ПО ПАКУ) */}
+                  <div className="flex items-center justify-between gap-3 bg-[#0c1017]/80 border border-white/[0.07] rounded-xl px-3.5 py-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Zap
+                        className={`w-4 h-4 flex-shrink-0 ${pack.auto_delivery_enabled ? 'text-emerald-400' : 'text-slate-500'}`}
+                        strokeWidth={1.75}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-white flex items-center gap-2 flex-wrap">
+                          <span>Автодоставка 24/7</span>
+                          {pack.auto_delivery_enabled && (
+                            <span
+                              className={`text-[11px] font-mono tabular-nums px-2 py-0.5 rounded-md border ${
+                                Number(pack.auto_stock || 0) > 0
+                                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                                  : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                              }`}
+                            >
+                              {Number(pack.auto_stock || 0) > 0
+                                ? `Ключів: ${pack.auto_stock} шт.`
+                                : 'Немає ключів (закрито)'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          {pack.auto_delivery_enabled
+                            ? 'Оплата монетами запускає миттєву відправку ключем із пулу'
+                            : 'Звичайна ручна видача через оператора'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => updateRss(pack.id, 'auto_delivery_enabled', !pack.auto_delivery_enabled)}
+                      className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 cursor-pointer ${
+                        pack.auto_delivery_enabled ? 'bg-emerald-500' : 'bg-slate-800'
+                      }`}
+                      aria-label="Перемкнути автодоставку"
+                    >
+                      <span
+                        className={`block w-4 h-4 rounded-full bg-white transition-transform absolute top-1 ${
+                          pack.auto_delivery_enabled ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
                     </button>
                   </div>
 

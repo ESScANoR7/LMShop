@@ -74,7 +74,30 @@
     "fillAllBanks": "Please fill in details for each bank!",
     "bulkActive": "🎉 Bulk discount active: {{price}} / pc",
     "bulkHint": "🔥 From {{min}} pcs — {{price}} / pc (add {{more}} more)",
-    "pcs": "pcs"
+    "pcs": "pcs",
+    "autoDeliveryBadge": "24/7 Auto-Delivery",
+    "autoBalanceHint": "For instant 24/7 delivery, pay with store coins (balance)",
+    "autoStockHint": "Available now: {{count}} pcs",
+    "autoParsedLabel": "Parsed target",
+    "autoFixedBracket": "Missing opening bracket '[' added automatically",
+    "autoFieldGuild": "Guild",
+    "autoFieldCastle": "Castle",
+    "autoConfirmCheck": "I verified my coordinates, castle name, and open guild status",
+    "autoConfirmRequired": "Confirm that your coordinates are accurate before adding to cart",
+    "autoInvalidEntry": "Please fix the coordinate errors before adding to cart",
+    "errEmpty": "Enter target in format [Tag]Nickname K:1098 X:206 Y:550",
+    "errMissingCoords": "Missing coordinates: {{coords}}",
+    "errMissingGuild": "Provide guild tag and castle name as [Tag]Nickname",
+    "errEmptyGuild": "Guild tag cannot be empty",
+    "errGuildTooLong": "Guild tag is too long (maximum 8 characters)",
+    "errEmptyPlayer": "Enter castle name after the guild tag",
+    "errPlayerTooLong": "Castle name is too long (maximum 20 characters)",
+    "errPlayerChars": "Castle name must contain only Latin letters, digits, and spaces",
+    "errPlayerLetters": "Castle name has too many letters (maximum 12)",
+    "errKingdom": "Kingdom K must be between 1 and 1990",
+    "errX": "Coordinate X must be between 0 and 511",
+    "errY": "Coordinate Y must be between 0 and 1023",
+    "errGeneric": "Check coordinate format"
   },
   "topup": {
     "title": "Balance Top-Up",
@@ -141,7 +164,10 @@
     "activeCode": "Code active:",
     "addToWishlist": "Add to Wishlist",
     "removeFromWishlist": "Remove from Wishlist",
-    "bulkBadge": "🔥 From {{min}} pcs: {{price}} / pc"
+    "bulkBadge": "🔥 From {{min}} pcs: {{price}} / pc",
+    "autoDeliveryBadge": "24/7 Auto-Delivery",
+    "autoDeliveryBalanceHint": "For instant 24/7 delivery, pay with store coins (balance)",
+    "autoSoldOut": "Temporarily unavailable"
   },
   "builder": {
     "backToShop": "Back to store",

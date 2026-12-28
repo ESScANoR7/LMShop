@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShoppingCart, Gem, PackageOpen, Info, Ticket, Heart, Tag } from 'lucide-react';
+import { ShoppingCart, Gem, PackageOpen, Info, Ticket, Heart, Tag, Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import OrderModal from '../components/OrderModal';
 import { useCart } from '../context/CartContext';
@@ -103,17 +103,19 @@ const Resources = () => {
     const bulkMin = parseInt(item.bulk_min_qty || 0, 10);
     const bulkPrice = parseFloat(item.bulk_price || 0);
     const hasBulk = !isGem && bulkMin > 0 && bulkPrice > 0;
+    const isAutoRss = !isGem && Boolean(item.auto_delivery_enabled);
+    const isAutoSoldOut = isAutoRss && Boolean(item.is_auto_sold_out || Number(item.auto_stock || 0) <= 0);
 
     return (
       <article
         key={item.id}
-        className="group relative overflow-hidden rounded-2xl p-5 flex flex-col justify-between border transition-colors duration-150"
+        className={`group relative overflow-hidden rounded-2xl p-5 flex flex-col justify-between border transition-colors duration-150 ${isAutoSoldOut ? 'opacity-70' : ''}`}
         style={{
           background: 'var(--bg-card)',
           borderColor: promoBorder,
         }}
         onMouseEnter={(e) => {
-          if (!hasActiveDiscount) e.currentTarget.style.borderColor = 'var(--border-strong)';
+          if (!hasActiveDiscount && !isAutoSoldOut) e.currentTarget.style.borderColor = 'var(--border-strong)';
         }}
         onMouseLeave={(e) => {
           if (!hasActiveDiscount) e.currentTarget.style.borderColor = 'var(--border-default)';
@@ -145,6 +147,34 @@ const Resources = () => {
                 >
                   <PackageOpen className="w-[18px] h-[18px]" strokeWidth={1.75} />
                 </div>
+              )}
+
+              {isAutoRss && !isAutoSoldOut && (
+                <span
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium border whitespace-nowrap"
+                  style={{
+                    background: 'rgba(16, 185, 129, 0.1)',
+                    borderColor: 'rgba(16, 185, 129, 0.28)',
+                    color: '#34d399',
+                  }}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
+                  <span>{t('resources_page.autoDeliveryBadge', 'Автодоставка 24/7')}</span>
+                </span>
+              )}
+
+              {isAutoSoldOut && (
+                <span
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border whitespace-nowrap"
+                  style={{
+                    background: 'var(--bg-base)',
+                    borderColor: 'var(--border-default)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  <Lock className="w-3 h-3" strokeWidth={1.75} />
+                  <span>{t('resources_page.autoSoldOut', 'Тимчасово недоступно')}</span>
+                </span>
               )}
 
               {hasActiveDiscount && (
@@ -212,7 +242,7 @@ const Resources = () => {
 
           {/* Bulk tier pill */}
           {hasBulk && (
-            <div className="mb-4">
+            <div className="mb-3">
               <div
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border"
                 style={{
@@ -232,6 +262,16 @@ const Resources = () => {
               </div>
             </div>
           )}
+
+          {/* Subtle 24/7 balance-coins hint for active auto-delivery packs */}
+          {isAutoRss && !isAutoSoldOut && (
+            <p className="text-xs leading-relaxed mb-4" style={{ color: 'var(--text-muted)' }}>
+              {t(
+                'resources_page.autoDeliveryBalanceHint',
+                'Для миттєвої доставки 24/7 оплатіть монетами з балансу'
+              )}
+            </p>
+          )}
         </div>
 
         {/* Footer: Price & Order CTA */}
@@ -247,32 +287,42 @@ const Resources = () => {
 
           <button
             type="button"
-            onClick={() => openOrder(item, type)}
-            className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 border transition-colors duration-150 cursor-pointer"
+            disabled={isAutoSoldOut}
+            onClick={() => !isAutoSoldOut && openOrder(item, type)}
+            className={`h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 border transition-colors duration-150 ${
+              isAutoSoldOut ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+            }`}
             style={
-              hasActiveDiscount
-                ? appliedPromo.target === 'guild'
-                  ? { background: 'var(--gold)', borderColor: 'var(--gold)', color: '#090d14' }
-                  : { background: 'var(--accent)', borderColor: 'var(--border-accent)', color: '#ffffff' }
-                : { background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }
+              isAutoSoldOut
+                ? { background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-muted)' }
+                : hasActiveDiscount
+                  ? appliedPromo.target === 'guild'
+                    ? { background: 'var(--gold)', borderColor: 'var(--gold)', color: '#090d14' }
+                    : { background: 'var(--accent)', borderColor: 'var(--border-accent)', color: '#ffffff' }
+                  : { background: 'var(--bg-base)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }
             }
             onMouseEnter={(e) => {
-              if (!hasActiveDiscount) {
+              if (!hasActiveDiscount && !isAutoSoldOut) {
                 e.currentTarget.style.background = 'var(--accent)';
                 e.currentTarget.style.borderColor = 'var(--border-accent)';
                 e.currentTarget.style.color = '#ffffff';
               }
             }}
             onMouseLeave={(e) => {
-              if (!hasActiveDiscount) {
+              if (!hasActiveDiscount && !isAutoSoldOut) {
                 e.currentTarget.style.background = 'var(--bg-base)';
                 e.currentTarget.style.borderColor = 'var(--border-default)';
                 e.currentTarget.style.color = 'var(--text-primary)';
               }
             }}
-            aria-label={t('special_page.buy', 'Купити')}
+            aria-label={isAutoSoldOut ? t('resources_page.autoSoldOut', 'Тимчасово недоступно') : t('special_page.buy', 'Купити')}
+            title={isAutoSoldOut ? t('resources_page.autoSoldOut', 'Тимчасово недоступно') : undefined}
           >
-            <ShoppingCart className="w-4 h-4" strokeWidth={1.75} />
+            {isAutoSoldOut ? (
+              <Lock className="w-4 h-4" strokeWidth={1.75} />
+            ) : (
+              <ShoppingCart className="w-4 h-4" strokeWidth={1.75} />
+            )}
           </button>
         </div>
       </article>

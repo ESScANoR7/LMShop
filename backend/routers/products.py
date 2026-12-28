@@ -346,16 +346,25 @@ def get_resources(db: Session = Depends(get_db)):
     cached = get_from_cache("resources")
     if cached is not None:
         return cached
-    data = [{
-        "id": r.id,
-        "name": r.name,
-        "desc": r.desc,
-        "price": r.price,
-        "base_price": r.base_price,
-        "max_quantity": max(1, int(getattr(r, "max_quantity", None) or 10)),
-        "bulk_min_qty": max(0, int(getattr(r, "bulk_min_qty", None) or 0)),
-        "bulk_price": str(getattr(r, "bulk_price", "") or "")
-    } for r in db.query(models.ResourceDB).all()]
+    from services.auto_rss_service import get_all_resources_auto_stock
+    stock_map = get_all_resources_auto_stock(db)
+    data = []
+    for r in db.query(models.ResourceDB).all():
+        auto_enabled = bool(getattr(r, "auto_delivery_enabled", False))
+        auto_stock = stock_map.get(r.id, 0) if auto_enabled else 0
+        data.append({
+            "id": r.id,
+            "name": r.name,
+            "desc": r.desc,
+            "price": r.price,
+            "base_price": r.base_price,
+            "max_quantity": max(1, int(getattr(r, "max_quantity", None) or 10)),
+            "bulk_min_qty": max(0, int(getattr(r, "bulk_min_qty", None) or 0)),
+            "bulk_price": str(getattr(r, "bulk_price", "") or ""),
+            "auto_delivery_enabled": auto_enabled,
+            "auto_stock": auto_stock,
+            "is_auto_sold_out": bool(auto_enabled and auto_stock <= 0),
+        })
     set_in_cache("resources", data)
     return data
 
@@ -392,6 +401,8 @@ def update_all_resources(resources: list[schemas.ResourceCreate], db: Session = 
             row.max_quantity = mq
             row.bulk_min_qty = bmin
             row.bulk_price = bprice
+            row.auto_delivery_enabled = bool(res.auto_delivery_enabled)
+            row.auto_provider = (res.auto_provider or "winkyshop").strip() or "winkyshop"
             db.commit()
             db.refresh(row)
             is_new = False
@@ -403,7 +414,9 @@ def update_all_resources(resources: list[schemas.ResourceCreate], db: Session = 
                 base_price=res.base_price,
                 max_quantity=mq,
                 bulk_min_qty=bmin,
-                bulk_price=bprice
+                bulk_price=bprice,
+                auto_delivery_enabled=bool(res.auto_delivery_enabled),
+                auto_provider=(res.auto_provider or "winkyshop").strip() or "winkyshop",
             )
             db.add(row)
             db.commit()

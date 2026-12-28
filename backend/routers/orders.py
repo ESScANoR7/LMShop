@@ -825,20 +825,30 @@ def dispatch_telegram_order_notification(order_id: int, secure_user_id: int = No
             print("Помилка створення теми:", e)
 
         if topic_id:
+            from services.auto_rss_service import order_has_auto_rss
+            has_auto_rss = (not is_topup) and order_has_auto_rss(db, new_order)
+
             if is_topup:
                 keyboard = {"inline_keyboard": [
                     [{"text": "✅ Оплачено (Нарахувати)", "callback_data": f"admin_completed_{new_order.id}"}],
                     [{"text": "🔴 Скасувати", "callback_data": f"admin_cancelled_{new_order.id}"}]]}
             else:
                 if initial_status == "paid_processing":
-                    keyboard = {"inline_keyboard": [
-                        [{"text": "🚚 Товар видано", "callback_data": f"admin_delivered_{new_order.id}"}],
-                        [{"text": "🔴 Скасувати (Повернення)", "callback_data": f"admin_cancelled_{new_order.id}"}]]}
+                    kb_rows = []
+                    if has_auto_rss:
+                        kb_rows.append([{"text": "🔁 Повторити автодоставку", "callback_data": f"admin_auto_retry_{new_order.id}"}])
+                    kb_rows.append([{"text": "🚚 Товар видано", "callback_data": f"admin_delivered_{new_order.id}"}])
+                    kb_rows.append([{"text": "🔴 Скасувати (Повернення)", "callback_data": f"admin_cancelled_{new_order.id}"}])
+                    keyboard = {"inline_keyboard": kb_rows}
                 else:
-                    keyboard = {"inline_keyboard": [
+                    kb_rows = [
                         [{"text": "🟢 Оплачено (В роботу)", "callback_data": f"admin_paid_processing_{new_order.id}"}],
-                        [{"text": "🚚 Товар видано", "callback_data": f"admin_delivered_{new_order.id}"}],
-                        [{"text": "🔴 Скасувати", "callback_data": f"admin_cancelled_{new_order.id}"}]]}
+                    ]
+                    if has_auto_rss:
+                        kb_rows.append([{"text": "🚀 Відправити ключем (Авто)", "callback_data": f"admin_auto_send_{new_order.id}"}])
+                    kb_rows.append([{"text": "🚚 Товар видано", "callback_data": f"admin_delivered_{new_order.id}"}])
+                    kb_rows.append([{"text": "🔴 Скасувати", "callback_data": f"admin_cancelled_{new_order.id}"}])
+                    keyboard = {"inline_keyboard": kb_rows}
 
             msg_admin = generate_full_order_text(db, new_order, initial_status, hide_finance=False)
             try:
@@ -875,7 +885,7 @@ async def checkout(request: Request, order: schemas.OrderData, background_tasks:
                    db: Session = Depends(get_db),
                    current_user: models.UserDB = Depends(get_current_user_optional)):
     # 🛑 ПЕРЕВІРКА ОФЛАЙН РЕЖИМУ МАГАЗИНУ (БЛОКУВАННЯ ЗАМОВЛЕНЬ)
-    is_blocked, blocked_reason = check_cart_blocked_by_offline(order.cart)
+    is_blocked, blocked_reason = check_cart_blocked_by_offline(order.cart, payment_method=order.paymentMethod, db=db)
     if is_blocked:
         raise HTTPException(
             status_code=400,
@@ -892,6 +902,8 @@ async def checkout(request: Request, order: schemas.OrderData, background_tasks:
     is_topup = False
     topup_amount = 0.0
     purchased_account_ids = []
+    auto_rss_requested_by_id = {}
+    has_auto_rss_in_order = False
 
     # Рахуємо кількість однакових паків ресурсів у замовленні для оптової знижки (bulk_min_qty / bulk_price)
     rss_qty_by_id = {}
@@ -966,6 +978,26 @@ async def checkout(request: Request, order: schemas.OrderData, background_tasks:
                         item_cost = float(rss_db.base_price or 0)
                     except Exception:
                         item_cost = 0.0
+
+                    # ⚡ Валідація координат і наявності ключів для паків з автодоставкою
+                    if bool(getattr(rss_db, "auto_delivery_enabled", False)):
+                        has_auto_rss_in_order = True
+                        auto_rss_requested_by_id[rss_db.id] = (
+                            rss_db.name,
+                            rss_qty_by_id.get(rss_db.id, 1),
+                        )
+                        from services.auto_rss_parser import parse_rss_target
+                        u_data = item_dict.get("userData") if isinstance(item_dict.get("userData"), dict) else {}
+                        raw_rss = str(u_data.get("rssData") or "").strip()
+                        parsed_check = parse_rss_target(raw_rss)
+                        if not parsed_check["ok"]:
+                            raise HTTPException(
+                                status_code=400,
+                                detail=parsed_check.get("error_uk") or "Некоректні дані замку для автодоставки",
+                            )
+                        # Зберігаємо нормалізований вигляд координат
+                        u_data["rssData"] = parsed_check["data"]["formatted"]
+                        item_dict["userData"] = u_data
                 else:
                     item_price = float(item_dict.get("price", 0))
                     item_cost = float(prod_obj.get("base_price", 0) or 0)
@@ -1111,6 +1143,29 @@ async def checkout(request: Request, order: schemas.OrderData, background_tasks:
 
     verified_total = max(0.0, round(verified_subtotal - discount_amount, 2))
     verified_profit = max(0.0, round(verified_total - verified_total_cost, 2))
+
+    # Перевірка наявності ключів для автодоставки ДО списання балансу
+    if auto_rss_requested_by_id:
+        from services.auto_rss_service import get_resource_auto_stock, notify_admin_owner
+        from utils import get_store_config as _get_cfg
+        is_dry_run_cfg = bool(_get_cfg().get("auto_rss_dry_run", False))
+        for rid_chk, (rname_chk, req_cnt) in auto_rss_requested_by_id.items():
+            avail_stock = get_resource_auto_stock(db, rid_chk)
+            if not is_dry_run_cfg and avail_stock <= 0:
+                notify_admin_owner(
+                    f"🚨 <b>Спроба замовлення без ключів!</b>\n"
+                    f"Пак: <b>{escape_html(rname_chk)}</b> (#{rid_chk}) — залишок <b>0</b>.\n"
+                    f"Поповніть ключі в адмінці."
+                )
+                raise HTTPException(
+                    status_code=400,
+                    detail="Автодоставка для цього паку тимчасово недоступна. Спробуйте пізніше."
+                )
+            if not is_dry_run_cfg and avail_stock < req_cnt:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Для паку «{rname_chk}» зараз доступно максимум {avail_stock} шт."
+                )
 
     # Перевірка суми від клієнта проти перевіреної серверної (допуск 0.15$ на можливі розбіжності JS-округлення)
     client_total = float(order.total)
@@ -1277,5 +1332,13 @@ async def checkout(request: Request, order: schemas.OrderData, background_tasks:
         dispatch_telegram_order_notification,
         new_order.id, secure_user_id, is_topup, initial_status
     )
+
+    # 5. ⚡ АВТОДОСТАВКА РЕСУРСІВ 24/7 (запускається автоматично при оплаті з балансу)
+    if has_auto_rss_in_order and is_balance_payment and not is_topup:
+        from services.auto_rss_service import execute_order_auto_delivery
+        background_tasks.add_task(
+            execute_order_auto_delivery,
+            new_order.id, False, None, "web_balance"
+        )
 
     return {"status": "success", "order_id": new_order.id}

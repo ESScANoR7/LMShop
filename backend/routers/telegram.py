@@ -132,7 +132,7 @@ LINK_TOKENS = {}
 
 
 # 🔥 ДОПОМІЖНА ФУНКЦІЯ: ГЕНЕРАЦІЯ КЛАВІАТУРИ ЧЕКАУТУ З ПРОМОКОДОМ 🔥
-def get_checkout_markup(user, final_price, has_promo, is_uk, item_group=None, item_id=None, allow_rss_qty=False, current_qty=1):
+def get_checkout_markup(user, final_price, has_promo, is_uk, item_group=None, item_id=None, allow_rss_qty=False, current_qty=1, hide_chat_pay=False):
     suffix = f"_{item_group}_{item_id}" if (item_group and item_id) else ""
     if final_price <= 0:
         pay_btn = "🎁 Оформити безкоштовно ($0.00)" if is_uk else "🎁 Order for Free ($0.00)"
@@ -156,9 +156,10 @@ def get_checkout_markup(user, final_price, has_promo, is_uk, item_group=None, it
         bal_btn = "🪙 Оплатити з балансу (Прив'язати акаунт)" if is_uk else "🪙 Pay from balance (Link account)"
         kb["inline_keyboard"].append([{"text": bal_btn, "callback_data": "need_link_warn"}])
 
-    # 2. Оплата в чаті
-    chat_btn = "💬 Оплатити в чаті" if is_uk else "💬 Pay in Chat"
-    kb["inline_keyboard"].append([{"text": chat_btn, "callback_data": f"statepay_chat{suffix}"}])
+    # 2. Оплата в чаті (приховуємо якщо магазин в офлайні і працює лише 24/7 автодоставка за монети)
+    if not hide_chat_pay:
+        chat_btn = "💬 Оплатити в чаті" if is_uk else "💬 Pay in Chat"
+        kb["inline_keyboard"].append([{"text": chat_btn, "callback_data": f"statepay_chat{suffix}"}])
 
     # 3. Опт / Вибір кількості банків (для ресурсів)
     if allow_rss_qty and final_price > 0:
@@ -734,6 +735,257 @@ def process_telegram_update(data: dict):
                               json={"callback_query_id": callback["id"], "text": warn_text, "show_alert": True})
                 return {"status": "ok"}
 
+            elif action_data.startswith("admin_auto_send_") or action_data.startswith("admin_auto_retry_"):
+                is_retry = action_data.startswith("admin_auto_retry_")
+                raw_oid = action_data.replace("admin_auto_retry_", "").replace("admin_auto_send_", "")
+                if raw_oid.isdigit():
+                    order_id = int(raw_oid)
+                    from services.auto_rss_service import trigger_order_auto_delivery_async
+                    db_order = db.query(models.OrderDB).filter(models.OrderDB.id == order_id).first()
+                    if db_order and db_order.status == "awaiting_payment" and not is_retry:
+                        _process_order_status_change(db, order_id, "paid_processing")
+                    trigger_order_auto_delivery_async(
+                        order_id=order_id,
+                        only_failed=is_retry,
+                        triggered_by=f"tg_admin:{worker_mention}",
+                    )
+                    ack_text = (
+                        "🔁 Повторна автодоставка запущена!" if is_retry else "🚀 Автодоставка запущена!"
+                    )
+                    safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/answerCallbackQuery",
+                                 json={"callback_query_id": callback["id"], "text": ack_text})
+                    safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                 json={
+                                     "chat_id": chat_id,
+                                     "message_thread_id": callback["message"].get("message_thread_id"),
+                                     "text": f"⚡ {worker_mention} запустив {'повторну ' if is_retry else ''}автодоставку для замовлення <b>#{order_id}</b>...",
+                                     "parse_mode": "HTML",
+                                 })
+                return {"status": "ok"}
+
+            elif action_data == "retry_auto_rss_coords":
+                safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/answerCallbackQuery",
+                             json={"callback_query_id": callback["id"]})
+                if chat_id_str in USER_STATES and USER_STATES[chat_id_str].get("item_group") == "res":
+                    USER_STATES[chat_id_str]["step"] = "wait_auto_rss_coords"
+                    qty_r = max(1, int(USER_STATES[chat_id_str].get("quantity", 1) or 1))
+                    prompt_edit = (
+                        f"✏️ Надішліть нові координати у форматі <code>[Тег]Нік K:1098 X:206 Y:550</code>"
+                        + (f"\n<i>(1 рядок — на один замок для всіх {qty_r} шт., або {qty_r} рядків)</i>" if qty_r > 1 else "")
+                        if is_uk else
+                        f"✏️ Send corrected coordinates in format <code>[Tag]Nickname K:1098 X:206 Y:550</code>"
+                        + (f"\n<i>(1 line for all {qty_r} banks to one castle, or {qty_r} lines)</i>" if qty_r > 1 else "")
+                    )
+                    safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                 json={"chat_id": chat_id, "text": prompt_edit, "parse_mode": "HTML"})
+                return {"status": "ok"}
+
+            elif action_data == "confirm_auto_rss_order":
+                safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/answerCallbackQuery",
+                             json={"callback_query_id": callback["id"]})
+                if chat_id_str not in USER_STATES or USER_STATES[chat_id_str].get("step") != "confirm_auto_rss_coords":
+                    err_exp = "❌ Сесія застаріла. Оберіть товар на вітрині ще раз." if is_uk else "❌ Session expired. Please select the product again."
+                    safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                 json={"chat_id": chat_id, "text": err_exp})
+                    return {"status": "ok"}
+
+                state = USER_STATES[chat_id_str]
+                pay_method = state.get("pending_pay_method", "bal")
+                qty = max(1, int(state.get("quantity", 1) or 1))
+                total_price = float(state.get("final_price", 0.0))
+                item_name = state.get("item_name", "Resources")
+                item_id = state.get("item_id")
+                is_bulk = bool(state.get("is_bulk", False))
+                parsed_targets = state.get("parsed_targets") or []
+                user = user_in_db
+
+                from services.auto_rss_service import get_resource_auto_stock, notify_admin_owner, trigger_order_auto_delivery_async
+                from utils import get_store_config as _get_cfg
+                is_dry_run_cfg = bool(_get_cfg().get("auto_rss_dry_run", False))
+                avail_stock = get_resource_auto_stock(db, item_id)
+                if not is_dry_run_cfg and avail_stock < qty:
+                    if avail_stock <= 0:
+                        notify_admin_owner(f"🚨 <b>Ключі закінчились (TG бот)!</b>\nПак: <b>{escape_html(item_name)}</b> (#{item_id}) — залишок 0.")
+                    out_msg = (
+                        "❌ На жаль, автодоставка для цього паку тимчасово недоступна (недостатньо ключів)."
+                        if is_uk else
+                        "❌ Sorry, automatic delivery for this pack is temporarily unavailable."
+                    )
+                    safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                 json={"chat_id": chat_id, "text": out_msg})
+                    del USER_STATES[chat_id_str]
+                    return {"status": "ok"}
+
+                if total_price <= 0 or pay_method == "free":
+                    pay_method = "free"
+                    total_price = 0.0
+                    initial_status = "paid_processing"
+                    pay_text = "Безкоштовно (Промокод) / Free (Promo)"
+                elif pay_method == "bal":
+                    if not user or user.balance < total_price:
+                        text_no_money = "❌ Недостатньо коштів на балансі." if is_uk else "❌ Insufficient balance."
+                        safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                     json={"chat_id": chat_id, "text": text_no_money})
+                        return {"status": "ok"}
+                    affected = db.query(models.UserDB).filter(
+                        models.UserDB.id == user.id,
+                        models.UserDB.balance >= total_price
+                    ).update({"balance": models.UserDB.balance - total_price}, synchronize_session=False)
+                    if affected == 0:
+                        text_no_money = "❌ Недостатньо коштів на балансі." if is_uk else "❌ Insufficient balance."
+                        safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                     json={"chat_id": chat_id, "text": text_no_money})
+                        return {"status": "ok"}
+                    initial_status = "paid_processing"
+                    pay_text = "З балансу / Balance"
+                else:
+                    initial_status = "awaiting_payment"
+                    pay_text = "Готівка (чат) / Cash"
+
+                display_item_name = f"{item_name} × {qty}" if qty > 1 else item_name
+                formatted_lines = [t_obj.get("parsed", {}).get("formatted", t_obj.get("raw", "")) for t_obj in parsed_targets]
+                details_summary = "\n".join(
+                    f"Банк #{i}: {ln}" if qty > 1 else ln for i, ln in enumerate(formatted_lines, 1)
+                )
+
+                cart = [{
+                    "type": "telegram_fast_buy",
+                    "item_group": "res",
+                    "quantity": qty,
+                    "isBulkDiscount": is_bulk,
+                    "price": total_price,
+                    "product": {"id": item_id, "name": display_item_name},
+                    "userData": {"rssData": details_summary, "details": details_summary},
+                    "_auto_rss_targets": parsed_targets,
+                    "_tg_chat_id": chat_id,
+                    "_lang": user_lang_tg,
+                }]
+
+                promo_applied = state.get("promo_code")
+                if promo_applied:
+                    cart.append({"_meta_promo": True, "promo_code": promo_applied})
+                    promo_db = db.query(models.PromoCodeDB).filter(models.PromoCodeDB.code == promo_applied).first()
+                    if promo_db:
+                        promo_db.current_uses = (promo_db.current_uses or 0) + 1
+                        if promo_db.max_uses > 0 and promo_db.current_uses >= promo_db.max_uses:
+                            promo_db.is_active = 0
+                        db.commit()
+
+                tg_ref = (user.referred_by if (user and user.referred_by) else state.get("referred_by"))
+                if tg_ref:
+                    cart.append({"_tg_referred_by": tg_ref})
+
+                order_profit = "0"
+                try:
+                    unit_cost = float(state.get("base_price", 0) or 0)
+                    if unit_cost > 0:
+                        order_profit = f"{max(0.0, round(total_price - unit_cost * qty, 2)):.2f}"
+                except (ValueError, TypeError):
+                    order_profit = "0"
+
+                new_order = models.OrderDB(
+                    user_id=user.id if user else None,
+                    cart_data=json.dumps(cart, ensure_ascii=False),
+                    payment_method=pay_text,
+                    total=f"{total_price:.2f}",
+                    profit=order_profit,
+                    status=initial_status,
+                )
+                db.add(new_order)
+                db.commit()
+                db.refresh(new_order)
+
+                if TELEGRAM_FORUM_CHAT_ID:
+                    buyer_name = user.username if user else clicker_name
+                    try:
+                        res = safe_tg_post(
+                            f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/createForumTopic",
+                            json={"chat_id": TELEGRAM_FORUM_CHAT_ID, "name": f"#{new_order.id} {buyer_name} ⚡"},
+                            timeout=8,
+                        )
+                        if res.get("ok"):
+                            topic_id = res["result"]["message_thread_id"]
+                            db.add(models.OrderTopicDB(order_id=new_order.id, topic_id=topic_id))
+                            db.commit()
+
+                            if pay_method in ["bal", "free"]:
+                                keyboard_admin = {"inline_keyboard": [
+                                    [{"text": "🔁 Повторити автодоставку", "callback_data": f"admin_auto_retry_{new_order.id}"}],
+                                    [{"text": "🚚 Товар видано", "callback_data": f"admin_delivered_{new_order.id}"}],
+                                    [{"text": "🔴 Скасувати (Повернення)", "callback_data": f"admin_cancelled_{new_order.id}"}],
+                                ]}
+                            else:
+                                keyboard_admin = {"inline_keyboard": [
+                                    [{"text": "🟢 Оплачено (В роботу)", "callback_data": f"admin_paid_processing_{new_order.id}"}],
+                                    [{"text": "🚀 Відправити ключем (Авто)", "callback_data": f"admin_auto_send_{new_order.id}"}],
+                                    [{"text": "🚚 Товар видано", "callback_data": f"admin_delivered_{new_order.id}"}],
+                                    [{"text": "🔴 Скасувати", "callback_data": f"admin_cancelled_{new_order.id}"}],
+                                ]}
+
+                            promo_admin = f"\n🎟 <b>Промокод:</b> {promo_applied}" if promo_applied else ""
+                            msg_admin = (
+                                f"⚡ <b>АВТО-ЗАМОВЛЕННЯ #{new_order.id}</b>\n"
+                                f"💳 <b>Оплата:</b> {pay_text}\n"
+                                f"💰 <b>Сума:</b> {format_tg_price(total_price)}{promo_admin}\n"
+                                f"👤 <b>Покупець:</b> {escape_html(buyer_name)}\n\n"
+                                f"🛒 <b>Товар:</b> {escape_html(display_item_name)}\n"
+                                f"🏰 <b>Координати:</b>\n<code>{escape_html(details_summary)}</code>"
+                            )
+                            res_msg = safe_tg_post(
+                                f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                json={
+                                    "chat_id": TELEGRAM_FORUM_CHAT_ID,
+                                    "message_thread_id": topic_id,
+                                    "text": msg_admin,
+                                    "parse_mode": "HTML",
+                                    "reply_markup": keyboard_admin,
+                                },
+                                timeout=8,
+                            )
+                            if res_msg.get("ok"):
+                                safe_tg_post(
+                                    f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/unpinChatMessage",
+                                    json={"chat_id": TELEGRAM_FORUM_CHAT_ID, "message_id": res_msg["result"]["message_id"]},
+                                    timeout=5,
+                                )
+                    except Exception as e:
+                        print(f"⚠️ Помилка створення теми авто-замовлення #{new_order.id}:", e)
+
+                if is_uk:
+                    if pay_method in ["bal", "free"]:
+                        conf_msg = (
+                            f"✅ <b>Замовлення #{new_order.id} оформлено!</b>\n"
+                            f"💰 Оплачено: <b>{format_tg_price(total_price)}</b>\n\n"
+                            f"⚡ <i>Автоматична доставка запускається — ви отримаєте сповіщення щойно ресурси вирушать до вашого замку.</i>"
+                        )
+                    else:
+                        conf_msg = (
+                            f"✅ <b>Замовлення #{new_order.id} створено!</b>\n"
+                            f"💳 Очікуємо на оплату — адміністратор надішле реквізити у цей чат, після чого одразу запустить доставку."
+                        )
+                else:
+                    if pay_method in ["bal", "free"]:
+                        conf_msg = (
+                            f"✅ <b>Order #{new_order.id} placed!</b>\n"
+                            f"💰 Paid: <b>{format_tg_price(total_price)}</b>\n\n"
+                            f"⚡ <i>Automated delivery is starting now — you will receive confirmation here shortly.</i>"
+                        )
+                    else:
+                        conf_msg = (
+                            f"✅ <b>Order #{new_order.id} created!</b>\n"
+                            f"💳 Awaiting payment — admin will send payment details here and launch delivery right after."
+                        )
+
+                safe_tg_post(
+                    f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/editMessageText",
+                    json={"chat_id": chat_id, "message_id": message_id, "text": conf_msg, "parse_mode": "HTML"},
+                )
+                del USER_STATES[chat_id_str]
+
+                if pay_method in ["bal", "free"]:
+                    trigger_order_auto_delivery_async(order_id=new_order.id, triggered_by="tg_balance")
+                return {"status": "ok"}
+
             elif action_data.startswith("admin_"):
                 parts = action_data.replace("admin_", "").rsplit("_", 1)
                 new_status = parts[0]
@@ -841,11 +1093,76 @@ def process_telegram_update(data: dict):
 
                 state = USER_STATES[chat_id_str]
 
-                # 🛑 ПЕРЕВІРКА ОФЛАЙН РЕЖИМУ ДЛЯ КАТЕГОРІЇ ТОВАРУ
+                # Перевірка чи це авто-ресурс
+                is_auto_res = False
+                auto_stock_now = 0
+                if state.get("item_group") == "res" and state.get("item_id"):
+                    db_r_chk = db.query(models.ResourceDB).filter(models.ResourceDB.id == state["item_id"]).first()
+                    if db_r_chk and bool(getattr(db_r_chk, "auto_delivery_enabled", False)):
+                        is_auto_res = True
+                        from services.auto_rss_service import get_resource_auto_stock
+                        auto_stock_now = get_resource_auto_stock(db, db_r_chk.id)
+
+                # 🛑 ПЕРЕВІРКА ОФЛАЙН РЕЖИМУ ДЛЯ КАТЕГОРІЇ ТОВАРУ (автодоставка за монети працює 24/7!)
                 is_offline, off_msg = check_telegram_offline(state.get("item_group"), is_uk)
+                from utils import get_store_config as _get_store_cfg_pay
+                cfg_pay = _get_store_cfg_pay()
+                allow_auto_off = bool(cfg_pay.get("allow_auto_rss_offline", True))
+                is_dry_run_pay = bool(cfg_pay.get("auto_rss_dry_run", False))
                 if is_offline:
-                    tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
-                                  json={"chat_id": chat_id, "text": off_msg, "parse_mode": "HTML"})
+                    if not (is_auto_res and allow_auto_off and pay_method in ("bal", "free") and (auto_stock_now > 0 or is_dry_run_pay)):
+                        tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                      json={"chat_id": chat_id, "text": off_msg, "parse_mode": "HTML"})
+                        return {"status": "ok"}
+
+                # ⚡ АВТОДОСТАВКА РЕСУРСІВ: спочатку збираємо і валідуємо координати, потім списуємо монети!
+                if is_auto_res:
+                    qty_req = max(1, int(state.get("quantity", 1) or 1))
+                    total_req = float(state.get("final_price", state.get("price", 0.0)))
+                    if not is_dry_run_pay and auto_stock_now < qty_req:
+                        from services.auto_rss_service import notify_admin_owner
+                        if auto_stock_now <= 0:
+                            notify_admin_owner(f"🚨 <b>Ключі закінчились (TG бот)!</b>\nПак: <b>{escape_html(state.get('item_name', ''))}</b> (#{state.get('item_id')}) — залишок 0.")
+                        err_stock = (
+                            f"❌ На жаль, автодоставка для цього паку тимчасово недоступна (доступно: {auto_stock_now} шт.)."
+                            if is_uk else
+                            f"❌ Sorry, auto-delivery for this pack is temporarily unavailable (available: {auto_stock_now} pcs)."
+                        )
+                        safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                     json={"chat_id": chat_id, "text": err_stock})
+                        return {"status": "ok"}
+                    if pay_method == "bal" and total_req > 0 and (not user_in_db or user_in_db.balance < total_req):
+                        text_no_money = "❌ Недостатньо коштів на балансі." if is_uk else "❌ Insufficient balance."
+                        safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                     json={"chat_id": chat_id, "text": text_no_money})
+                        return {"status": "ok"}
+
+                    USER_STATES[chat_id_str]["pending_pay_method"] = pay_method
+                    USER_STATES[chat_id_str]["step"] = "wait_auto_rss_coords"
+                    if is_uk:
+                        multi_hint = (
+                            f"\n<i>Ви обрали {qty_req} шт.: надішліть 1 рядок (якщо всі на один замок) або {qty_req} рядків (по одному на кожен банк).</i>"
+                            if qty_req > 1 else ""
+                        )
+                        coord_prompt = (
+                            f"🏰 <b>Введіть дані для автодоставки</b>\n\n"
+                            f"Формат: <code>[Тег]Нік K:1098 X:206 Y:550</code>\n"
+                            f"⚠️ <i>Замок має бути подалі від Форту та у відкритій гільдії (20+ місць, без ліміту міці).</i>"
+                            f"{multi_hint}"
+                        )
+                    else:
+                        multi_hint = (
+                            f"\n<i>You selected {qty_req} pcs: send 1 line (same castle for all) or {qty_req} lines (one per bank).</i>"
+                            if qty_req > 1 else ""
+                        )
+                        coord_prompt = (
+                            f"🏰 <b>Enter castle details for automated delivery</b>\n\n"
+                            f"Format: <code>[Tag]Nickname K:1098 X:206 Y:550</code>\n"
+                            f"⚠️ <i>Castle must be away from Fort and in an open guild (20+ free slots, no might limit).</i>"
+                            f"{multi_hint}"
+                        )
+                    safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                 json={"chat_id": chat_id, "text": coord_prompt, "parse_mode": "HTML"})
                     return {"status": "ok"}
 
                 item_name = state["item_name"]
@@ -1218,17 +1535,48 @@ def process_telegram_update(data: dict):
                         payload_parts = payload.split("_")
                         item_group = payload_parts[1] if len(payload_parts) > 1 else ""
 
-                        # 🛑 ПЕРЕВІРКА ОФЛАЙН РЕЖИМУ ДЛЯ КАТЕГОРІЇ ТОВАРУ
-                        is_offline, off_msg = check_telegram_offline(item_group, is_uk)
-                        if is_offline:
-                            tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
-                                          json={"chat_id": chat_id, "text": off_msg, "parse_mode": "HTML"})
-                            return {"status": "ok"}
-
                         try:
                             item_id = int(payload_parts[2]) if len(payload_parts) > 2 else None
                         except ValueError:
                             item_id = None
+
+                        # Перевірка автодоставки для ресурсів ДО офлайн-блокування (автодоставка 24/7 за монети)
+                        auto_res_enabled = False
+                        auto_res_stock = 0
+                        offline_balance_only = False
+                        if item_group == "res" and item_id:
+                            _res_probe = db.query(models.ResourceDB).filter(models.ResourceDB.id == item_id).first()
+                            if _res_probe and bool(getattr(_res_probe, "auto_delivery_enabled", False)):
+                                auto_res_enabled = True
+                                from services.auto_rss_service import get_resource_auto_stock, notify_admin_owner
+                                from utils import get_store_config as _get_cfg_buy
+                                _cfg_buy = _get_cfg_buy()
+                                auto_res_stock = get_resource_auto_stock(db, _res_probe.id)
+                                if not bool(_cfg_buy.get("auto_rss_dry_run", False)) and auto_res_stock <= 0:
+                                    notify_admin_owner(
+                                        f"🚨 <b>Клієнт у TG натиснув «Купити», але ключів 0!</b>\n"
+                                        f"Пак: <b>{escape_html(_res_probe.name)}</b> (#{_res_probe.id}).\n"
+                                        f"Поповніть ключі в адмінці."
+                                    )
+                                    no_key_msg = (
+                                        "🔒 Автодоставка для цього паку тимчасово закрита — немає вільних ключів. Спробуйте пізніше."
+                                        if is_uk else
+                                        "🔒 Automated delivery for this pack is temporarily unavailable. Please try again later."
+                                    )
+                                    safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                                 json={"chat_id": chat_id, "text": no_key_msg})
+                                    return {"status": "ok"}
+
+                        # 🛑 ПЕРЕВІРКА ОФЛАЙН РЕЖИМУ ДЛЯ КАТЕГОРІЇ ТОВАРУ
+                        is_offline, off_msg = check_telegram_offline(item_group, is_uk)
+                        if is_offline:
+                            from utils import get_store_config as _get_cfg_off
+                            if auto_res_enabled and bool(_get_cfg_off().get("allow_auto_rss_offline", True)):
+                                offline_balance_only = True
+                            else:
+                                tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                              json={"chat_id": chat_id, "text": off_msg, "parse_mode": "HTML"})
+                                return {"status": "ok"}
 
                         if item_group == "coins":
                             safe_url = FRONTEND_URL if FRONTEND_URL.startswith("http") else f"https://{FRONTEND_URL}"
@@ -1297,6 +1645,10 @@ def process_telegram_update(data: dict):
                             "original_price": total_price
                         }
                         if item_group == "res":
+                            capped_max_qty = res_max_qty
+                            if auto_res_enabled and auto_res_stock > 0:
+                                capped_max_qty = min(res_max_qty, auto_res_stock)
+                            res_max_qty = capped_max_qty
                             state_payload.update({
                                 "unit_price": total_price,
                                 "base_price": res_base_price,
@@ -1305,18 +1657,27 @@ def process_telegram_update(data: dict):
                                 "bulk_price": res_bulk_price,
                                 "quantity": 1,
                                 "is_bulk": False,
+                                "auto_delivery_enabled": auto_res_enabled,
+                                "offline_balance_only": offline_balance_only,
                             })
                         USER_STATES[chat_id_str] = state_payload
 
                         allow_rss_qty = (item_group == "res" and res_max_qty > 1)
-                        kb = get_checkout_markup(user_in_db, total_price, False, is_uk, item_group=item_group, item_id=item_id, allow_rss_qty=allow_rss_qty, current_qty=1)
+                        kb = get_checkout_markup(
+                            user_in_db, total_price, False, is_uk,
+                            item_group=item_group, item_id=item_id,
+                            allow_rss_qty=allow_rss_qty, current_qty=1,
+                            hide_chat_pay=offline_balance_only,
+                        )
                         has_bulk_info = (item_group == "res" and res_bulk_min > 0 and res_bulk_price > 0)
                         if is_uk:
                             bulk_note = f"\n🔥 Опт від {res_bulk_min} шт.: <b>{format_tg_price(res_bulk_price)} / шт.</b>" if has_bulk_info else ""
-                            text_order = f"🛍 <b>Оформлення замовлення</b>\n\nВи обрали: <b>{item_name}</b>\n💰 Сума: <b>{format_tg_price(total_price)}</b>{bulk_note}\n\nОберіть спосіб оплати:"
+                            auto_note = "\n⚡ <b>Автодоставка 24/7:</b> для миттєвої доставки оплатіть монетами з балансу." if auto_res_enabled else ""
+                            text_order = f"🛍 <b>Оформлення замовлення</b>\n\nВи обрали: <b>{item_name}</b>\n💰 Сума: <b>{format_tg_price(total_price)}</b>{bulk_note}{auto_note}\n\nОберіть спосіб оплати:"
                         else:
                             bulk_note = f"\n🔥 Bulk ({res_bulk_min}+ pcs): <b>{format_tg_price(res_bulk_price)} / pc</b>" if has_bulk_info else ""
-                            text_order = f"🛍 <b>Checkout</b>\n\nYou selected: <b>{item_name}</b>\n💰 Total: <b>{format_tg_price(total_price)}</b>{bulk_note}\n\nChoose payment method:"
+                            auto_note = "\n⚡ <b>24/7 Auto-Delivery:</b> pay with store coins (balance) for instant delivery." if auto_res_enabled else ""
+                            text_order = f"🛍 <b>Checkout</b>\n\nYou selected: <b>{item_name}</b>\n💰 Total: <b>{format_tg_price(total_price)}</b>{bulk_note}{auto_note}\n\nChoose payment method:"
                         tg_session.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                       json={"chat_id": chat_id, "text": text_order, "parse_mode": "HTML",
                                             "reply_markup": kb})
@@ -1563,12 +1924,87 @@ def process_telegram_update(data: dict):
                                             "reply_markup": kb})
                         return {"status": "ok"}
 
+                    elif state["step"] == "wait_auto_rss_coords":
+                        from services.auto_rss_parser import parse_multi_rss_targets
+                        qty_expected = max(1, int(state.get("quantity", 1) or 1))
+                        parsed_res = parse_multi_rss_targets(text, expected_qty=qty_expected)
+                        if not parsed_res["ok"]:
+                            err_detail = parsed_res["error_uk"] if is_uk else parsed_res["error_en"]
+                            retry_hint = (
+                                f"❌ <b>Помилка у даних:</b> {escape_html(err_detail)}\n\n"
+                                f"Спробуйте ще раз у форматі:\n<code>[R4x]BulldogUA K:1098 X:206 Y:550</code>"
+                                if is_uk else
+                                f"❌ <b>Invalid details:</b> {escape_html(err_detail)}\n\n"
+                                f"Please try again using format:\n<code>[R4x]BulldogUA K:1098 X:206 Y:550</code>"
+                            )
+                            safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                         json={"chat_id": chat_id, "text": retry_hint, "parse_mode": "HTML"})
+                            return {"status": "ok"}
+
+                        targets = parsed_res["targets"]
+                        USER_STATES[chat_id_str]["parsed_targets"] = targets
+                        USER_STATES[chat_id_str]["step"] = "confirm_auto_rss_coords"
+
+                        preview_lines = []
+                        for idx_t, t_item in enumerate(targets, 1):
+                            d = t_item["parsed"]
+                            prefix_b = f"<b>#{idx_t}:</b> " if len(targets) > 1 else ""
+                            preview_lines.append(
+                                f"{prefix_b}<code>[{escape_html(d['guildTag'])}] {escape_html(d['player'])}</code> — "
+                                f"K:<b>{d['kingdom']}</b> X:<b>{d['x']}</b> Y:<b>{d['y']}</b>"
+                            )
+                        preview_block = "\n".join(preview_lines)
+                        total_p = float(state.get("final_price", 0.0))
+                        pm_mode = state.get("pending_pay_method", "bal")
+
+                        if is_uk:
+                            pay_label = f"Списання з балансу ({format_tg_price(total_p)})" if pm_mode == "bal" else (
+                                "Безкоштовно ($0.00)" if pm_mode == "free" else f"Оплата в чаті ({format_tg_price(total_p)})"
+                            )
+                            confirm_text = (
+                                f"🔍 <b>Перевірте дані перед запуском:</b>\n\n"
+                                f"📦 Товар: <b>{escape_html(state.get('item_name', ''))}</b> × {qty_expected}\n"
+                                f"💳 Спосіб: <b>{pay_label}</b>\n\n"
+                                f"🏰 <b>Отримувач:</b>\n{preview_block}\n\n"
+                                f"⚠️ <i>Переконайтеся, що координати точні та гільдія відкрита (20+ місць, без ліміту міці).</i>"
+                            )
+                            btn_ok = "✅ Підтвердити та запустити"
+                            btn_edit = "✏️ Змінити координати"
+                        else:
+                            pay_label = f"Balance payment ({format_tg_price(total_p)})" if pm_mode == "bal" else (
+                                "Free ($0.00)" if pm_mode == "free" else f"Chat payment ({format_tg_price(total_p)})"
+                            )
+                            confirm_text = (
+                                f"🔍 <b>Review details before launch:</b>\n\n"
+                                f"📦 Pack: <b>{escape_html(state.get('item_name', ''))}</b> × {qty_expected}\n"
+                                f"💳 Method: <b>{pay_label}</b>\n\n"
+                                f"🏰 <b>Target:</b>\n{preview_block}\n\n"
+                                f"⚠️ <i>Make sure coordinates are exact and your guild is open (20+ slots, no might limit).</i>"
+                            )
+                            btn_ok = "✅ Confirm & Dispatch"
+                            btn_edit = "✏️ Edit Coordinates"
+
+                        kb_confirm = {
+                            "inline_keyboard": [
+                                [{"text": btn_ok, "callback_data": "confirm_auto_rss_order"}],
+                                [{"text": btn_edit, "callback_data": "retry_auto_rss_coords"}],
+                            ]
+                        }
+                        safe_tg_post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                     json={"chat_id": chat_id, "text": confirm_text, "parse_mode": "HTML", "reply_markup": kb_confirm})
+                        return {"status": "ok"}
+
                     elif state["step"] == "wait_rss_qty":
                         db_r = db.query(models.ResourceDB).filter(models.ResourceDB.id == state.get("item_id")).first()
                         if db_r:
                             unit_price = float(db_r.price)
                             base_price = float(getattr(db_r, "base_price", 0) or 0)
                             max_qty = max(1, min(int(getattr(db_r, "max_quantity", 10) or 10), 50))
+                            if bool(getattr(db_r, "auto_delivery_enabled", False)):
+                                from services.auto_rss_service import get_resource_auto_stock
+                                st_cnt = get_resource_auto_stock(db, db_r.id)
+                                if st_cnt > 0:
+                                    max_qty = min(max_qty, st_cnt)
                             bulk_min = max(0, int(getattr(db_r, "bulk_min_qty", 0) or 0))
                             try:
                                 bulk_price = float(getattr(db_r, "bulk_price", "") or 0)
@@ -1620,7 +2056,8 @@ def process_telegram_update(data: dict):
                         kb = get_checkout_markup(
                             user_in_db, final_price, False, is_uk,
                             item_group="res", item_id=state.get("item_id"),
-                            allow_rss_qty=(max_qty > 1), current_qty=qty
+                            allow_rss_qty=(max_qty > 1), current_qty=qty,
+                            hide_chat_pay=bool(state.get("offline_balance_only", False)),
                         )
 
                         if is_uk:

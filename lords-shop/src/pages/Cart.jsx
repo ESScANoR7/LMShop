@@ -176,8 +176,22 @@ const Cart = () => {
     fetchStoreStatus();
   }, []);
 
-  const checkIsOffline = (itemType) => {
+  const checkIsOffline = (itemOrType) => {
     if (!storeStatus.is_offline) return false;
+    const itemObj = typeof itemOrType === 'object' && itemOrType !== null ? itemOrType : null;
+    const itemType = itemObj ? itemObj.type : itemOrType;
+
+    // 24/7 автодоставка ресурсів за монети працює навіть в офлайн-режимі
+    if (
+      (itemType === 'rss' || itemType === 'resources') &&
+      storeStatus.allow_auto_rss_offline !== false &&
+      paymentMethod === 'balance' &&
+      itemObj?.product?.auto_delivery_enabled &&
+      Number(itemObj?.product?.auto_stock || 0) > 0
+    ) {
+      return false;
+    }
+
     const offlineCats = storeStatus.offline_categories || [];
     if (offlineCats.length === 0) return true;
 
@@ -193,9 +207,8 @@ const Cart = () => {
 
   const hasOfflineItems = Boolean(
     storeStatus.is_offline &&
-      (!storeStatus.offline_categories ||
-        storeStatus.offline_categories.length === 0 ||
-        cart.some((item) => checkIsOffline(item.type)))
+      cart.length > 0 &&
+      cart.some((item) => checkIsOffline(item))
   );
 
   const handleApplyPromo = async () => {

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import {
   Shield, PackageOpen, LayoutGrid, Ticket, ClipboardList, LayoutDashboard,
-  Coins, Users, Bell, Wallet, ShieldCheck, Settings, Loader2
+  Coins, Users, Bell, Wallet, ShieldCheck, Settings, Loader2, KeyRound
 } from 'lucide-react';
 import { apiGet, handleApiError } from '../config/apiClient';
 import { API_ENDPOINTS, getFullUrl } from '../config/api';
@@ -16,6 +16,7 @@ const AdminOrders = lazy(() => import('../components/admin/AdminOrders'));
 const AdminCashback = lazy(() => import('../components/admin/AdminCashback'));
 const AdminPromo = lazy(() => import('../components/admin/AdminPromo'));
 const AdminResources = lazy(() => import('../components/admin/AdminResources'));
+const AdminAutoRss = lazy(() => import('../components/admin/AdminAutoRss'));
 const AdminOther = lazy(() => import('../components/admin/AdminOther'));
 const AdminAccounts = lazy(() => import('../components/admin/AdminAccounts'));
 const AdminNotifications = lazy(() => import('../components/admin/AdminNotifications'));
@@ -40,7 +41,7 @@ const Admin = () => {
 
   // Розумна навігація (підтримує і нові 8 вкладок, і старі ID типу 'accounts', 'promo', 'resources')
   const setActiveTab = (target) => {
-    if (target === 'accounts' || target === 'resources' || target === 'other') {
+    if (target === 'accounts' || target === 'resources' || target === 'auto_rss' || target === 'other') {
       setActiveTabState('catalog');
       setCatalogSubTab(target);
       return;
@@ -424,6 +425,7 @@ const Admin = () => {
                 tabs={[
                   { id: 'accounts', label: t('admin.sidebar.accounts', 'Акаунти'), icon: Shield, count: adminAccounts.length },
                   { id: 'resources', label: t('admin.sidebar.resources', 'Ресурси & Сапфіри'), icon: PackageOpen, count: adminRssPacks.length + adminGemsRates.length },
+                  { id: 'auto_rss', label: 'Авто-ключі 24/7', icon: KeyRound },
                   { id: 'other', label: t('admin.sidebar.other', 'Інші товари & Послуги'), icon: LayoutGrid, count: adminOtherItems.length },
                 ]}
               />
@@ -438,6 +440,9 @@ const Admin = () => {
                   setAdminGemsRates={setAdminGemsRates}
                   fetchResourcesAndGems={fetchResourcesAndGems}
                 />
+              )}
+              {catalogSubTab === 'auto_rss' && (
+                <AdminAutoRss fetchResourcesAndGems={fetchResourcesAndGems} />
               )}
               {catalogSubTab === 'other' && (
                 <AdminOther

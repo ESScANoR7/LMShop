@@ -25,7 +25,7 @@ from slowapi.errors import RateLimitExceeded
 from utils import get_store_config, get_public_store_config, save_store_config, get_current_admin, limiter
 
 # 🔥 ПІДКЛЮЧАЄМО НАШІ ЧИСТІ РОУТЕРИ 🔥
-from routers import users, admin, products, orders, telegram
+from routers import users, admin, products, orders, telegram, auto_rss
 
 # Завантажуємо .env
 load_dotenv()
@@ -206,6 +206,7 @@ app.include_router(admin.router)
 app.include_router(products.router)
 app.include_router(orders.router)
 app.include_router(telegram.router)
+app.include_router(auto_rss.router)
 
 # ==========================================
 # 🛑 МАРШРУТИ МАГАЗИНУ (ОФЛАЙН РЕЖИМ)

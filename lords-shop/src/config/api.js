@@ -75,6 +75,17 @@ export const API_ENDPOINTS = {
   STORE_STATUS: '/api/store/status',
   ADMIN_HOME_SHOWCASE: '/api/admin/home-showcase',
 
+  // Admin - Автодоставка ресурсів
+  ADMIN_AUTO_RSS_OVERVIEW: '/api/admin/auto-rss/overview',
+  ADMIN_AUTO_RSS_DRY_RUN_MODE: '/api/admin/auto-rss/dry-run-mode',
+  ADMIN_AUTO_RSS_IMPORT_KEYS: '/api/admin/auto-rss/keys/import',
+  ADMIN_AUTO_RSS_SYNC_KEYS: '/api/admin/auto-rss/keys/sync',
+  ADMIN_AUTO_RSS_TOGGLE_KEY: (id) => `/api/admin/auto-rss/keys/${id}/toggle`,
+  ADMIN_AUTO_RSS_DELETE_KEY: (id) => `/api/admin/auto-rss/keys/${id}`,
+  ADMIN_AUTO_RSS_TEST_DRY_RUN: '/api/admin/auto-rss/test-dry-run',
+  ADMIN_AUTO_RSS_DELIVERY_STATUS: (id) => `/api/admin/auto-rss/deliveries/${id}/live-status`,
+  ADMIN_AUTO_RSS_DISPATCH_ORDER: (id) => `/api/admin/auto-rss/orders/${id}/dispatch`,
+
   // Admin - інші товари
   OTHER_ITEM_CREATE: '/api/other-items',
   OTHER_ITEM_UPDATE: (id) => `/api/other-items/${id}`,

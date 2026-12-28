@@ -71,6 +71,8 @@ class ResourceDB(Base):
     max_quantity = Column(Integer, default=10, nullable=True)
     bulk_min_qty = Column(Integer, default=0, nullable=True)
     bulk_price = Column(String(50), default="", nullable=True)
+    auto_delivery_enabled = Column(Boolean, default=False, nullable=True)
+    auto_provider = Column(String(50), default="winkyshop", nullable=True)
 
 
 class GemDB(Base):
@@ -215,5 +217,47 @@ class TelegramSessionDB(Base):
 
     chat_id = Column(String(50), primary_key=True, index=True)
     state = Column(Text, default="{}")
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# ==========================================
+# ⚡ АВТОДОСТАВКА РЕСУРСІВ (КЛЮЧІ ТА ЛОГИ)
+# ==========================================
+class AutoRssKeyDB(Base):
+    __tablename__ = "auto_rss_keys"
+    __table_args__ = {'extend_existing': True}
+
+    id = Column(Integer, primary_key=True, index=True)
+    provider = Column(String(50), default="winkyshop", index=True)
+    resource_id = Column(Integer, ForeignKey("resources.id"), nullable=True, index=True)
+    pack_code = Column(String(50), default="", nullable=True)
+    code = Column(String(128), unique=True, index=True)
+    max_uses = Column(Integer, default=0)
+    used_count = Column(Integer, default=0)
+    remaining_uses = Column(Integer, default=0)
+    is_active = Column(Boolean, default=True)
+    expires_at = Column(String(64), nullable=True)
+    last_checked_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class AutoRssDeliveryDB(Base):
+    __tablename__ = "auto_rss_deliveries"
+    __table_args__ = {'extend_existing': True}
+
+    id = Column(Integer, primary_key=True, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id"), index=True)
+    resource_id = Column(Integer, nullable=True, index=True)
+    bank_index = Column(Integer, default=1)
+    key_id = Column(Integer, ForeignKey("auto_rss_keys.id"), nullable=True)
+    provider = Column(String(50), default="winkyshop")
+    provider_order_no = Column(String(128), nullable=True)  # ТІЛЬКИ ДЛЯ АДМІНА! Ніколи не показувати клієнту
+    target_raw = Column(Text, default="")
+    target_json = Column(Text, default="{}")
+    status = Column(String(32), default="pending", index=True)  # pending, sending, accepted, failed, dry_run
+    engine_message = Column(Text, nullable=True)
+    error_message = Column(Text, nullable=True)
+    raw_response = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

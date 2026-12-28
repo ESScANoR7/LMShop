@@ -74,7 +74,30 @@
     "fillAllBanks": "Bitte füllen Sie die Daten für jede Bank aus!",
     "bulkActive": "🎉 Mengenrabatt aktiv: {{price}} / Stk.",
     "bulkHint": "🔥 Ab {{min}} Stk. — {{price}} / Stk. (noch {{more}} hinzufügen)",
-    "pcs": "Stk."
+    "pcs": "Stk.",
+    "autoDeliveryBadge": "24/7 Autolieferung",
+    "autoBalanceHint": "Für sofortige 24/7-Lieferung mit Shop-Münzen (Guthaben) bezahlen",
+    "autoStockHint": "Aktuell verfügbar: {{count}} Stk.",
+    "autoParsedLabel": "Erkannte Daten",
+    "autoFixedBracket": "Fehlende Klammer '[' wurde automatisch ergänzt",
+    "autoFieldGuild": "Gilde",
+    "autoFieldCastle": "Schloss",
+    "autoConfirmCheck": "Ich habe Koordinaten, Schlossnamen und offene Gilde geprüft",
+    "autoConfirmRequired": "Bitte bestätigen Sie die Richtigkeit Ihrer Koordinaten",
+    "autoInvalidEntry": "Bitte korrigieren Sie die Koordinaten vor dem Hinzufügen",
+    "errEmpty": "Format: [Tag]Name K:1098 X:206 Y:550",
+    "errMissingCoords": "Fehlende Koordinaten: {{coords}}",
+    "errMissingGuild": "Gildentag und Namen im Format [Tag]Name angeben",
+    "errEmptyGuild": "Gildentag darf nicht leer sein",
+    "errGuildTooLong": "Gildentag ist zu lang (maximal 8 Zeichen)",
+    "errEmptyPlayer": "Schlossname nach dem Gildentag angeben",
+    "errPlayerTooLong": "Schlossname ist zu lang (maximal 20 Zeichen)",
+    "errPlayerChars": "Nur lateinische Buchstaben, Ziffern und Leerzeichen erlaubt",
+    "errPlayerLetters": "Zu viele Buchstaben im Schlossnamen (maximal 12)",
+    "errKingdom": "Königreich K muss zwischen 1 und 1990 liegen",
+    "errX": "Koordinate X muss zwischen 0 und 511 liegen",
+    "errY": "Koordinate Y muss zwischen 0 und 1023 liegen",
+    "errGeneric": "Bitte Koordinatenformat prüfen"
   },
   "topup": {
     "title": "Guthaben aufladen",
@@ -141,7 +164,10 @@
     "activeCode": "Code aktiv:",
     "addToWishlist": "Auf die Wunschliste",
     "removeFromWishlist": "Von der Wunschliste entfernen",
-    "bulkBadge": "🔥 Ab {{min}} Stk.: {{price}} / Stk."
+    "bulkBadge": "🔥 Ab {{min}} Stk.: {{price}} / Stk.",
+    "autoDeliveryBadge": "24/7 Autolieferung",
+    "autoDeliveryBalanceHint": "Für sofortige 24/7-Lieferung mit Shop-Münzen (Guthaben) bezahlen",
+    "autoSoldOut": "Vorübergehend nicht verfügbar"
   },
   "builder": {
     "backToShop": "Zurück zum Shop",

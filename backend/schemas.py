@@ -11,6 +11,7 @@ class StoreConfigUpdate(BaseModel):
     offline_message_tg: Optional[str] = None
     block_orders: Optional[bool] = True
     usd_to_uah_rate: Optional[float] = 41.5
+    allow_auto_rss_offline: Optional[bool] = True
 
 
 class HomeShowcaseUpdate(BaseModel):
@@ -117,6 +118,8 @@ class ResourceCreate(BaseModel):
     max_quantity: Optional[int] = 10
     bulk_min_qty: Optional[int] = 0
     bulk_price: Optional[str] = ""
+    auto_delivery_enabled: Optional[bool] = False
+    auto_provider: Optional[str] = "winkyshop"
 
 
 class GemCreate(BaseModel):
