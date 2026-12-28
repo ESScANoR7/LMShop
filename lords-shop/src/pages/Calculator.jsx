@@ -463,9 +463,9 @@ const Calculator = () => {
         {/* ========================================= */}
         {activeTab === 'train' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left: Inputs */}
+            {/* Inputs (right on desktop, top on mobile) */}
             <section
-              className="lg:col-span-7 rounded-2xl p-6 border space-y-6"
+              className="lg:col-span-7 lg:order-2 rounded-2xl p-6 border space-y-6"
               style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
             >
               <div
@@ -556,7 +556,7 @@ const Calculator = () => {
               </div>
 
               {/* Amount + Speed + Subsidy */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                 <div className="sm:col-span-1 space-y-1.5">
                   <label className="block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
                     {t('calculator.train.amount', 'Кількість військ')}
@@ -588,10 +588,10 @@ const Calculator = () => {
 
                 <div className="sm:col-span-1 space-y-1.5">
                   <div className="flex items-center justify-between gap-1">
-                    <label className="block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                    <label className="block text-xs font-medium whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
                       {t('calculator.train.subsidy', 'Субсидія ресурсів (%)')}
                     </label>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 flex-shrink-0">
                       {[0, 30, 40].map((preset) => (
                         <button
                           key={preset}
@@ -623,8 +623,8 @@ const Calculator = () => {
               </div>
             </section>
 
-            {/* Right: Live Results */}
-            <aside className="lg:col-span-5 space-y-4 lg:sticky lg:top-24">
+            {/* Live Results (left on desktop, below inputs on mobile) */}
+            <aside className="lg:col-span-5 lg:order-1 space-y-4 lg:sticky lg:top-24">
               <div
                 className="rounded-2xl p-6 border space-y-5"
                 style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
@@ -691,7 +691,7 @@ const Calculator = () => {
         {activeTab === 't5' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <section
-              className="lg:col-span-7 rounded-2xl p-6 border space-y-6"
+              className="lg:col-span-7 lg:order-2 rounded-2xl p-6 border space-y-6"
               style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
             >
               <div
@@ -801,7 +801,7 @@ const Calculator = () => {
               )}
             </section>
 
-            <aside className="lg:col-span-5 space-y-4 lg:sticky lg:top-24">
+            <aside className="lg:col-span-5 lg:order-1 space-y-4 lg:sticky lg:top-24">
               <div
                 className="rounded-2xl p-6 border space-y-5"
                 style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
@@ -909,7 +909,7 @@ const Calculator = () => {
         {activeTab === 'speedups' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <section
-              className="lg:col-span-8 rounded-2xl p-6 border space-y-5"
+              className="lg:col-span-8 lg:order-2 rounded-2xl p-6 border space-y-5"
               style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
             >
               <div
@@ -981,7 +981,7 @@ const Calculator = () => {
               </div>
             </section>
 
-            <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+            <aside className="lg:col-span-4 lg:order-1 space-y-4 lg:sticky lg:top-24">
               <div
                 className="rounded-2xl p-6 border space-y-5"
                 style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
@@ -1022,7 +1022,7 @@ const Calculator = () => {
         {activeTab === 'convert' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <section
-              className="lg:col-span-7 rounded-2xl p-6 border space-y-6"
+              className="lg:col-span-7 lg:order-2 rounded-2xl p-6 border space-y-6"
               style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
             >
               <div
@@ -1113,7 +1113,7 @@ const Calculator = () => {
               </div>
 
               {/* Days + Speed + Subsidy */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
                     {t('calculator.convert.days', 'Є прискорювачів (днів)')}
@@ -1179,7 +1179,7 @@ const Calculator = () => {
               </div>
             </section>
 
-            <aside className="lg:col-span-5 space-y-4 lg:sticky lg:top-24">
+            <aside className="lg:col-span-5 lg:order-1 space-y-4 lg:sticky lg:top-24">
               <div
                 className="rounded-2xl p-6 border space-y-5"
                 style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
