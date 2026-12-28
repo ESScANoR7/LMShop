@@ -81,6 +81,7 @@ export const API_ENDPOINTS = {
   ADMIN_AUTO_RSS_IMPORT_KEYS: '/api/admin/auto-rss/keys/import',
   ADMIN_AUTO_RSS_SYNC_KEYS: '/api/admin/auto-rss/keys/sync',
   ADMIN_AUTO_RSS_TOGGLE_KEY: (id) => `/api/admin/auto-rss/keys/${id}/toggle`,
+  ADMIN_AUTO_RSS_REASSIGN_KEY: (id) => `/api/admin/auto-rss/keys/${id}/resource`,
   ADMIN_AUTO_RSS_DELETE_KEY: (id) => `/api/admin/auto-rss/keys/${id}`,
   ADMIN_AUTO_RSS_TEST_DRY_RUN: '/api/admin/auto-rss/test-dry-run',
   ADMIN_AUTO_RSS_DELIVERY_STATUS: (id) => `/api/admin/auto-rss/deliveries/${id}/live-status`,

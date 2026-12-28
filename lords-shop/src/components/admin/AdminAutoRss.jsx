@@ -143,6 +143,19 @@ const AdminAutoRss = ({ fetchResourcesAndGems }) => {
     }
   };
 
+  const handleReassignKey = async (keyId, newResourceId) => {
+    try {
+      await apiPut(getFullUrl(API_ENDPOINTS.ADMIN_AUTO_RSS_REASSIGN_KEY(keyId)), {
+        resource_id: newResourceId ? parseInt(newResourceId, 10) : null,
+      });
+      toast.success('Прив’язку ключа до паку оновлено');
+      await loadOverview();
+      if (fetchResourcesAndGems) fetchResourcesAndGems();
+    } catch (error) {
+      handleApiError(error, 'Не вдалося перепризначити ключ');
+    }
+  };
+
   const handleDeleteKey = async (keyId, maskedCode) => {
     if (!window.confirm(`Видалити ключ ${maskedCode} з пулу?`)) return;
     try {
@@ -323,7 +336,7 @@ const AdminAutoRss = ({ fetchResourcesAndGems }) => {
             >
               {resources.map((r) => (
                 <option key={r.id} value={r.id}>
-                  #{r.id} — {r.name} ({r.auto_delivery_enabled ? `Авто ON • ${r.auto_stock} шт.` : 'Авто OFF'})
+                  #{r.id} — {r.name} ({r.desc ? `${r.desc.trim().slice(0, 26)} • ` : ''}${r.price} • {r.auto_delivery_enabled ? `Авто ON • ${r.auto_stock} шт.` : 'Авто OFF'})
                 </option>
               ))}
             </select>
@@ -418,7 +431,7 @@ const AdminAutoRss = ({ fetchResourcesAndGems }) => {
                 >
                   {resources.map((r) => (
                     <option key={r.id} value={r.id}>
-                      #{r.id} — {r.name} (залишок: {r.auto_stock})
+                      #{r.id} — {r.name} ({r.desc ? `${r.desc.trim().slice(0, 20)} • ` : ''}залишок: {r.auto_stock})
                     </option>
                   ))}
                 </select>
@@ -557,7 +570,20 @@ const AdminAutoRss = ({ fetchResourcesAndGems }) => {
                 {keys.map((k) => (
                   <tr key={k.id} className="hover:bg-white/[0.02] transition-colors">
                     <td className="py-3 px-4 font-mono text-slate-100">{k.masked_code}</td>
-                    <td className="py-3 px-4 text-slate-200">{k.resource_name}</td>
+                    <td className="py-3 px-4 text-slate-200">
+                      <select
+                        value={k.resource_id ?? ''}
+                        onChange={(e) => handleReassignKey(k.id, e.target.value)}
+                        className="h-8 px-2.5 rounded-lg bg-[#070b12] border border-white/[0.08] focus:border-slate-500 text-xs text-slate-200 outline-none max-w-[220px]"
+                      >
+                        <option value="">Не прив’язано</option>
+                        {resources.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            #{r.id} {r.name} {r.desc ? `(${r.desc.trim().slice(0, 22)})` : ''} — ${r.price}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
                     <td className="py-3 px-4 font-mono text-slate-400">
                       <span>{k.pack_code || '—'}</span>
                       {k.pack_mismatch && (

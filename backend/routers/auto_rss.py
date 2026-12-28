@@ -50,6 +50,10 @@ class DispatchOrderRequest(BaseModel):
     force_dry_run: Optional[bool] = None
 
 
+class ReassignKeyRequest(BaseModel):
+    resource_id: Optional[int] = None
+
+
 def _pack_matches_resource_name(pack_code: str, resource_name: str) -> bool:
     """Check if provider packId (e.g. '44444') appears in resource name (e.g. '44444' or '4/4/4/4/4')."""
     if not pack_code or not resource_name:
@@ -287,6 +291,28 @@ def toggle_key(
     db.commit()
     _invalidate_resources_cache()
     return {"status": "success", "id": key.id, "is_active": bool(key.is_active)}
+
+
+@router.put("/keys/{key_id}/resource")
+def reassign_key_resource(
+    key_id: int,
+    payload: ReassignKeyRequest,
+    db: Session = Depends(get_db),
+    current_admin: models.UserDB = Depends(get_current_admin),
+):
+    key = db.query(models.AutoRssKeyDB).filter(models.AutoRssKeyDB.id == key_id).first()
+    if not key:
+        raise HTTPException(status_code=404, detail="Ключ не знайдено")
+    if payload.resource_id is not None:
+        res = db.query(models.ResourceDB).filter(models.ResourceDB.id == payload.resource_id).first()
+        if not res:
+            raise HTTPException(status_code=404, detail="Пак ресурсів не знайдено")
+        key.resource_id = res.id
+    else:
+        key.resource_id = None
+    db.commit()
+    _invalidate_resources_cache()
+    return {"status": "success", "id": key.id, "resource_id": key.resource_id}
 
 
 @router.delete("/keys/{key_id}")

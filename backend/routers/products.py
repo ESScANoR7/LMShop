@@ -429,6 +429,10 @@ def update_all_resources(resources: list[schemas.ResourceCreate], db: Session = 
     # Видаляємо лише ті ресурси, яких більше немає в списку
     for old_id in list(existing_map.keys()):
         if old_id not in kept_ids:
+            # Відв'язуємо ключі автодоставки перед видаленням паку (щоб не було FK IntegrityError і ключі не пропали)
+            db.query(models.AutoRssKeyDB).filter(
+                models.AutoRssKeyDB.resource_id == old_id
+            ).update({"resource_id": None}, synchronize_session=False)
             tg_delete_product(db, "res", old_id)
             db.delete(existing_map[old_id])
     db.commit()
