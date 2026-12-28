@@ -52,6 +52,8 @@ const ArmyPlannerTab = ({
   bagDays = 0,
   onOpenBag,
   incomingBagTrigger = null,
+  event120: externalEvent120,
+  setEvent120: externalSetEvent120,
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -61,8 +63,10 @@ const ArmyPlannerTab = ({
   const [plannerMode, setPlannerMode] = useState('target');
   // In 'target' mode: 'speedups' (Gems Builder optimal speedups) | 'direct_gems' (Train Now direct gems)
   const [payMethod, setPayMethod] = useState('speedups');
-  // 120% Speed Up Event toggle (1d = 28.8h)
-  const [event120, setEvent120] = useState(false);
+  // 120% Speed Up Event toggle (synced with parent Calculator when provided)
+  const [localEvent120, setLocalEvent120] = useState(false);
+  const event120 = externalEvent120 !== undefined ? externalEvent120 : localEvent120;
+  const setEvent120 = externalSetEvent120 || setLocalEvent120;
 
   // User's owned speedup days (used in both modes!)
   const [ownedDays, setOwnedDays] = useState(() => readPref('lt_calc_owned_days', ''));

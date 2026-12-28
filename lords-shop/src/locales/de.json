@@ -394,6 +394,7 @@
       "tier": "Truppenstufe (Tier)",
       "troopType": "Truppentyp",
       "time": "Trainingszeit",
+      "speedupsWith120": "Benötigte Beschleuniger (120%-Event)",
       "mightGain": "Machtzuwachs",
       "gemsApprox": "Gems zum Beenden",
       "resources": "Benötigte Ressourcen",

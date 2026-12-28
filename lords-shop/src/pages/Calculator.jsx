@@ -11,9 +11,11 @@ import {
   ArrowRight,
   Swords,
   Castle,
+  Zap,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ArmyPlannerTab from '../components/calculator/ArmyPlannerTab';
+import { minSpeedupCombo } from '../utils/armyOptimizer';
 
 // ==========================================
 // ОФІЦІЙНІ КОНСТАНТИ LORDS MOBILE (IGG + D-CLM)
@@ -116,6 +118,7 @@ const Calculator = () => {
   // Синхронізовані між Казармою і Конвертером налаштування
   const [trainSpeed, setTrainSpeed] = useState(() => readStored('lt_calc_train_speed', '350'));
   const [subsidy, setSubsidy] = useState(() => readStored('lt_calc_train_subsidy', '0'));
+  const [event120, setEvent120] = useState(false);
 
   // T1–T4 Казарма
   const [trainAmount, setTrainAmount] = useState('');
@@ -216,9 +219,11 @@ const Calculator = () => {
     const mask = TROOP_TYPE_MASK[trainType];
     const costMult = 1 - clampedSubsidy / 100;
     const secs = amount > 0 ? (tier.time * amount) / (1 + safeTrainSpeed / 100) : 0;
-    const days = secs / 86400;
+    const effectiveSpeedupSecs = event120 ? secs / 1.2 : secs;
+    const days = effectiveSpeedupSecs / 86400;
+    const rawDays = secs / 86400;
     const might = amount * tier.might;
-    const gems = calcIggTimeGems(secs);
+    const gems = event120 ? minSpeedupCombo(secs, true).gems : calcIggTimeGems(secs);
     const rss = {
       food: amount * tier.rss * mask.food * costMult,
       stone: amount * tier.rss * mask.stone * costMult,
@@ -227,8 +232,8 @@ const Calculator = () => {
       gold: amount * tier.gold * costMult,
     };
     const maxRss = Math.max(rss.food, rss.stone, rss.wood, rss.ore, rss.gold);
-    return { amount, tier, mask, secs, days, might, gems, rss, maxRss };
-  }, [trainAmount, trainTier, trainType, safeTrainSpeed, clampedSubsidy]);
+    return { amount, tier, mask, secs, effectiveSpeedupSecs, days, rawDays, might, gems, rss, maxRss };
+  }, [trainAmount, trainTier, trainType, safeTrainSpeed, clampedSubsidy, event120]);
 
   // 2. Розрахунки T5 (формули 1-в-1 з D-CLM js.js)
   const t5Calc = useMemo(() => {
@@ -269,10 +274,11 @@ const Calculator = () => {
   // 4. Розрахунки Конвертера
   const convCalc = useMemo(() => {
     const days = Math.max(0, parseFloat(convDays) || 0);
+    const effectiveDays = event120 ? days * 1.2 : days;
     const tier = TROOP_TIERS[convTier];
     const mask = TROOP_TYPE_MASK[convType];
     const costMult = 1 - clampedSubsidy / 100;
-    const units = days > 0 ? Math.floor((days * 86400 * (1 + safeTrainSpeed / 100)) / tier.time) : 0;
+    const units = effectiveDays > 0 ? Math.floor((effectiveDays * 86400 * (1 + safeTrainSpeed / 100)) / tier.time) : 0;
     const might = units * tier.might;
     const gems = days > 0 ? Math.ceil(days * 1500) : 0;
     const rss = {
@@ -283,8 +289,8 @@ const Calculator = () => {
       gold: units * tier.gold * costMult,
     };
     const maxRss = Math.max(rss.food, rss.stone, rss.wood, rss.ore, rss.gold);
-    return { days, tier, mask, units, might, gems, rss, maxRss };
-  }, [convDays, convTier, convType, safeTrainSpeed, clampedSubsidy]);
+    return { days, effectiveDays, tier, mask, units, might, gems, rss, maxRss };
+  }, [convDays, convTier, convType, safeTrainSpeed, clampedSubsidy, event120]);
 
   const handleTransferBag = () => {
     if (bagCalc.decDays > 0) {
@@ -491,19 +497,44 @@ const Calculator = () => {
                     {t('calculator.train.heading', 'Тренування військ T1–T4')}
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setTrainAmount('')}
-                  className="h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
-                  style={{
-                    background: 'var(--bg-base)',
-                    borderColor: 'var(--border-default)',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  <span>{t('calculator.reset', 'Скинути')}</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEvent120((prev) => !prev)}
+                    className="h-8 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                    style={
+                      event120
+                        ? {
+                            background: 'rgba(16, 185, 129, 0.14)',
+                            borderColor: 'rgba(16, 185, 129, 0.45)',
+                            color: '#34d399',
+                          }
+                        : {
+                            background: 'var(--bg-base)',
+                            borderColor: 'var(--border-default)',
+                            color: 'var(--text-secondary)',
+                          }
+                    }
+                    title={t('calculator.planner.event120Tooltip', 'Івент 120% прискорювачів: 24г дає 28.8г (+20% ефективності)')}
+                  >
+                    <Zap className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>120%</span>
+                    <span className="font-mono text-[10px] opacity-80">{event120 ? 'ON' : 'OFF'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTrainAmount('')}
+                    className="h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                    style={{
+                      background: 'var(--bg-base)',
+                      borderColor: 'var(--border-default)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>{t('calculator.reset', 'Скинути')}</span>
+                  </button>
+                </div>
               </div>
 
               {/* Tier selector */}
@@ -643,17 +674,38 @@ const Calculator = () => {
                 style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
               >
                 <div>
-                  <div className="text-xs font-medium mb-1" style={{ color: 'var(--text-muted)' }}>
-                    {t('calculator.train.time', 'Час тренування')}
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                      {event120
+                        ? t('calculator.train.speedupsWith120', 'Потрібно прискорювачів (івент 120%)')
+                        : t('calculator.train.time', 'Час тренування')}
+                    </span>
+                    {event120 && (
+                      <span
+                        className="text-[10px] font-mono px-1.5 py-0.5 rounded border"
+                        style={{
+                          background: 'rgba(16, 185, 129, 0.1)',
+                          borderColor: 'rgba(16, 185, 129, 0.3)',
+                          color: '#34d399',
+                        }}
+                      >
+                        ×1.20
+                      </span>
+                    )}
                   </div>
                   <div
                     className="text-3xl font-semibold font-mono tabular-nums tracking-[-0.02em]"
                     style={{ color: 'var(--text-primary)' }}
                   >
-                    {formatTime(trainCalc.secs)}
+                    {formatTime(trainCalc.effectiveSpeedupSecs)}
                   </div>
                   <div className="text-xs font-mono tabular-nums mt-1" style={{ color: 'var(--text-muted)' }}>
                     {trainCalc.days.toFixed(2)} {uDays}
+                    {event120 && trainCalc.rawDays > 0 && (
+                      <span className="ml-2">
+                        ({t('calculator.train.time', 'Час тренування')}: {trainCalc.rawDays.toFixed(2)} {uDays})
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -1065,19 +1117,44 @@ const Calculator = () => {
                     {t('calculator.convert.heading', 'Конвертер: дні у війська')}
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setConvDays('')}
-                  className="h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
-                  style={{
-                    background: 'var(--bg-base)',
-                    borderColor: 'var(--border-default)',
-                    color: 'var(--text-secondary)',
-                  }}
-                >
-                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  <span>{t('calculator.reset', 'Скинути')}</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEvent120((prev) => !prev)}
+                    className="h-8 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                    style={
+                      event120
+                        ? {
+                            background: 'rgba(16, 185, 129, 0.14)',
+                            borderColor: 'rgba(16, 185, 129, 0.45)',
+                            color: '#34d399',
+                          }
+                        : {
+                            background: 'var(--bg-base)',
+                            borderColor: 'var(--border-default)',
+                            color: 'var(--text-secondary)',
+                          }
+                    }
+                    title={t('calculator.planner.event120Tooltip', 'Івент 120% прискорювачів: 24г дає 28.8г (+20% ефективності)')}
+                  >
+                    <Zap className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>120%</span>
+                    <span className="font-mono text-[10px] opacity-80">{event120 ? 'ON' : 'OFF'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConvDays('')}
+                    className="h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+                    style={{
+                      background: 'var(--bg-base)',
+                      borderColor: 'var(--border-default)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>{t('calculator.reset', 'Скинути')}</span>
+                  </button>
+                </div>
               </div>
 
               {/* Tier selector */}
@@ -1215,9 +1292,23 @@ const Calculator = () => {
                 style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
               >
                 <div>
-                  <div className="text-xs font-medium mb-1" style={{ color: 'var(--text-muted)' }}>
-                    {t('calculator.convert.resultUnits', 'Вийде військ')} ({convTier} ·{' '}
-                    {troopTypes.find((x) => x.id === convType)?.label})
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                      {t('calculator.convert.resultUnits', 'Вийде військ')} ({convTier} ·{' '}
+                      {troopTypes.find((x) => x.id === convType)?.label})
+                    </span>
+                    {event120 && (
+                      <span
+                        className="text-[10px] font-mono px-1.5 py-0.5 rounded border"
+                        style={{
+                          background: 'rgba(16, 185, 129, 0.1)',
+                          borderColor: 'rgba(16, 185, 129, 0.3)',
+                          color: '#34d399',
+                        }}
+                      >
+                        ×1.20
+                      </span>
+                    )}
                   </div>
                   <div
                     className="text-3xl font-semibold font-mono tabular-nums tracking-[-0.02em] flex items-center gap-2.5"
@@ -1226,6 +1317,11 @@ const Calculator = () => {
                     <Swords className="w-6 h-6" strokeWidth={1.75} style={{ color: 'var(--text-secondary)' }} />
                     <span>{convCalc.units.toLocaleString()}</span>
                   </div>
+                  {event120 && convCalc.days > 0 && (
+                    <div className="text-xs font-mono tabular-nums mt-1" style={{ color: '#34d399' }}>
+                      {convCalc.days} {uDays} → {convCalc.effectiveDays.toFixed(1)} {uDays}
+                    </div>
+                  )}
                 </div>
 
                 <div
@@ -1280,6 +1376,8 @@ const Calculator = () => {
             bagDays={bagCalc.decDays}
             onOpenBag={() => setActiveTab('speedups')}
             incomingBagTrigger={plannerBagTrigger}
+            event120={event120}
+            setEvent120={setEvent120}
           />
         )}
 

@@ -394,6 +394,7 @@
       "tier": "Troop tier",
       "troopType": "Troop type",
       "time": "Training time",
+      "speedupsWith120": "Speedups needed (120% event)",
       "mightGain": "Might gain",
       "gemsApprox": "Gems to finish",
       "resources": "Required resources",
