@@ -13,6 +13,7 @@ import {
   Zap,
   Clock,
   CheckCircle2,
+  Info,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useCurrency } from '../../context/CurrencyContext';
@@ -1089,6 +1090,24 @@ const ArmyPlannerTab = ({
                   className="lords-input w-full h-11 px-3 font-mono text-sm tabular-nums"
                 />
               </div>
+            </div>
+
+            {/* Quiet rebuild cost notice */}
+            <div
+              className="p-3.5 rounded-xl border flex items-start gap-2.5"
+              style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+            >
+              <Info
+                className="w-4 h-4 flex-shrink-0 mt-0.5"
+                strokeWidth={1.75}
+                style={{ color: 'var(--gold)' }}
+              />
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                {t(
+                  'calculator.planner.rebuildNotice',
+                  'Враховуйте витрати на перебудову будівель до 25 рівня (+1 Золотий Молот = 2,000 Gems за кожну): Казарма ≈ 9 дн, Маєток ≈ 4.5 дн, Лікарня ≈ 2.5 дн (залежить від вашої швидкості будівництва). Перебудова окупається лише на великих обсягах тренування.'
+                )}
+              </p>
             </div>
           </div>
         </section>

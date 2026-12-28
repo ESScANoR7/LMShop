@@ -491,6 +491,7 @@
       "capPerBarrack": "1 barrack trains",
       "currentBarracks": "Current barracks",
       "currentManors": "Current Lv25 manors",
+      "rebuildNotice": "Keep Lv25 rebuild costs in mind (+1 Golden Hammer = 2,000 Gems per building): Barracks ≈ 9d, Manor ≈ 4.5d, Infirmary ≈ 2.5d (varies with construction speed). Rebuilding pays off mainly on large training pushes.",
       "tableTitle": "Comparison: Manors vs Barracks (Gems cost)",
       "tableSubtitle": "Click any row to inspect its exact speedup bundle and load it into Gems Builder",
       "colSetup": "Layout",
