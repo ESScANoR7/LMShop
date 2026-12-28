@@ -491,7 +491,7 @@
       "capPerBarrack": "1 Kaserne trainiert",
       "currentBarracks": "Kasernen aktuell",
       "currentManors": "Anwesen Lv25 aktuell",
-      "rebuildNotice": "Beachte die Umbaukosten auf Lv25 (+1 Goldener Hammer = 2.000 Gems pro Gebäude): Kaserne ≈ 9T, Anwesen ≈ 4,5T, Lazarett ≈ 2,5T (abhängig vom Bautempo). Ein Umbau lohnt sich vor allem bei großen Trainingsmengen.",
+      "rebuildNotice": "Beachte die Umbaukosten auf Lv25 (+1 Goldener Hammer = 2.000 Gems pro Gebäude): Kaserne ≈ 9T, Anwesen ≈ 4,5T, Lazarett ≈ 2,5T (abhängig vom Bautempo). Ein Umbau lohnt sich vor allem bei großen Trainingsmengen (ab 300 Tagen oder mehr).",
       "tableTitle": "Vergleich: Anwesen vs Kasernen (Gem-Kosten)",
       "tableSubtitle": "Klicke auf eine Zeile, um das genaue Beschleuniger-Set zu sehen und in den Gems Builder zu laden",
       "colSetup": "Layout",
