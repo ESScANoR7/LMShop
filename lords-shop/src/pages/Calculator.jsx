@@ -143,6 +143,9 @@ const Calculator = () => {
   const [convTier, setConvTier] = useState('T4');
   const [convType, setConvType] = useState('inf');
 
+  // Тригер перенесення днів із Сумки в Пропорцію армії
+  const [plannerBagTrigger, setPlannerBagTrigger] = useState(null);
+
   // Автозбереження в localStorage
   useEffect(() => {
     try {
@@ -288,6 +291,13 @@ const Calculator = () => {
       setConvDays(bagCalc.decDays.toFixed(2));
     }
     setActiveTab('convert');
+  };
+
+  const handleTransferBagToPlanner = () => {
+    if (bagCalc.decDays > 0) {
+      setPlannerBagTrigger({ days: bagCalc.decDays, ts: Date.now() });
+    }
+    setActiveTab('planner');
   };
 
   const tabs = [
@@ -1004,16 +1014,33 @@ const Calculator = () => {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleTransferBag}
-                  disabled={bagCalc.totalMins <= 0}
-                  className="w-full h-11 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors duration-150 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-                  style={{ background: 'var(--accent)', color: '#ffffff' }}
-                >
-                  <span>{t('calculator.speedups.transferBtn', 'Перенести дні в Конвертер')}</span>
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
-                </button>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={handleTransferBagToPlanner}
+                    disabled={bagCalc.totalMins <= 0}
+                    className="w-full h-11 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors duration-150 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    style={{ background: 'var(--accent)', color: '#ffffff' }}
+                  >
+                    <span>{t('calculator.speedups.transferPlannerBtn', 'Перенести в Пропорцію армії')}</span>
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleTransferBag}
+                    disabled={bagCalc.totalMins <= 0}
+                    className="w-full h-10 px-4 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors duration-150 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    style={{
+                      background: 'var(--bg-base)',
+                      borderColor: 'var(--border-default)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <span>{t('calculator.speedups.transferBtn', 'Перенести дні в Конвертер')}</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </button>
+                </div>
               </div>
             </aside>
           </div>
@@ -1250,6 +1277,9 @@ const Calculator = () => {
             trainSpeed={trainSpeed}
             setTrainSpeed={setTrainSpeed}
             formatTime={formatTime}
+            bagDays={bagCalc.decDays}
+            onOpenBag={() => setActiveTab('speedups')}
+            incomingBagTrigger={plannerBagTrigger}
           />
         )}
 
