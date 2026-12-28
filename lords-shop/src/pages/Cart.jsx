@@ -17,6 +17,7 @@ import {
   MessageCircle,
   ArrowRight,
   Tag,
+  Zap,
 } from 'lucide-react';
 import { getImageUrl } from '../config/api';
 import { Link, useNavigate } from 'react-router-dom';
@@ -155,6 +156,9 @@ const Cart = () => {
 
   const hasAccountInCart = cart.some((item) => item.type === 'account');
   const isTopupCart = cart.some((item) => item.type === 'topup');
+  const hasAutoRssInCart = cart.some(
+    (item) => (item.type === 'rss' || item.type === 'resources') && Boolean(item.product?.auto_delivery_enabled)
+  );
 
   useEffect(() => {
     if (isLoggedIn && user && user.balance >= localTotal && localTotal > 0 && !hasAccountInCart && !isTopupCart) {
@@ -887,6 +891,61 @@ const Cart = () => {
                   );
                 })()}
               </div>
+
+              {/* Auto-RSS 24/7 instant balance hint */}
+              {hasAutoRssInCart &&
+                (paymentMethod !== 'balance' || !isLoggedIn || !user || user.balance < localTotal) && (
+                  <div
+                    className="mb-5 p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    style={{
+                      background: 'rgba(16, 185, 129, 0.08)',
+                      borderColor: 'rgba(16, 185, 129, 0.26)',
+                    }}
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <Zap
+                        className="w-4 h-4 flex-shrink-0 mt-0.5"
+                        strokeWidth={1.75}
+                        style={{ color: '#34d399' }}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+                          {t('cart.autoRssHintTitle', 'Миттєва автодоставка 24/7')}
+                        </div>
+                        <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                          {t(
+                            'cart.autoRssHintDesc',
+                            'Для миттєвої доставки 24/7 оплатіть монетами з балансу'
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    {isLoggedIn && user && user.balance >= localTotal && !hasAccountInCart && !isTopupCart ? (
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod('balance')}
+                        className="h-9 px-3.5 rounded-[10px] text-xs font-semibold whitespace-nowrap flex-shrink-0 transition-colors duration-150 cursor-pointer"
+                        style={{ background: 'var(--gold)', color: '#090d14' }}
+                      >
+                        {t('cart.autoRssSwitchBalanceBtn', 'Обрати баланс')}
+                      </button>
+                    ) : (
+                      <Link
+                        to="/topup"
+                        className="h-9 px-3.5 rounded-[10px] border text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap flex-shrink-0 transition-colors duration-150"
+                        style={{
+                          background: 'var(--bg-base)',
+                          borderColor: 'rgba(16, 185, 129, 0.35)',
+                          color: '#34d399',
+                        }}
+                      >
+                        <Coins className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        <span>{t('cart.autoRssTopupBtn', 'Поповнити баланс')}</span>
+                      </Link>
+                    )}
+                  </div>
+                )}
 
               {/* Promo Code */}
               <div className="mb-5 pt-4 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
