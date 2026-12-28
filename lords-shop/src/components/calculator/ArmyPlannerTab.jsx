@@ -1,0 +1,770 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Castle,
+  Gem,
+  PackageOpen,
+  RotateCcw,
+  Plus,
+  Minus,
+  Check,
+  ArrowRight,
+  Sparkles,
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useCurrency } from '../../context/CurrencyContext';
+import { apiGet } from '../../config/apiClient';
+import { API_ENDPOINTS, getFullUrl } from '../../config/api';
+import {
+  STORE_SPEEDUPS,
+  evaluateArmyComposition,
+  evaluateBarracksScenarios,
+} from '../../utils/armyOptimizer';
+
+const EMPTY_ROW = { inf: '', rng: '', cav: '', siege: '' };
+
+function readPref(key, fallback) {
+  try {
+    const v = localStorage.getItem(key);
+    return v !== null ? v : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function formatCompact(num) {
+  const n = Math.round(num);
+  if (!n || n <= 0) return '0';
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2).replace(/\.?0+$/, '')}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(2).replace(/\.?0+$/, '')}M`;
+  if (n >= 1e3) return `${(n / 1e3).toFixed(1).replace(/\.0$/, '')}K`;
+  return n.toLocaleString();
+}
+
+const ArmyPlannerTab = ({ trainSpeed, setTrainSpeed, formatTime }) => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { formatAmount } = useCurrency();
+
+  // Army composition inputs (in MILLIONS, e.g. 4 = 4M, 0.5 = 500K)
+  const [armyM, setArmyM] = useState({
+    T4: { inf: '4', rng: '4', cav: '4', siege: '' },
+    T2: { inf: '10', rng: '10', cav: '10', siege: '' },
+    T3: { ...EMPTY_ROW },
+    T1: { ...EMPTY_ROW },
+  });
+
+  const [subsidies, setSubsidies] = useState({
+    T4: '30',
+    T2: '40',
+    T3: '30',
+    T1: '40',
+  });
+
+  const [showExtraTiers, setShowExtraTiers] = useState(false);
+
+  // Castle buildings settings (persisted)
+  const [currentBarracks, setCurrentBarracks] = useState(() => readPref('lt_calc_barracks', '1'));
+  const [currentManors, setCurrentManors] = useState(() => readPref('lt_calc_manors', '15'));
+  const [capPerBarrack, setCapPerBarrack] = useState(() => readPref('lt_calc_cap_per_barrack', '13000'));
+
+  // Selected scenario for GemsBuilder prefill (null = auto-pick best)
+  const [selectedBarracks, setSelectedBarracks] = useState(null);
+
+  // Live store prices from API
+  const [storePrices, setStorePrices] = useState({ rssUnitPrice: null, gemRatePer100k: null });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('lt_calc_barracks', currentBarracks);
+      localStorage.setItem('lt_calc_manors', currentManors);
+      localStorage.setItem('lt_calc_cap_per_barrack', capPerBarrack);
+    } catch {}
+  }, [currentBarracks, currentManors, capPerBarrack]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      apiGet(getFullUrl(API_ENDPOINTS.RESOURCES)).catch(() => []),
+      apiGet(getFullUrl(API_ENDPOINTS.GEMS)).catch(() => []),
+    ]).then(([rssList, gemList]) => {
+      if (!active) return;
+      let rssPrice = null;
+      if (Array.isArray(rssList) && rssList.length > 0) {
+        const autoOrFirst = rssList.find((r) => r.auto_delivery_enabled) || rssList[0];
+        const p = parseFloat(autoOrFirst?.price);
+        if (!Number.isNaN(p) && p > 0) rssPrice = p;
+      }
+      let gemRate = null;
+      if (Array.isArray(gemList) && gemList.length > 0) {
+        const p = parseFloat(gemList[0]?.rate);
+        if (!Number.isNaN(p) && p > 0) gemRate = p;
+      }
+      setStorePrices({ rssUnitPrice: rssPrice, gemRatePer100k: gemRate });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const updateTroopM = (tier, type, value) => {
+    setArmyM((prev) => ({
+      ...prev,
+      [tier]: { ...prev[tier], [type]: value },
+    }));
+  };
+
+  const updateSubsidy = (tier, raw) => {
+    if (raw === '') {
+      setSubsidies((prev) => ({ ...prev, [tier]: '' }));
+      return;
+    }
+    const n = parseFloat(raw);
+    if (Number.isNaN(n)) return;
+    const clamped = Math.min(100, Math.max(0, n));
+    setSubsidies((prev) => ({ ...prev, [tier]: String(clamped) }));
+  };
+
+  const applyPreset = (presetId) => {
+    if (presetId === 'trap_4_10') {
+      setArmyM({
+        T4: { inf: '4', rng: '4', cav: '4', siege: '' },
+        T2: { inf: '10', rng: '10', cav: '10', siege: '' },
+        T3: { ...EMPTY_ROW },
+        T1: { ...EMPTY_ROW },
+      });
+    } else if (presetId === 'solo_2_6') {
+      setArmyM({
+        T4: { inf: '2', rng: '2', cav: '2', siege: '' },
+        T2: { inf: '6', rng: '6', cav: '6', siege: '' },
+        T3: { ...EMPTY_ROW },
+        T1: { ...EMPTY_ROW },
+      });
+    } else if (presetId === 'rally_6_15') {
+      setArmyM({
+        T4: { inf: '6', rng: '6', cav: '6', siege: '' },
+        T2: { inf: '15', rng: '15', cav: '15', siege: '' },
+        T3: { ...EMPTY_ROW },
+        T1: { ...EMPTY_ROW },
+      });
+    }
+  };
+
+  const handleReset = () => {
+    setArmyM({
+      T4: { ...EMPTY_ROW },
+      T2: { ...EMPTY_ROW },
+      T3: { ...EMPTY_ROW },
+      T1: { ...EMPTY_ROW },
+    });
+    setSelectedBarracks(null);
+  };
+
+  // Convert millions input -> raw units
+  const armyUnits = useMemo(() => {
+    const out = {};
+    for (const tier of ['T4', 'T2', 'T3', 'T1']) {
+      if (!showExtraTiers && (tier === 'T3' || tier === 'T1')) {
+        out[tier] = { inf: 0, rng: 0, cav: 0, siege: 0 };
+        continue;
+      }
+      out[tier] = {
+        inf: Math.max(0, (parseFloat(armyM[tier]?.inf) || 0) * 1e6),
+        rng: Math.max(0, (parseFloat(armyM[tier]?.rng) || 0) * 1e6),
+        cav: Math.max(0, (parseFloat(armyM[tier]?.cav) || 0) * 1e6),
+        siege: Math.max(0, (parseFloat(armyM[tier]?.siege) || 0) * 1e6),
+      };
+    }
+    return out;
+  }, [armyM, showExtraTiers]);
+
+  const comp = useMemo(() => evaluateArmyComposition(armyUnits, subsidies), [armyUnits, subsidies]);
+
+  const opt = useMemo(
+    () =>
+      evaluateBarracksScenarios({
+        tierTotals: comp.tierTotals,
+        currentBarracks,
+        currentManors,
+        capPerBarrack,
+        currentSpeed: trainSpeed,
+      }),
+    [comp.tierTotals, currentBarracks, currentManors, capPerBarrack, trainSpeed]
+  );
+
+  const activeScenario = useMemo(() => {
+    if (!opt.scenarios.length) return null;
+    if (selectedBarracks !== null) {
+      const found = opt.scenarios.find((s) => s.barracks === selectedBarracks);
+      if (found) return found;
+    }
+    return opt.bestScenario;
+  }, [opt, selectedBarracks]);
+
+  const savingsVsCurrent =
+    opt.currentScenario && opt.bestScenario
+      ? Math.max(0, opt.currentScenario.optimalGems - opt.bestScenario.optimalGems)
+      : 0;
+
+  const estimatedBanksCount = comp.banks44444 > 0 ? Math.ceil(comp.banks44444) : 0;
+  const estRssUsd =
+    storePrices.rssUnitPrice && estimatedBanksCount > 0
+      ? estimatedBanksCount * storePrices.rssUnitPrice
+      : null;
+
+  const activeGemPacks100k = activeScenario ? Math.ceil(activeScenario.optimalGems / 100000) : 0;
+  const estGemsUsd =
+    storePrices.gemRatePer100k && activeGemPacks100k > 0
+      ? activeGemPacks100k * storePrices.gemRatePer100k
+      : null;
+
+  const handleOpenGemsBuilder = () => {
+    if (!activeScenario) return;
+    const prefillSpeedups = STORE_SPEEDUPS.filter((sp) => (activeScenario.optimalCounts[sp.id] || 0) > 0).map(
+      (sp) => ({
+        id: sp.id,
+        quantity: activeScenario.optimalCounts[sp.id],
+      })
+    );
+    navigate('/gems-builder', {
+      state: {
+        prefillSpeedups,
+        fromCalculator: true,
+      },
+    });
+  };
+
+  const visibleTiers = showExtraTiers ? ['T4', 'T2', 'T3', 'T1'] : ['T4', 'T2'];
+
+  const troopCols = [
+    { id: 'inf', label: t('calculator.types.inf', 'Піхота') },
+    { id: 'rng', label: t('calculator.types.rng', 'Лучники') },
+    { id: 'cav', label: t('calculator.types.cav', 'Кавалерія') },
+    { id: 'siege', label: t('calculator.types.siege', 'Осада') },
+  ];
+
+  const rssRows = [
+    { key: 'food', label: t('calculator.results.food', 'Їжа'), icon: '/items/f60.png' },
+    { key: 'stone', label: t('calculator.results.stone', 'Камінь'), icon: '/items/s15.png' },
+    { key: 'wood', label: t('calculator.results.wood', 'Дерево'), icon: '/items/w15.png' },
+    { key: 'ore', label: t('calculator.results.ore', 'Руда'), icon: '/items/o15.png' },
+    { key: 'gold', label: t('calculator.results.gold', 'Золото'), icon: '/items/g6.png', isGold: true },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT (desktop): Results & Shop Bridge */}
+        <aside className="lg:col-span-5 lg:order-1 space-y-4 lg:sticky lg:top-24">
+          <div
+            className="rounded-2xl p-6 border space-y-5"
+            style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+          >
+            <div>
+              <div className="text-xs font-medium mb-1" style={{ color: 'var(--text-muted)' }}>
+                {t('calculator.planner.totalArmy', 'Загальна армія')}
+              </div>
+              <div
+                className="text-3xl font-semibold font-mono tabular-nums tracking-[-0.02em]"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {formatCompact(comp.totalUnits)}
+              </div>
+              <div className="flex items-center justify-between text-xs font-mono tabular-nums mt-1.5">
+                <span style={{ color: '#34d399' }}>+{formatCompact(comp.totalMight)} Might</span>
+                {activeScenario && (
+                  <span style={{ color: 'var(--text-muted)' }}>
+                    {activeScenario.totalDays.toFixed(1)} {t('calculator.units.daysShort', 'дн')}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Best Scenario Summary Banner */}
+            {opt.bestScenario && (
+              <div
+                className="rounded-xl p-3.5 border space-y-1.5"
+                style={{
+                  background: 'rgba(16, 185, 129, 0.08)',
+                  borderColor: 'rgba(16, 185, 129, 0.28)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold inline-flex items-center gap-1.5" style={{ color: '#34d399' }}>
+                    <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>{t('calculator.planner.bestBuildTitle', 'Найвигідніша схема')}</span>
+                  </span>
+                  <span className="font-mono text-xs font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                    {opt.bestScenario.barracks} {t('calculator.planner.barrackShort', 'каз.')} /{' '}
+                    {opt.bestScenario.manors} {t('calculator.planner.manorShort', 'маєт.')}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                  {opt.bestScenario.isCurrent
+                    ? t('calculator.planner.alreadyOptimal', 'Ваша поточна кількість казарм вже найвигідніша по Gems')
+                    : opt.bestScenario.delta > 0
+                      ? t('calculator.planner.addBarracksAdvice', {
+                          delta: opt.bestScenario.delta,
+                          saved: formatCompact(savingsVsCurrent),
+                          defaultValue: `Додайте +${opt.bestScenario.delta} казарм замість маєтків — економія ${formatCompact(savingsVsCurrent)} Gems`,
+                        })
+                      : t('calculator.planner.removeBarracksAdvice', {
+                          delta: Math.abs(opt.bestScenario.delta),
+                          saved: formatCompact(savingsVsCurrent),
+                          defaultValue: `Знесіть ${Math.abs(opt.bestScenario.delta)} казарм на користь маєтків — економія ${formatCompact(savingsVsCurrent)} Gems`,
+                        })}
+                </p>
+              </div>
+            )}
+
+            {/* Required Resources */}
+            <div className="pt-4 border-t space-y-2" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                  {t('calculator.train.resources', 'Потрібні ресурси')}
+                </span>
+                {estimatedBanksCount > 0 && (
+                  <span className="text-xs font-mono tabular-nums" style={{ color: 'var(--gold)' }}>
+                    ~{estimatedBanksCount} {t('calculator.planner.banksShort', 'банків')}
+                    {estRssUsd !== null && ` · ${formatAmount(estRssUsd)}`}
+                  </span>
+                )}
+              </div>
+              <div className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+                {rssRows.map((row) => (
+                  <div
+                    key={row.key}
+                    className="flex items-center justify-between py-2 px-1"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <img src={row.icon} alt="" className="w-5 h-5 object-contain flex-shrink-0" />
+                      <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                        {row.label}
+                      </span>
+                    </div>
+                    <span
+                      className="font-mono text-sm font-semibold tabular-nums"
+                      style={{ color: row.isGold ? 'var(--gold)' : 'var(--text-primary)' }}
+                    >
+                      {formatCompact(comp.rss[row.key])}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Active Scenario Optimal Speedups Breakdown */}
+            {activeScenario && (
+              <div className="pt-4 border-t space-y-3" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                    {t('calculator.planner.optimalSpeedupsTitle', 'Оптимальні прискорювачі')} (
+                    {activeScenario.barracks} {t('calculator.planner.barrackShort', 'каз.')})
+                  </span>
+                  <span className="font-mono text-sm font-semibold tabular-nums" style={{ color: 'var(--gold)' }}>
+                    {formatCompact(activeScenario.optimalGems)} Gems
+                    {estGemsUsd !== null && (
+                      <span className="text-xs font-normal ml-1.5" style={{ color: 'var(--text-muted)' }}>
+                        (~{formatAmount(estGemsUsd)})
+                      </span>
+                    )}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {STORE_SPEEDUPS.filter((sp) => (activeScenario.optimalCounts[sp.id] || 0) > 0).map((sp) => (
+                    <div
+                      key={sp.id}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border font-mono text-xs tabular-nums"
+                      style={{
+                        background: 'var(--bg-base)',
+                        borderColor: 'var(--border-default)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      <img src={`/items/${sp.icon}`} alt="" className="w-4 h-4 object-contain" />
+                      <span>{sp.label}</span>
+                      <span style={{ color: 'var(--gold)' }}>×{activeScenario.optimalCounts[sp.id].toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Direct 1-click actions to Gems Builder & Resources */}
+                <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleOpenGemsBuilder}
+                    className="flex-1 h-10 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer"
+                    style={{ background: 'var(--gold)', color: '#090d14' }}
+                  >
+                    <Gem className="w-4 h-4" strokeWidth={1.75} />
+                    <span>{t('calculator.planner.fillGemsBuilderBtn', 'Заповнити Gems Builder')}</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+                  </button>
+
+                  <Link
+                    to="/resources"
+                    className="h-10 px-4 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors duration-150"
+                    style={{
+                      background: 'var(--bg-base)',
+                      borderColor: 'var(--border-default)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <PackageOpen className="w-4 h-4" strokeWidth={1.75} style={{ color: 'var(--text-secondary)' }} />
+                    <span>{t('calculator.shopBridge.buyRss', 'Купити ресурси')}</span>
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* RIGHT (desktop): Army Proportions + Castle Buildings Inputs */}
+        <section className="lg:col-span-7 lg:order-2 space-y-6">
+          {/* Card 1: Army Proportions */}
+          <div
+            className="rounded-2xl p-6 border space-y-5"
+            style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+          >
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              <div>
+                <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  {t('calculator.planner.armyHeading', 'Пропорція армії (у мільйонах)')}
+                </h2>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  {t('calculator.planner.armyHint', 'Наприклад: 4 = 4M військ, 0.5 = 500K')}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'solo_2_6', label: '2M / 6M' },
+                  { id: 'trap_4_10', label: '4M / 10M' },
+                  { id: 'rally_6_15', label: '6M / 15M' },
+                ].map((pr) => (
+                  <button
+                    key={pr.id}
+                    type="button"
+                    onClick={() => applyPreset(pr.id)}
+                    className="h-8 px-2.5 rounded-lg border text-xs font-mono transition-colors cursor-pointer"
+                    style={{
+                      background: 'var(--bg-base)',
+                      borderColor: 'var(--border-default)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    {pr.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
+                  style={{
+                    background: 'var(--bg-base)',
+                    borderColor: 'var(--border-default)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>{t('calculator.reset', 'Скинути')}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Tier Rows */}
+            <div className="space-y-4">
+              {visibleTiers.map((tier) => (
+                <div
+                  key={tier}
+                  className="rounded-xl p-4 border space-y-3"
+                  style={{ background: 'var(--bg-base)', borderColor: 'var(--border-default)' }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                      {tier}
+                    </span>
+
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        {t('calculator.planner.subsidyShort', 'Субсидія %')}
+                      </span>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={subsidies[tier]}
+                        onChange={(e) => updateSubsidy(tier, e.target.value)}
+                        className="lords-input w-16 h-8 px-2 text-center font-mono text-xs tabular-nums"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {troopCols.map((col) => (
+                      <div key={col.id} className="space-y-1">
+                        <label className="block text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          {col.label} (M)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.5"
+                          placeholder="0"
+                          value={armyM[tier]?.[col.id] ?? ''}
+                          onChange={(e) => updateTroopM(tier, col.id, e.target.value)}
+                          className="lords-input w-full h-10 px-3 font-mono text-sm tabular-nums"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowExtraTiers((prev) => !prev)}
+              className="h-9 px-3.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              style={{
+                background: 'var(--bg-base)',
+                borderColor: 'var(--border-default)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              {showExtraTiers ? (
+                <>
+                  <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>{t('calculator.planner.hideExtraTiers', 'Сховати T3 та T1')}</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>{t('calculator.planner.addExtraTiers', 'Додати T3 / T1')}</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Card 2: Castle Buildings (Manors vs Barracks) */}
+          <div
+            className="rounded-2xl p-6 border space-y-5"
+            style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+          >
+            <div
+              className="flex items-center gap-2.5 pb-4 border-b"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              <Castle className="w-[18px] h-[18px]" strokeWidth={1.75} style={{ color: 'var(--text-secondary)' }} />
+              <div>
+                <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  {t('calculator.planner.castleHeading', 'Параметри замку: Казарми та Маєтки')}
+                </h2>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  {t(
+                    'calculator.planner.castleHint',
+                    '1 маєток 25р = +20% швидкості. Кожна додаткова казарма додає вашу місткість 1 казарми замість -20% швидкості'
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 items-end">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                  {t('calculator.planner.capPerBarrack', '1 казарма дає (військ)')}
+                </label>
+                <input
+                  type="number"
+                  min="100"
+                  step="500"
+                  value={capPerBarrack}
+                  onChange={(e) => setCapPerBarrack(e.target.value)}
+                  placeholder="13000"
+                  className="lords-input w-full h-11 px-3 font-mono text-sm tabular-nums"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                  {t('calculator.planner.currentBarracks', 'Казарм зараз')}
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="16"
+                  value={currentBarracks}
+                  onChange={(e) => setCurrentBarracks(e.target.value)}
+                  placeholder="1"
+                  className="lords-input w-full h-11 px-3 font-mono text-sm tabular-nums"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                  {t('calculator.planner.currentManors', 'Маєтків 25р зараз')}
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="16"
+                  value={currentManors}
+                  onChange={(e) => setCurrentManors(e.target.value)}
+                  placeholder="15"
+                  className="lords-input w-full h-11 px-3 font-mono text-sm tabular-nums"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                  {t('calculator.train.speed', 'Швидкість тренування (%)')}
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={trainSpeed}
+                  onChange={(e) => setTrainSpeed(e.target.value)}
+                  placeholder="350"
+                  className="lords-input w-full h-11 px-3 font-mono text-sm tabular-nums"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Full-width Comparison Table: Manors vs Barracks + 24h vs 3d vs Optimal */}
+      {opt.scenarios.length > 0 && (
+        <section
+          className="rounded-2xl border overflow-hidden"
+          style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+        >
+          <div
+            className="px-6 py-4 border-b flex flex-wrap items-center justify-between gap-2"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <div>
+              <h3 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+                {t('calculator.planner.tableTitle', 'Порівняння: Маєтки vs Казарми (ціна в Gems)')}
+              </h3>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                {t(
+                  'calculator.planner.tableSubtitle',
+                  'Натисніть на будь-який рядок, щоб побачити точний набір прискорювачів і передати його в Gems Builder'
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead
+                className="border-b"
+                style={{ background: 'var(--bg-base)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+              >
+                <tr>
+                  <th className="py-3 px-4 font-medium">{t('calculator.planner.colSetup', 'Схема')}</th>
+                  <th className="py-3 px-4 font-medium text-right">{t('calculator.planner.colSpeed', 'Швидкість')}</th>
+                  <th className="py-3 px-4 font-medium text-right">{t('calculator.planner.colBatch', '1 пачка')}</th>
+                  <th className="py-3 px-4 font-medium text-right">{t('calculator.planner.colBatchTime', 'Час пачки')}</th>
+                  <th className="py-3 px-4 font-medium text-right">{t('calculator.planner.col24h', 'Тільки 24г')}</th>
+                  <th className="py-3 px-4 font-medium text-right">{t('calculator.planner.col3d', 'Тільки 3д')}</th>
+                  <th className="py-3 px-4 font-medium text-right">{t('calculator.planner.colOptimal', 'Оптимум (Gems)')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+                {opt.scenarios.map((sc) => {
+                  const isBest = opt.bestScenario && sc.barracks === opt.bestScenario.barracks;
+                  const isSelected = activeScenario && sc.barracks === activeScenario.barracks;
+                  const diffFromBest = opt.bestScenario ? sc.optimalGems - opt.bestScenario.optimalGems : 0;
+
+                  return (
+                    <tr
+                      key={sc.barracks}
+                      onClick={() => setSelectedBarracks(sc.barracks)}
+                      className="cursor-pointer transition-colors duration-150"
+                      style={{
+                        background: isSelected ? 'var(--accent-muted)' : 'transparent',
+                        borderColor: 'var(--border-subtle)',
+                      }}
+                    >
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono font-semibold" style={{ color: 'var(--text-primary)' }}>
+                            {sc.barracks} {t('calculator.planner.barrackShort', 'каз.')} · {sc.manors}{' '}
+                            {t('calculator.planner.manorShort', 'маєт.')}
+                          </span>
+                          {sc.isCurrent && (
+                            <span
+                              className="px-1.5 py-0.5 rounded text-[10px] font-medium border"
+                              style={{
+                                background: 'var(--bg-base)',
+                                borderColor: 'var(--border-default)',
+                                color: 'var(--text-secondary)',
+                              }}
+                            >
+                              {t('calculator.planner.currentTag', 'Зараз')}
+                            </span>
+                          )}
+                          {isBest && (
+                            <span
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border"
+                              style={{
+                                background: 'rgba(16, 185, 129, 0.12)',
+                                borderColor: 'rgba(16, 185, 129, 0.3)',
+                                color: '#34d399',
+                              }}
+                            >
+                              <Check className="w-3 h-3" strokeWidth={2} />
+                              <span>{t('calculator.planner.bestTag', 'Топ')}</span>
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-right tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                        {sc.speed}%
+                      </td>
+                      <td className="py-3 px-4 font-mono text-right tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                        {sc.batchSize.toLocaleString()}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-right tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                        {formatTime(sc.primaryBatchSecs)}
+                        <span className="text-[10px] ml-1" style={{ color: 'var(--text-muted)' }}>
+                          ({sc.primaryTier})
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-right tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                        {formatCompact(sc.only24hGems)}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-right tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                        {formatCompact(sc.only3dGems)}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-right tabular-nums">
+                        <div className="font-semibold" style={{ color: isBest ? '#34d399' : 'var(--gold)' }}>
+                          {formatCompact(sc.optimalGems)}
+                        </div>
+                        {diffFromBest > 0 && (
+                          <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                            +{formatCompact(diffFromBest)}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+};
+
+export default ArmyPlannerTab;

@@ -194,7 +194,8 @@
     "errorNotEnoughGems": "Nicht genug Gems! Erhöhe die Paketanzahl auf der linken Seite.",
     "errorFillData": "Bitte alle Pflichtdaten ausfüllen: Nickname, Gilde und Macht!",
     "successAdded": "Bestellung zum Warenkorb hinzugefügt!",
-    "giftName": "Geschenke für {{amount}} Gems"
+    "giftName": "Geschenke für {{amount}} Gems",
+    "prefilledFromCalc": "Beschleuniger aus dem Rechner geladen! Gib Nickname, Gilde und Macht ein"
   },
   "special_page": {
     "title": "Andere Artikel",
@@ -369,7 +370,8 @@
       "train": "T1–T4 Kaserne",
       "t5": "T5 Werkstatt",
       "speedups": "Tasche",
-      "convert": "Konverter"
+      "convert": "Konverter",
+      "planner": "Armee & Kasernen"
     },
     "units": {
       "d": "T",
@@ -437,6 +439,39 @@
       "buyGems": "Gems kaufen"
     },
     "reset": "Zurücksetzen",
+    "planner": {
+      "totalArmy": "Gesamtarmee",
+      "bestBuildTitle": "Günstigstes Layout",
+      "barrackShort": "Kas.",
+      "manorShort": "Anw.",
+      "alreadyOptimal": "Deine aktuelle Kasernenanzahl ist bereits am günstigsten in Gems",
+      "addBarracksAdvice": "+{{delta}} Kasernen statt Anwesen bauen — spare {{saved}} Gems",
+      "removeBarracksAdvice": "{{delta}} Kasernen durch Anwesen ersetzen — spare {{saved}} Gems",
+      "banksShort": "Banken",
+      "optimalSpeedupsTitle": "Optimale Beschleuniger",
+      "fillGemsBuilderBtn": "Gems Builder füllen",
+      "armyHeading": "Armee-Zusammensetzung (in Millionen)",
+      "armyHint": "Beispiel: 4 = 4M Truppen, 0.5 = 500K",
+      "subsidyShort": "Rabatt %",
+      "addExtraTiers": "T3 / T1 hinzufügen",
+      "hideExtraTiers": "T3 & T1 ausblenden",
+      "castleHeading": "Schloss-Layout: Kasernen & Anwesen",
+      "castleHint": "1 Anwesen Lv25 = +20% Geschwindigkeit. Jede zusätzliche Kaserne erhöht die Trainingsmenge um deine 1-Kasernen-Kapazität (-20% Speed)",
+      "capPerBarrack": "1 Kaserne trainiert",
+      "currentBarracks": "Kasernen aktuell",
+      "currentManors": "Anwesen Lv25 aktuell",
+      "tableTitle": "Vergleich: Anwesen vs Kasernen (Gem-Kosten)",
+      "tableSubtitle": "Klicke auf eine Zeile, um das genaue Beschleuniger-Set zu sehen und in den Gems Builder zu laden",
+      "colSetup": "Layout",
+      "colSpeed": "Speed",
+      "colBatch": "1 Charge",
+      "colBatchTime": "Chargenzeit",
+      "col24h": "Nur 24h",
+      "col3d": "Nur 3T",
+      "colOptimal": "Optimum (Gems)",
+      "currentTag": "Aktuell",
+      "bestTag": "Top"
+    },
     "footerNote": "T1–T4-Formeln entsprechen dem offiziellen Lords Mobile Rechner. Geschwindigkeit und Tasche werden automatisch gespeichert"
   },
   "cart": {

@@ -194,7 +194,8 @@
     "errorNotEnoughGems": "Недостатньо Сапфірів (Gems)! Збільшіть кількість пакетів зліва.",
     "errorFillData": "Будь ласка, заповніть всі обов'язкові дані: Нікнейм, Гільдія та Могутність!",
     "successAdded": "Замовлення додано до кошика!",
-    "giftName": "Подарунки за {{amount}} Gems"
+    "giftName": "Подарунки за {{amount}} Gems",
+    "prefilledFromCalc": "Прискорювачі з калькулятора заповнено! Вкажіть нікнейм, гільдію та міць"
   },
   "special_page": {
     "title": "Інші товари",
@@ -369,7 +370,8 @@
       "train": "Т1–Т4 Казарма",
       "t5": "Т5 Цех",
       "speedups": "Сумка",
-      "convert": "Конвертер"
+      "convert": "Конвертер",
+      "planner": "Пропорція та Казарми"
     },
     "units": {
       "d": "д",
@@ -437,6 +439,39 @@
       "buyGems": "Купити сапфіри"
     },
     "reset": "Скинути",
+    "planner": {
+      "totalArmy": "Загальна армія",
+      "bestBuildTitle": "Найвигідніша схема",
+      "barrackShort": "каз.",
+      "manorShort": "маєт.",
+      "alreadyOptimal": "Ваша поточна кількість казарм вже найвигідніша по Gems",
+      "addBarracksAdvice": "Додайте +{{delta}} казарм замість маєтків — економія {{saved}} Gems",
+      "removeBarracksAdvice": "Знесіть {{delta}} казарм на користь маєтків — економія {{saved}} Gems",
+      "banksShort": "банків",
+      "optimalSpeedupsTitle": "Оптимальні прискорювачі",
+      "fillGemsBuilderBtn": "Заповнити Gems Builder",
+      "armyHeading": "Пропорція армії (у мільйонах)",
+      "armyHint": "Наприклад: 4 = 4M військ, 0.5 = 500K",
+      "subsidyShort": "Субсидія %",
+      "addExtraTiers": "Додати T3 / T1",
+      "hideExtraTiers": "Сховати T3 та T1",
+      "castleHeading": "Параметри замку: Казарми та Маєтки",
+      "castleHint": "1 маєток 25р = +20% швидкості. Кожна додаткова казарма додає вашу місткість 1 казарми замість -20% швидкості",
+      "capPerBarrack": "1 казарма дає (військ)",
+      "currentBarracks": "Казарм зараз",
+      "currentManors": "Маєтків 25р зараз",
+      "tableTitle": "Порівняння: Маєтки vs Казарми (ціна в Gems)",
+      "tableSubtitle": "Натисніть на будь-який рядок, щоб побачити точний набір прискорювачів і передати його в Gems Builder",
+      "colSetup": "Схема",
+      "colSpeed": "Швидкість",
+      "colBatch": "1 пачка",
+      "colBatchTime": "Час пачки",
+      "col24h": "Тільки 24г",
+      "col3d": "Тільки 3д",
+      "colOptimal": "Оптимум (Gems)",
+      "currentTag": "Зараз",
+      "bestTag": "Топ"
+    },
     "footerNote": "Формули T1–T4 звірено з офіційним калькулятором Lords Mobile. Ваші налаштування швидкості й сумки зберігаються автоматично"
   },
   "cart": {

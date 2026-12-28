@@ -10,8 +10,10 @@ import {
   PackageOpen,
   ArrowRight,
   Swords,
+  Castle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import ArmyPlannerTab from '../components/calculator/ArmyPlannerTab';
 
 // ==========================================
 // ОФІЦІЙНІ КОНСТАНТИ LORDS MOBILE (IGG + D-CLM)
@@ -293,6 +295,7 @@ const Calculator = () => {
     { id: 't5', label: t('calculator.tabs.t5', 'Т5 Цех'), icon: Moon },
     { id: 'speedups', label: t('calculator.tabs.speedups', 'Сумка'), icon: Clock },
     { id: 'convert', label: t('calculator.tabs.convert', 'Конвертер'), icon: RefreshCw },
+    { id: 'planner', label: t('calculator.tabs.planner', 'Пропорція та Казарми'), icon: Castle },
   ];
 
   const troopTypes = [
@@ -1237,6 +1240,17 @@ const Calculator = () => {
               {renderShopBridge(convCalc.maxRss, true)}
             </aside>
           </div>
+        )}
+
+        {/* ========================================= */}
+        {/* TAB 5: ПРОПОРЦІЯ АРМІЇ ТА КАЗАРМИ         */}
+        {/* ========================================= */}
+        {activeTab === 'planner' && (
+          <ArmyPlannerTab
+            trainSpeed={trainSpeed}
+            setTrainSpeed={setTrainSpeed}
+            formatTime={formatTime}
+          />
         )}
 
         {/* Footer note */}

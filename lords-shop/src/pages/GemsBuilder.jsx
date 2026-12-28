@@ -155,6 +155,38 @@ const GemsBuilder = () => {
     fetchGemsRates();
   }, []);
 
+  // ⚡ Автозаповнення прискорювачів із Військового Калькулятора (Пропорція та Казарми)
+  useEffect(() => {
+    const prefill = location.state?.prefillSpeedups;
+    if (!Array.isArray(prefill) || prefill.length === 0) return;
+
+    const builtWishlist = [];
+    let neededGems = 0;
+
+    for (const entry of prefill) {
+      const qty = Math.max(0, parseInt(entry.quantity, 10) || 0);
+      if (qty <= 0) continue;
+      const catalogItem = gemItemsCatalog.SpeedUps.find((it) => it.id === entry.id);
+      if (!catalogItem) continue;
+      builtWishlist.push({ ...catalogItem, quantity: qty });
+      neededGems += catalogItem.cost * qty;
+    }
+
+    if (builtWishlist.length > 0) {
+      const reqPacks = Math.max(1, Math.ceil(neededGems / 100000));
+      setMultiplier(reqPacks);
+      setActiveTab('SpeedUps');
+      setWishlist(builtWishlist);
+      toast.success(
+        t(
+          'builder.prefilledFromCalc',
+          'Прискорювачі з калькулятора заповнено! Вкажіть нікнейм, гільдію та міць'
+        ),
+        { duration: 4500 }
+      );
+    }
+  }, [location.state?.prefillSpeedups]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ==========================================
   // ⚡ РОЗУМНИЙ ПАРСИНГ МІЦІ ТА ДІАПАЗОНІВ (M, B, Б, МЛН, МЛРД, ДЕСЯТКОВІ)
   // ==========================================

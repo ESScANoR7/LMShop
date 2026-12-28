@@ -194,7 +194,8 @@
     "errorNotEnoughGems": "Not enough Gems! Increase the pack quantity on the left.",
     "errorFillData": "Please fill in all required data: Nickname, Guild, and Might!",
     "successAdded": "Order added to cart!",
-    "giftName": "Gifts for {{amount}} Gems"
+    "giftName": "Gifts for {{amount}} Gems",
+    "prefilledFromCalc": "Speedups loaded from calculator! Enter your nickname, guild, and might"
   },
   "special_page": {
     "title": "Other Items",
@@ -369,7 +370,8 @@
       "train": "T1–T4 Barracks",
       "t5": "T5 Foundry",
       "speedups": "Speedup Bag",
-      "convert": "Converter"
+      "convert": "Converter",
+      "planner": "Army & Barracks"
     },
     "units": {
       "d": "d",
@@ -437,6 +439,39 @@
       "buyGems": "Buy gems"
     },
     "reset": "Reset",
+    "planner": {
+      "totalArmy": "Total army",
+      "bestBuildTitle": "Most cost-effective build",
+      "barrackShort": "bar.",
+      "manorShort": "man.",
+      "alreadyOptimal": "Your current barrack count is already the cheapest in Gems",
+      "addBarracksAdvice": "Add +{{delta}} barracks instead of manors — save {{saved}} Gems",
+      "removeBarracksAdvice": "Replace {{delta}} barracks with manors — save {{saved}} Gems",
+      "banksShort": "banks",
+      "optimalSpeedupsTitle": "Optimal speedups",
+      "fillGemsBuilderBtn": "Auto-fill Gems Builder",
+      "armyHeading": "Army composition (in millions)",
+      "armyHint": "Example: 4 = 4M troops, 0.5 = 500K",
+      "subsidyShort": "Subsidy %",
+      "addExtraTiers": "Add T3 / T1",
+      "hideExtraTiers": "Hide T3 & T1",
+      "castleHeading": "Castle layout: Barracks & Manors",
+      "castleHint": "Each Lv25 Manor adds +20% training speed. Each extra Barrack adds your 1-barrack capacity at the cost of -20% speed",
+      "capPerBarrack": "1 barrack trains",
+      "currentBarracks": "Current barracks",
+      "currentManors": "Current Lv25 manors",
+      "tableTitle": "Comparison: Manors vs Barracks (Gems cost)",
+      "tableSubtitle": "Click any row to inspect its exact speedup bundle and load it into Gems Builder",
+      "colSetup": "Layout",
+      "colSpeed": "Speed",
+      "colBatch": "1 batch",
+      "colBatchTime": "Batch time",
+      "col24h": "24h only",
+      "col3d": "3d only",
+      "colOptimal": "Optimal (Gems)",
+      "currentTag": "Current",
+      "bestTag": "Best"
+    },
     "footerNote": "T1–T4 formulas match the official Lords Mobile calculator. Your speed settings and bag counts are saved automatically"
   },
   "cart": {
