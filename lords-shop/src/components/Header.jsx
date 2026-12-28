@@ -75,6 +75,7 @@ const Header = () => {
     { to: '/resources', label: t('nav.resources') },
     { to: '/other-items', label: t('nav.otherItems') },
     { to: '/accounts', label: t('nav.accounts') },
+    { to: '/calculator', label: t('nav.calculator') },
   ];
 
   const isRouteActive = (to, exact = false) => {
@@ -169,25 +170,19 @@ const Header = () => {
         </Link>
 
         {/* Desktop navigation */}
-        <nav className="hidden md:flex items-center gap-5 lg:gap-6 flex-shrink-0" aria-label="Main navigation">
+        <nav className="hidden md:flex items-center gap-4 lg:gap-5 flex-shrink-0" aria-label="Main navigation">
           {navLinks.map((item) => {
             const active = isRouteActive(item.to, item.exact);
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`lords-nav-link ${active ? 'lords-nav-link-active' : ''}`}
+                className={`lords-nav-link whitespace-nowrap ${active ? 'lords-nav-link-active' : ''}`}
               >
                 {item.label}
               </Link>
             );
           })}
-
-          {false && (
-            <Link to="/calculator" className="lords-nav-link">
-              {t('nav.calculator')}
-            </Link>
-          )}
         </nav>
 
         {/* Right toolbar */}

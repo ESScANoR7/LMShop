@@ -363,39 +363,81 @@
     "totalPrice": "Total Price"
   },
   "calculator": {
-    "title": "Game Calculator",
-    "subtitle": "Calculate training time, resources, and speedups",
+    "title": "Military Calculator",
+    "subtitle": "Accurate T1–T4 troop training, T5 Lunar Foundry crafting, speedup bag, and days converter",
     "tabs": {
-      "train": "T1-T4 Training",
-      "t5": "T5 Training",
-      "speedups": "Speedups",
+      "train": "T1–T4 Barracks",
+      "t5": "T5 Foundry",
+      "speedups": "Speedup Bag",
       "convert": "Converter"
     },
+    "units": {
+      "d": "d",
+      "h": "h",
+      "m": "m",
+      "s": "s",
+      "daysShort": "days"
+    },
+    "types": {
+      "inf": "Infantry",
+      "rng": "Ranged",
+      "cav": "Cavalry",
+      "siege": "Siege"
+    },
     "train": {
-      "amount": "Troop Amount",
-      "speed": "Training Speed (%)",
-      "tier": "Troop Tier",
-      "time": "Training Time",
-      "resources": "Required Resources",
-      "speedupsNeeded": "Speedups Needed"
+      "heading": "T1–T4 Troop Training",
+      "amount": "Number of troops",
+      "speed": "Training speed (%)",
+      "subsidy": "Resource subsidy (%)",
+      "tier": "Troop tier",
+      "troopType": "Troop type",
+      "time": "Training time",
+      "mightGain": "Might gain",
+      "gemsApprox": "Gems to finish",
+      "resources": "Required resources",
+      "notUsed": "Not required"
     },
     "t5": {
-      "hasLunite": "Has Lunite Stone",
-      "speed": "Workshop Speed (%)"
+      "heading": "Lunar Foundry (Luminous Gear)",
+      "modeSpeed": "By speedups",
+      "modeGems": "By gems",
+      "amount": "Luminous Gear amount",
+      "speed": "Crafting speed (%)",
+      "hasLunite": "I already have Lunite (pay for time only)",
+      "timeNeeded": "Time required",
+      "totalGems": "Total gems cost",
+      "forTime": "For time",
+      "forLunite": "For Lunite",
+      "lunite": "Lunite"
     },
     "speedups": {
-      "title": "Speedups in Bag",
-      "total": "Total Time",
-      "clear": "Clear"
+      "heading": "Speedup Bag",
+      "total": "Total speedup time",
+      "clear": "Clear",
+      "transferBtn": "Send days to Converter"
+    },
+    "convert": {
+      "heading": "Converter: days to troops",
+      "days": "Available speedups (days)",
+      "resultUnits": "Troops trained",
+      "gemsEquiv": "Gems equivalent"
     },
     "results": {
       "time": "Time",
       "food": "Food",
-      "wood": "Wood",
       "stone": "Stone",
+      "wood": "Timber",
       "ore": "Ore",
       "gold": "Gold"
-    }
+    },
+    "shopBridge": {
+      "title": "Need resources or gems for this plan?",
+      "banksApprox": "Estimated 4/4/4/4/4 banks:",
+      "buyRss": "Buy resources",
+      "buyGems": "Buy gems"
+    },
+    "reset": "Reset",
+    "footerNote": "T1–T4 formulas match the official Lords Mobile calculator. Your speed settings and bag counts are saved automatically"
   },
   "cart": {
     "promoOnlyRss": "This promo code is only valid for Resource Packs (RSS). Add resources to cart!",

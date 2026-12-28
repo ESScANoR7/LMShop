@@ -363,39 +363,81 @@
     "totalPrice": "Gesamtpreis"
   },
   "calculator": {
-    "title": "Spielrechner",
-    "subtitle": "Berechne Trainingszeit, Ressourcen und Beschleuniger",
+    "title": "Militärrechner",
+    "subtitle": "Präzise Berechnung für T1–T4 Training, T5 Mondwerkstatt, Beschleuniger-Tasche und Tage-Konverter",
     "tabs": {
-      "train": "T1-T4 Training",
-      "t5": "T5 Training",
-      "speedups": "Beschleuniger",
+      "train": "T1–T4 Kaserne",
+      "t5": "T5 Werkstatt",
+      "speedups": "Tasche",
       "convert": "Konverter"
     },
+    "units": {
+      "d": "T",
+      "h": "Std",
+      "m": "Min",
+      "s": "Sek",
+      "daysShort": "Tage"
+    },
+    "types": {
+      "inf": "Infanterie",
+      "rng": "Fernkampf",
+      "cav": "Kavallerie",
+      "siege": "Belagerung"
+    },
     "train": {
-      "amount": "Truppenanzahl",
+      "heading": "T1–T4 Truppentraining",
+      "amount": "Anzahl der Truppen",
       "speed": "Trainingsgeschwindigkeit (%)",
-      "tier": "Truppen-Tier",
+      "subsidy": "Ressourcen-Rabatt (%)",
+      "tier": "Truppenstufe (Tier)",
+      "troopType": "Truppentyp",
       "time": "Trainingszeit",
+      "mightGain": "Machtzuwachs",
+      "gemsApprox": "Gems zum Beenden",
       "resources": "Benötigte Ressourcen",
-      "speedupsNeeded": "Benötigte Beschleuniger"
+      "notUsed": "Nicht benötigt"
     },
     "t5": {
-      "hasLunite": "Hat Luniten-Stein",
-      "speed": "Werkstatt-Geschwindigkeit (%)"
+      "heading": "Mondwerkstatt (Luminous Gear)",
+      "modeSpeed": "Mit Beschleunigern",
+      "modeGems": "Mit Gems",
+      "amount": "Menge an T5-Ausrüstung",
+      "speed": "Herstellungsgeschwindigkeit (%)",
+      "hasLunite": "Ich habe bereits Lunit (nur Zeit bezahlen)",
+      "timeNeeded": "Benötigte Zeit",
+      "totalGems": "Gesamtkosten in Gems",
+      "forTime": "Für Zeit",
+      "forLunite": "Für Lunit",
+      "lunite": "Lunit"
     },
     "speedups": {
-      "title": "Beschleuniger in der Tasche",
-      "total": "Gesamtzeit",
-      "clear": "Löschen"
+      "heading": "Beschleuniger in der Tasche",
+      "total": "Gesamtzeit in der Tasche",
+      "clear": "Leeren",
+      "transferBtn": "Tage in Konverter übernehmen"
+    },
+    "convert": {
+      "heading": "Konverter: Tage in Truppen",
+      "days": "Verfügbare Beschleuniger (Tage)",
+      "resultUnits": "Trainierte Truppen",
+      "gemsEquiv": "Gem-Gegenwert"
     },
     "results": {
       "time": "Zeit",
       "food": "Nahrung",
-      "wood": "Holz",
       "stone": "Stein",
+      "wood": "Holz",
       "ore": "Erz",
       "gold": "Gold"
-    }
+    },
+    "shopBridge": {
+      "title": "Ressourcen oder Gems für diesen Plan benötigt?",
+      "banksApprox": "Geschätzte 4/4/4/4/4-Banken:",
+      "buyRss": "Ressourcen kaufen",
+      "buyGems": "Gems kaufen"
+    },
+    "reset": "Zurücksetzen",
+    "footerNote": "T1–T4-Formeln entsprechen dem offiziellen Lords Mobile Rechner. Geschwindigkeit und Tasche werden automatisch gespeichert"
   },
   "cart": {
     "promoOnlyRss": "Dieser Gutschein gilt nur für Ressourcen-Pakete (RSS). Füge Ressourcen zum Warenkorb hinzu!",
